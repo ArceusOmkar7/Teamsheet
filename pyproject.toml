@@ -2,4 +2,9 @@
 name = "football-pred"
 version = "0.1.0"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "lightgbm>=4.7.0",
+    "scikit-learn>=1.9.0",
+    "scipy>=1.18.0",
+    "xgboost>=3.4.0",
+]

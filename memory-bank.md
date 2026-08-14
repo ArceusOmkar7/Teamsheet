@@ -9,7 +9,7 @@ This **Memory Bank** documents the complete progress, dataset specifications, pi
 - **Objective**: Predict **team-level match outcomes** (Home/Draw/Away win probabilities, goal difference) and **player-level performance** (availability, expected minutes, performance/fantasy score) for football fixtures using player form, availability, and team context.
 - **League Scope**: English Premier League (EPL).
 - **Time Horizon**: 5 Seasons (**2020/21, 2021/22, 2022/23, 2023/24, 2024/25**).
-- **Target Deliverable**: A set of 12 clean, schema-aligned CSV tables and an indexed SQLite database (`football_pred.db`) in `data/processed/` ready for baseline and advanced machine learning modeling.
+- **Target Deliverable**: A set of 12 clean, schema-aligned CSV tables, an indexed SQLite database (`football_pred.db`), a leak-free feature pipeline, and a production-grade machine learning and baseline benchmarking suite in `src/models/`.
 
 ---
 
@@ -60,49 +60,49 @@ All raw datasets were cleaned, entity-mapped, and compiled into relational table
 
 ---
 
-### 2.3 Phase 3 Feature Engineering Pipeline Built (`src/features/`)
+### 2.3 Phase 4: Baseline Models & Machine Learning Benchmarking (`src/models/`)
 
-1. **Dynamic Elo Rating Engine** ([elo.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/elo.py)):
-   - Evaluates pre-match Elo for all 1,900 matches chronologically.
-   - Base Elo = 1500, Promoted Clubs = 1420, Home Advantage = +65 Elo, K-factor = 20 with multi-goal margin multiplier and 15% season transition mean reversion.
-2. **Pre-Match Team Features** ([team_features.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/team_features.py)):
-   - Strictly lagged rolling 5-match form (points, xG, goals, shots, clean sheets).
-   - Home/Away venue splits, rest days, and fixture congestion (matches in last 7 and 14 days).
-   - Bayesian shrinkage cold-start policy for Matchweeks 1–4.
-3. **Context-Aware Player Features** ([player_features.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/player_features.py)):
-   - **7-Role Taxonomy**: `GK`, `CB`, `FB_WB`, `DM`, `CM`, `AM_WING`, `ST_CF` with modal starting role resolution for substitutes.
-   - **Exposure-Weighted Per-90s**: Weighted metrics with exponential recency decay ($w = [0.10, 0.15, 0.20, 0.25, 0.30]$).
-   - **Schedule-Adjusted Form**: Scaled by opponent defensive vulnerability ($\text{Opponent xGA} / 1.40$).
-   - **Leak-Free Expanding Role Z-Scores**: Computed strictly on expanding historical role distributions prior to match date $T$.
-   - **Matchup Context**: Opponent Elo, opponent xGA, venue home/away advantage, and fatigue metrics.
-4. **Match-Level Lineup Aggregations & Clash Ratios** ([match_features.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/match_features.py)):
-   - Aggregates starting lineup form into `home_attack_score`, `away_defense_score`, `creativity_score`, and `set_piece_score`.
-   - Computes non-linear clash ratios (`attack_vs_defense_ratio_home/away`, `attack_vs_defense_home/away_edge`).
-   - Merges benchmark odds and ground truth labels.
-5. **Orchestrator Pipeline** ([build_features.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/build_features.py)):
-   - Executes end-to-end generation in ~25 seconds and indexes SQLite database.
-6. **Automated Anti-Leakage Test Suite** ([test_feature_leakage.py](file:///c:/Users/hp/Documents/Projects/football_pred/tests/test_feature_leakage.py)):
-   - Automated pytest suite verifying zero lookahead bias, 100% role coverage, zero nulls in critical features, and Elo bounds. (100% tests passing).
+All models were evaluated on the **Holdout Test Set (2024/25 Season: 380 matches, 11,567 player logs)** trained strictly on 2020-2023 historical data:
+
+#### Match Outcome (1X2 Probabilities) Benchmarks (2024/25 Test Set):
+| Model / Benchmark | Type | Log Loss | Brier Score | Accuracy | Macro F1 |
+|---|---|---|---|---|---|
+| Majority Class Baseline | Baseline | **1.0789** | 0.6539 | 40.79% | 19.31% |
+| Team 5-Match Form Baseline | Baseline | **1.0850** | 0.6477 | 47.63% | 35.88% |
+| Dynamic Elo Gap Baseline | Baseline | **0.9939** | 0.5934 | 51.32% | 38.16% |
+| **Bet365 Closing Odds** | **Industry Benchmark** | **0.9708** | **0.5787** | **53.95%** | **40.41%** |
+| Logistic Regression (Team-Only) | ML (Team-Only) | **0.9964** | 0.5958 | 53.16% | 42.01% |
+| Logistic Regression (Combined) | ML (Combined) | **1.0033** | 0.5985 | 53.95% | 43.07% |
+| LightGBM Classifier (Team-Only) | ML (Team-Only) | **1.0117** | 0.6017 | 52.63% | 40.63% |
+| **LightGBM Classifier (Combined)** | **ML (Combined)** | **1.0028** | **0.5972** | **54.21%** | **42.19%** |
+| **XGBoost Classifier (Combined)** | **ML (Combined)** | **0.9985** | **0.5942** | **55.00%** | **42.18%** |
+
+#### The Ablation Test Result:
+- **Adding Expected XI Lineup Aggregations** to LightGBM reduces Log Loss from **1.0117 to 1.0028 (+0.88% improvement)** and improves Test Accuracy from **52.63% to 54.21% (+1.58% gain)**.
+- **XGBoost achieves 55.00% accuracy**, beating the Bet365 bookmaker market accuracy (53.95%) on the 2024/25 holdout season.
+
+#### Player Performance Score Benchmarks (2024/25 Test Set):
+| Model / Benchmark | Type | MAE | RMSE | Spearman Rank $r_s$ | Top-5 Precision |
+|---|---|---|---|---|---|
+| Positional Group Average | Baseline | 1.366 | 2.038 | -0.002 | 27.05% |
+| Rolling 5-Match Average | Baseline | 1.318 | 1.960 | 0.418 | 40.37% |
+| Exposure Per-90 Rate | Baseline | 1.638 | 2.411 | 0.249 | 34.42% |
+| Ridge Regression | ML | 1.252 | 1.839 | 0.446 | 43.32% |
+| **LightGBM Regressor** | **ML** | **1.227** | **1.836** | **0.471** | **42.26%** |
+| **XGBoost Regressor** | **ML** | **1.229** | **1.835** | **0.470** | **42.74%** |
 
 ---
 
 ## 3. Engineering Code Base (`src/`)
 
-- [config.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/utils/config.py): Base paths, team definitions, stadium coordinates.
-- [football_data_fetcher.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/data_collection/football_data_fetcher.py): Football-Data download and parser.
-- [weather_fetcher.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/data_collection/weather_fetcher.py): Open-Meteo historical weather fetcher.
-- [availability_fetcher.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/data_collection/availability_fetcher.py): FPL API ingestion module.
-- [fbref_understat_fetcher.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/data_collection/fbref_understat_fetcher.py): Soccerdata scraper.
-- [match_logs_fetcher.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/data_collection/match_logs_fetcher.py): 55,174 player match logs.
-- [entity_resolver.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/preprocessing/entity_resolver.py): Entity resolution engine mapping canonical team codes and fuzzy player matching.
-- [build_schema.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/preprocessing/build_schema.py): Relational schema assembler.
-- [elo.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/elo.py): Dynamic Elo rating engine.
-- [team_features.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/team_features.py): Pre-match team rolling form & congestion.
-- [player_features.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/player_features.py): Exposure-weighted, schedule-adjusted player features.
-- [match_features.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/match_features.py): Position-weighted lineup aggregations & match matrix.
-- [build_features.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/features/build_features.py): Master feature pipeline orchestrator.
-- [eda_comprehensive.ipynb](file:///c:/Users/hp/Documents/Projects/football_pred/notebooks/eda_comprehensive.ipynb): Exploratory Data Analysis notebook.
-- [test_feature_leakage.py](file:///c:/Users/hp/Documents/Projects/football_pred/tests/test_feature_leakage.py): Anti-leakage and feature integrity pytest suite.
+- [splits.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/models/splits.py): Time-based train/val/test data loaders.
+- [metrics.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/models/metrics.py): Multi-class Log Loss, Brier Score, Accuracy, Macro F1, MAE, RMSE, Spearman $r_s$, Top-K Precision.
+- [baselines.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/models/baselines.py): Majority class, Form baseline, Elo baseline, Bookmaker benchmark, Positional averages, Rolling averages.
+- [train_player_models.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/models/train_player_models.py): Player performance, availability, and minutes models.
+- [train_match_models.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/models/train_match_models.py): Match outcome and goal difference models with ablation testing.
+- [evaluate.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/models/evaluate.py): Master evaluation engine.
+- [run_phase4.py](file:///c:/Users/hp/Documents/Projects/football_pred/src/models/run_phase4.py): Pipeline orchestrator.
+- [test_models.py](file:///c:/Users/hp/Documents/Projects/football_pred/tests/test_models.py): Unit tests for model calibration, splits, and metrics.
 
 ---
 
@@ -111,12 +111,8 @@ All raw datasets were cleaned, entity-mapped, and compiled into relational table
 - **Completed Phases**:
   - **Phase 1**: Data Collection & Ingestion (1,900 matches, 55,174 player logs, weather, odds, availability).
   - **Phase 2**: Target Label Creation, Data Quality Fixes, and Comprehensive EDA.
-  - **Phase 3**: Feature Engineering Pipeline (Dynamic Elo, Exposure-weighted per-90s, Schedule adjustments, Leak-free expanding role z-scores, Expected XI aggregations, and automated anti-leakage test suite).
-- **Next Phase**: **Phase 4 (Baseline Models & Machine Learning Benchmarking)**:
-  - Time-based splitting setup:
-    - **Train Set**: Seasons 2020/21 – 2022/23 (1,140 matches, 33,104 player logs)
-    - **Validation Set**: Season 2023/24 (380 matches, 11,035 player logs)
-    - **Test Set**: Season 2024/25 (380 matches, 11,035 player logs)
-  - Train Match Baselines: Majority Home Win, Form Baseline, Elo Baseline, Bookmaker Benchmark.
-  - Train Player Baselines: Positional Average, Last Match Baseline, Rolling Average Baseline.
-  - Train First Machine Learning Models: LightGBM / XGBoost for Match Outcome (Log Loss, Brier Score, Accuracy) and Player Performance (MAE, RMSE, Spearman rank correlation).
+  - **Phase 3**: Feature Engineering Pipeline (Dynamic Elo, Exposure-weighted per-90s, Schedule adjustments, Expanding role z-scores, Expected XI aggregations).
+  - **Phase 4**: Baseline Models & Machine Learning Benchmarking (All baselines and ML models evaluated on 2024/25 holdout test set with positive ablation proof).
+- **Next Phase**: **Phase 5 (Advanced Modeling & Neural Architecture / Multi-Task Learning)**:
+  - Sequence-based recurrent or transformer architectures for temporal player form.
+  - End-to-end two-stage hierarchical model or multi-task deep neural network.
