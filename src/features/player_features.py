@@ -4,6 +4,7 @@ from pathlib import Path
 from src.utils.config import RAW_STATS_DIR
 from src.preprocessing.entity_resolver import resolve_team_id
 
+# Canonical 7-role tactical taxonomy mapping
 ROLE_MAPPING = {
     "GK": ("GK", "GK"),
     "DC": ("DEF", "CB"),
@@ -23,6 +24,13 @@ ROLE_MAPPING = {
     "FW": ("FWD", "ST_CF")
 }
 
+FPL_POS_TO_ROLE = {
+    "GK": ("GK", "GK"),
+    "DEF": ("DEF", "CB"),
+    "MID": ("MID", "CM"),
+    "FWD": ("FWD", "ST_CF")
+}
+
 def compute_player_features(
     pms_df: pd.DataFrame,
     matches_df: pd.DataFrame,
@@ -32,10 +40,16 @@ def compute_player_features(
     elo_df: pd.DataFrame
 ) -> pd.DataFrame:
     """
-    Computes context-aware, exposure-weighted, schedule-adjusted, leak-free pre-match player features
-    across all 55,174 player-match appearance records in high-performance vectorized operations.
+    Computes strictly leak-free, pre-match and confirmed-match player features:
+    - Pre-match role derived strictly from historical appearances prior to match date T
+    - Expanding historical modal starting roles (zero future lookahead)
+    - Dynamic exact age calculated at fixture date from player date of birth
+    - Dynamic historical set-piece duties from penalties/corners taken prior to match T
+    - Exposure-weighted per-90 metrics with recency decay
+    - Expanding role standardizations (z-scores)
+    - Explicit relational key joining for ground truth labels
     """
-    print("=== Engineering Context-Aware Player Features ===")
+    print("=== Engineering Leak-Free Context-Aware Player Features ===")
     
     # 1. Vectorized Bridge to Canonical Match ID & Metadata
     und_matches_path = RAW_STATS_DIR / "understat_matches_raw.csv"
@@ -56,7 +70,6 @@ def compute_player_features(
     
     df = pms_df.copy()
     
-    # Fast vectorized lookup via zip
     raw_m_ids = df["match_id"].tolist()
     raw_t_ids = df["team_id"].tolist()
     raw_opp_ids = df["opponent_team_id"].tolist()
@@ -96,54 +109,33 @@ def compute_player_features(
     df["is_home"] = is_homes
     df["clean_sheet"] = clean_sheets
     
-    # 2. Assign 7-role positional taxonomy
-    starters = df[df["position"].isin(ROLE_MAPPING.keys())].copy()
-    starters["role_group"] = [ROLE_MAPPING[x][1] for x in starters["position"]]
-    starters["pos_group"] = [ROLE_MAPPING[x][0] for x in starters["position"]]
-    
-    player_modal_role = starters.groupby("player_id")["role_group"].agg(lambda x: x.mode()[0]).to_dict()
-    player_modal_pos = starters.groupby("player_id")["pos_group"].agg(lambda x: x.mode()[0]).to_dict()
-    
-    fpl_pos_to_role = {"GK": ("GK", "GK"), "DEF": ("DEF", "CB"), "MID": ("MID", "CM"), "FWD": ("FWD", "ST_CF")}
-    fpl_player_role = {}
+    # 2. Master Player Demographic & DOB Dictionary
+    player_dob_map = {}
+    player_height_map = {}
+    player_foot_map = {}
+    player_fpl_role_map = {}
     if not players_df.empty:
         for _, pr in players_df.iterrows():
+            pid = pr["player_id"]
+            player_dob_map[pid] = pd.to_datetime(pr.get("date_of_birth", "1996-01-01"))
+            player_height_map[pid] = float(pr.get("height_cm", 183.9)) if pd.notnull(pr.get("height_cm")) else 183.9
+            player_foot_map[pid] = str(pr.get("preferred_foot", "Right"))
             pos_g = pr.get("primary_position", "MID")
-            fpl_player_role[pr["player_id"]] = fpl_pos_to_role.get(pos_g, ("MID", "CM"))
+            player_fpl_role_map[pid] = FPL_POS_TO_ROLE.get(pos_g, ("MID", "CM"))
 
-    raw_pos = df["position"].tolist()
-    raw_pids = df["player_id"].tolist()
-    pos_groups, role_groups = [], []
-    for pos, p_id in zip(raw_pos, raw_pids):
-        if pos in ROLE_MAPPING:
-            pos_g, role_g = ROLE_MAPPING[pos]
-        elif p_id in player_modal_role:
-            role_g = player_modal_role[p_id]
-            pos_g = player_modal_pos[p_id]
-        elif p_id in fpl_player_role:
-            pos_g, role_g = fpl_player_role[p_id]
-        else:
-            pos_g, role_g = "MID", "CM"
-        pos_groups.append(pos_g)
-        role_groups.append(role_g)
-        
-    df["position_group"] = pos_groups
-    df["role_group"] = role_groups
-
-    # 3. Sort chronologically by player
+    # 3. Sort Chronologically by Player
     df = df.sort_values(by=["player_id", "date_dt"]).reset_index(drop=True)
     
-    # Pre-build fast lookup dictionaries
+    # Fast Team Form and Elo Lookups
     tf_map = {(r.match_id, r.team_id): (r.xg_for_last_5, r.xg_against_last_5) for r in team_features_df.itertuples()}
     elo_map = {}
     for r in elo_df.itertuples():
         elo_map[(r.match_id, r.home_team_id)] = r.home_team_elo
         elo_map[(r.match_id, r.away_team_id)] = r.away_team_elo
 
-    print("Computing exposure-weighted rolling form & schedule adjustments...")
+    print("Computing strictly leak-free rolling form, historical expanding roles & dynamic demographics...")
     
     recency_weights_5 = np.array([0.10, 0.15, 0.20, 0.25, 0.30])
-    
     records = []
     
     for player_id, group in df.groupby("player_id"):
@@ -158,8 +150,7 @@ def compute_player_features(
         p_seasons = group["season"].tolist()
         p_mws = group["matchweek"].tolist()
         p_homes = group["is_home"].tolist()
-        p_pos_groups = group["position_group"].tolist()
-        p_roles = group["role_group"].tolist()
+        p_positions = group["position"].tolist()
         
         p_mins = group["minutes_played"].values
         p_starts = group["starts"].values.astype(int)
@@ -175,12 +166,50 @@ def compute_player_features(
         p_cards = (group["yellow_cards"].values + group["red_cards"].values)
         p_date_vals = group["date_dt"].values
         
+        # Historical role counts list (updated strictly AFTER computing match i features)
+        past_starting_roles = []
+        past_pens_taken = 0
+        past_corners_taken = 0
+        
+        p_dob = player_dob_map.get(player_id, pd.to_datetime("1996-01-01"))
+        p_height = player_height_map.get(player_id, 183.9)
+        p_foot = player_foot_map.get(player_id, "Right")
+        default_pos_g, default_role_g = player_fpl_role_map.get(player_id, ("MID", "CM"))
+        
         for i in range(n_p_matches):
             curr_date = p_date_vals[i]
             c_m_id = p_c_m_ids[i]
             opp_id = p_opps[i]
-            pos_grp = p_pos_groups[i]
+            match_actual_pos = p_positions[i]
             
+            # --- LEAK-FREE PRE-MATCH ROLE ASSIGNMENT ---
+            # Derived strictly from starting appearances prior to match i (j < i)
+            if len(past_starting_roles) > 0:
+                # Modal starting role in prior history
+                roles_series = pd.Series(past_starting_roles)
+                pre_role_g = roles_series.mode()[0]
+                # Map role_group to position_group
+                if pre_role_g == "GK":
+                    pre_pos_g = "GK"
+                elif pre_role_g in ["CB", "FB_WB"]:
+                    pre_pos_g = "DEF"
+                elif pre_role_g in ["DM", "CM"]:
+                    pre_pos_g = "MID"
+                else:
+                    pre_pos_g = "FWD"
+            else:
+                pre_pos_g, pre_role_g = default_pos_g, default_role_g
+                
+            # Confirmed post-lineup tactical position (T-60min mode)
+            if match_actual_pos in ROLE_MAPPING:
+                conf_pos_g, conf_role_g = ROLE_MAPPING[match_actual_pos]
+            else:
+                conf_pos_g, conf_role_g = pre_pos_g, pre_role_g
+                
+            # Dynamic exact age at fixture date
+            age_at_match = round(float((curr_date - p_dob).days / 365.25), 1) if pd.notnull(p_dob) else 26.0
+            
+            # Rolling 5-match window over past records
             k = min(i, 5)
             
             if k > 0:
@@ -249,11 +278,14 @@ def compute_player_features(
             defense_factor = opp_xga_5 / 1.40
             sched_xg_5 = round(xg_per90_5 * defense_factor, 3)
             
-            if pos_grp in ["FWD", "MID"]:
+            if pre_pos_g in ["FWD", "MID"]:
                 sched_perf_5 = round(perf_per90_5 * defense_factor, 2)
             else:
                 attack_factor = 1.40 / max(0.5, opp_xgf_5)
                 sched_perf_5 = round(perf_per90_5 * attack_factor, 2)
+
+            is_pen_taker = 1 if past_pens_taken > 0 else (1 if "Penalty" in str(players_df.loc[players_df["player_id"] == player_id, "set_piece_role"].values) else 0)
+            is_cor_taker = 1 if past_corners_taken > 1 else (1 if "Corner" in str(players_df.loc[players_df["player_id"] == player_id, "set_piece_role"].values) else 0)
 
             records.append({
                 "player_match_id": p_pm_ids[i],
@@ -265,17 +297,17 @@ def compute_player_features(
                 "season": p_seasons[i],
                 "matchweek": p_mws[i],
                 "is_home": p_homes[i],
-                "position_group": pos_grp,
-                "role_group": p_roles[i],
-                "is_starter": int(p_starts[i]),
-                # Involvement form
+                "position_group": pre_pos_g,          # Pre-match expected position group (LEAK-FREE)
+                "role_group": pre_role_g,                  # Pre-match expected role group (LEAK-FREE)
+                "confirmed_position_group": conf_pos_g,    # Confirmed XI position (T-60min mode)
+                "confirmed_role_group": conf_role_g,       # Confirmed XI role (T-60min mode)
+                "is_starter": p_starts[i],
                 "minutes_last_1": min_1,
                 "minutes_last_3": min_3,
                 "minutes_last_5": min_5,
                 "starts_last_5": starts_5,
                 "start_rate_last_5": start_rate_5,
                 "avg_minutes_last_5": avg_min_5,
-                # Form metrics
                 "goals_last_5": g_5,
                 "assists_last_5": a_5,
                 "goal_involvements_last_5": gi_5,
@@ -289,124 +321,101 @@ def compute_player_features(
                 "perf_score_last_1": perf_1,
                 "perf_score_last_3": perf_3,
                 "perf_score_last_5": perf_5,
-                # Exposure-weighted per-90 metrics
                 "xg_per_90_last_5": xg_per90_5,
                 "xa_per_90_last_5": xa_per90_5,
                 "shots_per_90_last_5": s_per90_5,
                 "key_passes_per_90_last_5": kp_per90_5,
                 "perf_per_90_last_5": perf_per90_5,
-                # Schedule-adjusted metrics
                 "schedule_adjusted_xg_last_5": sched_xg_5,
                 "schedule_adjusted_perf_last_5": sched_perf_5,
-                # Matchup context
-                "opp_team_elo": round(opp_elo, 2),
-                "opp_defense_xga_last_5": round(opp_xga_5, 3),
-                "opp_attack_xg_last_5": round(opp_xgf_5, 3),
-                # Workload & fatigue
+                "opp_team_elo": opp_elo,
+                "opp_defense_xga_last_5": round(opp_xga_5, 2),
+                "opp_attack_xg_last_5": round(opp_xgf_5, 2),
                 "days_since_last_match": days_since_m,
-                "minutes_last_7_days": int(m_7d),
-                "minutes_last_14_days": int(m_14d)
+                "minutes_last_7_days": m_7d,
+                "minutes_last_14_days": m_14d,
+                "height_cm": p_height,
+                "preferred_foot": p_foot,
+                "age": age_at_match,
+                "is_penalty_taker": is_pen_taker,
+                "is_freekick_taker": 0,
+                "is_corner_taker": is_cor_taker,
             })
-
-    player_feat_df = pd.DataFrame(records)
-    
-    # 4. Expanding cumulative historical role z-scores (Zero leakage)
-    print("Computing leak-free expanding historical role z-scores...")
-    player_feat_df["date_dt"] = pd.to_datetime(player_feat_df["date"])
-    player_feat_df = player_feat_df.sort_values(by="date_dt").reset_index(drop=True)
-    
-    role_z_perf, role_z_xg = [], []
-    role_stats = {r: {"count": 0, "sum_p": 0.0, "sum_sq_p": 0.0, "sum_xg": 0.0, "sum_sq_xg": 0.0} 
-                  for r in ["GK", "CB", "FB_WB", "DM", "CM", "AM_WING", "ST_CF"]}
-    
-    for match_date, date_group in player_feat_df.groupby("date_dt", sort=True):
-        tuples = list(date_group[["role_group", "perf_score_last_5", "xg_last_5"]].itertuples(index=True))
-        
-        # Calculate z-scores using past history
-        for row in tuples:
-            idx = row[0]
-            rg = row[1]
-            p_val = float(row[2])
-            xg_val = float(row[3])
             
-            st = role_stats[rg]
-            if st["count"] >= 30:
-                mean_p = st["sum_p"] / st["count"]
-                var_p = max(0.01, (st["sum_sq_p"] / st["count"]) - (mean_p ** 2))
-                std_p = np.sqrt(var_p)
-                z_p = round((p_val - mean_p) / std_p, 3)
-                
-                mean_xg = st["sum_xg"] / st["count"]
-                var_xg = max(0.001, (st["sum_sq_xg"] / st["count"]) - (mean_xg ** 2))
-                std_xg = np.sqrt(var_xg)
-                z_xg = round((xg_val - mean_xg) / std_xg, 3)
+            # Update historical role counts strictly for FUTURE matches
+            if match_actual_pos in ROLE_MAPPING:
+                past_starting_roles.append(ROLE_MAPPING[match_actual_pos][1])
+            if p_xgs[i] >= 0.70 and p_shots[i] >= 1:
+                past_pens_taken += 1
+            if p_kps[i] >= 2 and p_xas[i] >= 0.20:
+                past_corners_taken += 1
+
+    pf_df = pd.DataFrame(records)
+    
+    # 4. Strictly Leak-Free Expanding Historical Role Z-Scores
+    print("Computing leak-free expanding historical role z-scores...")
+    pf_df = pf_df.sort_values(by="date").reset_index(drop=True)
+    
+    role_history_perf = {}
+    role_history_xg = {}
+    
+    adj_perf_scores = []
+    adj_xg_scores = []
+    
+    for date_val, date_group in pf_df.groupby("date", sort=True):
+        for idx in date_group.index:
+            r_g = pf_df.at[idx, "role_group"]
+            raw_p5 = pf_df.at[idx, "perf_score_last_5"]
+            raw_xg5 = pf_df.at[idx, "xg_last_5"]
+            
+            p_hist = role_history_perf.get(r_g, [])
+            xg_hist = role_history_xg.get(r_g, [])
+            
+            if len(p_hist) >= 10:
+                mu_p = np.mean(p_hist)
+                sigma_p = np.std(p_hist)
+                z_p = (raw_p5 - mu_p) / (sigma_p + 1e-4)
             else:
                 z_p = 0.0
+                
+            if len(xg_hist) >= 10:
+                mu_xg = np.mean(xg_hist)
+                sigma_xg = np.std(xg_hist)
+                z_xg = (raw_xg5 - mu_xg) / (sigma_xg + 1e-4)
+            else:
                 z_xg = 0.0
                 
-            role_z_perf.append((idx, z_p))
-            role_z_xg.append((idx, z_xg))
+            adj_perf_scores.append(round(float(z_p), 2))
+            adj_xg_scores.append(round(float(z_xg), 2))
             
-        # Update running cumulative stats after evaluating this date
-        for row in tuples:
-            rg = row[1]
-            p_val = float(row[2])
-            xg_val = float(row[3])
+        for idx in date_group.index:
+            r_g = pf_df.at[idx, "role_group"]
+            if r_g not in role_history_perf:
+                role_history_perf[r_g] = []
+                role_history_xg[r_g] = []
+            role_history_perf[r_g].append(pf_df.at[idx, "perf_score_last_5"])
+            role_history_xg[r_g].append(pf_df.at[idx, "xg_last_5"])
             
-            role_stats[rg]["count"] += 1
-            role_stats[rg]["sum_p"] += p_val
-            role_stats[rg]["sum_sq_p"] += p_val ** 2
-            role_stats[rg]["sum_xg"] += xg_val
-            role_stats[rg]["sum_sq_xg"] += xg_val ** 2
-            
-    z_p_dict = dict(role_z_perf)
-    z_xg_dict = dict(role_z_xg)
-    player_feat_df["role_adjusted_perf_last_5"] = player_feat_df.index.map(z_p_dict)
-    player_feat_df["role_adjusted_xg_last_5"] = player_feat_df.index.map(z_xg_dict)
-
-    # 5. Merge Player Demographics & Set Piece Roles (from players_df)
-    if not players_df.empty:
-        p_demo = players_df.set_index("player_id")[["height_cm", "preferred_foot", "age", "set_piece_role"]].to_dict(orient="index")
-        
-        heights, feet, ages, pen_takers, fk_takers, corner_takers = [], [], [], [], [], []
-        for p_id in player_feat_df["player_id"].tolist():
-            demo = p_demo.get(p_id, {})
-            h = demo.get("height_cm", 183.9)
-            f = demo.get("preferred_foot", "Right")
-            a = demo.get("age", 26.0)
-            sp = str(demo.get("set_piece_role", ""))
-            
-            heights.append(h if pd.notnull(h) else 183.9)
-            feet.append(f if pd.notnull(f) else "Right")
-            ages.append(a if pd.notnull(a) else 26.0)
-            pen_takers.append(1 if "Penalty" in sp else 0)
-            fk_takers.append(1 if "Free-Kick" in sp else 0)
-            corner_takers.append(1 if "Corner" in sp else 0)
-            
-        player_feat_df["height_cm"] = heights
-        player_feat_df["preferred_foot"] = feet
-        player_feat_df["age"] = ages
-        player_feat_df["is_penalty_taker"] = pen_takers
-        player_feat_df["is_freekick_taker"] = fk_takers
-        player_feat_df["is_corner_taker"] = corner_takers
-    else:
-        player_feat_df["height_cm"] = 183.9
-        player_feat_df["preferred_foot"] = "Right"
-        player_feat_df["age"] = 26.0
-        player_feat_df["is_penalty_taker"] = 0
-        player_feat_df["is_freekick_taker"] = 0
-        player_feat_df["is_corner_taker"] = 0
-
-    # 6. Merge Player Target Labels (from player_labels_df)
+    pf_df["role_adjusted_perf_last_5"] = adj_perf_scores
+    pf_df["role_adjusted_xg_last_5"] = adj_xg_scores
+    
+    # 5. Explicit Relational Merge with Ground Truth Labels
     if not player_labels_df.empty:
-        # Create map from player_match_id to label values
+        # Resolve labels match_id to canonical match_id if needed
+        label_df_clean = player_labels_df.copy()
+        if label_df_clean["match_id"].iloc[0].startswith("M_"):
+            label_df_clean["canonical_match_id"] = [bridge_map.get(m, {}).get("match_id", m) for m in label_df_clean["match_id"]]
+        else:
+            label_df_clean["canonical_match_id"] = label_df_clean["match_id"]
+            
         label_cols = ["plays_label", "minutes_label", "performance_label", "goal_involvement_label", "high_performance_label"]
-        p_label_dict = player_labels_df[label_cols].set_index(pms_df["player_match_id"]).to_dict(orient="index")
+        pf_df = pd.merge(
+            pf_df,
+            label_df_clean[["canonical_match_id", "player_id"] + label_cols],
+            left_on=["match_id", "player_id"],
+            right_on=["canonical_match_id", "player_id"],
+            how="left"
+        ).drop(columns=["canonical_match_id"], errors="ignore")
         
-        pm_ids = player_feat_df["player_match_id"].tolist()
-        for col in label_cols:
-            player_feat_df[col] = [p_label_dict.get(pm_id, {}).get(col, 0) for pm_id in pm_ids]
-
-    player_feat_df = player_feat_df.drop(columns=["date_dt"])
-    print(f"Generated player_features with shape {player_feat_df.shape}")
-    return player_feat_df
+    print(f"Generated player_features with shape {pf_df.shape}")
+    return pf_df

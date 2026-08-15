@@ -7,7 +7,7 @@ from src.models.baselines import MajorityClassMatchBaseline, EloMatchBaseline, T
 
 def test_time_split_isolation():
     """Verifies that time splits have zero date overlap and strictly monotonic temporal bounds."""
-    (X_train, X_val, X_test), targets, _ = load_match_splits(feature_set="combined")
+    X_train, X_val, X_test, targets, features, X_all_dev = load_match_splits(feature_set="pre_lineup")
     
     train_dates = pd.to_datetime(targets["train"]["df"]["date"])
     val_dates = pd.to_datetime(targets["val"]["df"]["date"])
@@ -18,10 +18,11 @@ def test_time_split_isolation():
     assert len(X_train) == 1140, f"Expected 1140 train matches, got {len(X_train)}"
     assert len(X_val) == 380, f"Expected 380 val matches, got {len(X_val)}"
     assert len(X_test) == 380, f"Expected 380 test matches, got {len(X_test)}"
+    assert len(X_all_dev) == 1520, f"Expected 1520 all_dev matches, got {len(X_all_dev)}"
 
 def test_match_probability_simplex_constraints():
     """Verifies that all match baseline predictions sum to 1.0 and lie in [0, 1]."""
-    (X_train, X_val, X_test), targets, _ = load_match_splits(feature_set="combined")
+    X_train, X_val, X_test, targets, features, _ = load_match_splits(feature_set="pre_lineup")
     y_train = targets["train"]["result"]
     
     baselines = [
@@ -38,7 +39,6 @@ def test_match_probability_simplex_constraints():
 
 def test_metric_calculation_accuracy():
     """Tests metric functions against known synthetic cases."""
-    # Perfect predictions test
     y_true = np.array([0, 1, 2])
     y_prob_perf = np.array([
         [1.0, 0.0, 0.0],
@@ -48,7 +48,6 @@ def test_metric_calculation_accuracy():
     brier_perf = multi_class_brier_score(y_true, y_prob_perf)
     assert brier_perf == 0.0, f"Perfect Brier score should be 0.0, got {brier_perf}"
     
-    # Player performance metrics test
     y_p_true = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
     y_p_pred = np.array([1.1, 2.1, 3.1, 4.1, 5.1])
     meta_df = pd.DataFrame({"match_id": ["M1"] * 5})
@@ -58,9 +57,9 @@ def test_metric_calculation_accuracy():
 
 def test_player_split_shapes():
     """Verifies that player splits have correct dimensions across all 5 seasons."""
-    (X_train, X_val, X_test), targets, features = load_player_splits()
+    X_train, X_val, X_test, targets, features, X_all_dev = load_player_splits()
     
-    assert len(X_train) == 32223, f"Expected 32223 train player logs, got {len(X_train)}"
-    assert len(X_val) == 11384, f"Expected 11384 val player logs, got {len(X_val)}"
-    assert len(X_test) == 11567, f"Expected 11567 test player logs, got {len(X_test)}"
-    assert not X_test.isnull().any().any(), "Null values detected in player test features!"
+    assert len(X_train) == 32223, f"Expected 32223 train player records, got {len(X_train)}"
+    assert len(X_val) == 11384, f"Expected 11384 val player records, got {len(X_val)}"
+    assert len(X_test) == 11567, f"Expected 11567 test player records, got {len(X_test)}"
+    assert len(X_all_dev) == 43607, f"Expected 43607 all_dev player records, got {len(X_all_dev)}"

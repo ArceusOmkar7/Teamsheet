@@ -24,17 +24,31 @@ TEAM_ONLY_FEATURES = [
     "weather_temp_c", "weather_rain", "weather_wind_kmh", "matchweek"
 ]
 
-LINEUP_AGG_FEATURES = [
-    "home_attack_score", "away_attack_score",
-    "home_defense_score", "away_defense_score",
-    "home_creativity_score", "away_creativity_score",
-    "home_set_piece_score", "away_set_piece_score",
-    "attack_vs_defense_home_edge", "attack_vs_defense_away_edge",
-    "attack_vs_defense_ratio_home", "attack_vs_defense_ratio_away",
-    "creativity_clash_diff"
+PRE_LINEUP_LINEUP_FEATURES = [
+    "home_expected_attack_score", "away_expected_attack_score",
+    "home_expected_defense_score", "away_expected_defense_score",
+    "home_expected_creativity_score", "away_expected_creativity_score",
+    "home_expected_set_piece_score", "away_expected_set_piece_score",
+    "home_starter_availability_pct", "away_starter_availability_pct", "starter_availability_diff",
+    "home_squad_rotation_score", "away_squad_rotation_score",
+    "expected_attack_vs_defense_home_edge", "expected_attack_vs_defense_away_edge",
+    "expected_attack_vs_defense_ratio_home", "expected_attack_vs_defense_ratio_away",
+    "expected_creativity_clash_diff"
 ]
 
-COMBINED_MATCH_FEATURES = TEAM_ONLY_FEATURES + LINEUP_AGG_FEATURES
+CONFIRMED_LINEUP_LINEUP_FEATURES = [
+    "home_confirmed_attack_score", "away_confirmed_attack_score",
+    "home_confirmed_defense_score", "away_confirmed_defense_score",
+    "home_confirmed_creativity_score", "away_confirmed_creativity_score",
+    "home_confirmed_set_piece_score", "away_confirmed_set_piece_score",
+    "confirmed_attack_vs_defense_home_edge", "confirmed_attack_vs_defense_away_edge",
+    "confirmed_attack_vs_defense_ratio_home", "confirmed_attack_vs_defense_ratio_away",
+    "confirmed_creativity_clash_diff"
+]
+
+PRE_LINEUP_MATCH_FEATURES = TEAM_ONLY_FEATURES + PRE_LINEUP_LINEUP_FEATURES
+CONFIRMED_LINEUP_MATCH_FEATURES = TEAM_ONLY_FEATURES + CONFIRMED_LINEUP_LINEUP_FEATURES
+COMBINED_MATCH_FEATURES = PRE_LINEUP_MATCH_FEATURES # default is pre-lineup T-24h
 
 PLAYER_NUMERICAL_FEATURES = [
     "minutes_last_1", "minutes_last_3", "minutes_last_5",
@@ -57,28 +71,72 @@ PLAYER_CATEGORICAL_FEATURES = [
     "role_group", "position_group", "preferred_foot"
 ]
 
-def load_match_splits(feature_set: str = "combined"):
+def get_match_walk_forward_splits(mf_df: pd.DataFrame, feature_mode: str = "pre_lineup"):
+    """
+    Returns expanding-window walk-forward validation splits across seasons:
+    Fold 1: Train 2020/21 -> Val 2021/22
+    Fold 2: Train 2020-22 -> Val 2022/23
+    Fold 3: Train 2020-23 -> Val 2023/24
+    """
+    features = (
+        PRE_LINEUP_MATCH_FEATURES if feature_mode == "pre_lineup"
+        else (CONFIRMED_LINEUP_MATCH_FEATURES if feature_mode == "confirmed_lineup" else TEAM_ONLY_FEATURES)
+    )
+    
+    folds = [
+        (["2020-2021"], ["2021-2022"]),
+        (["2020-2021", "2021-2022"], ["2022-2023"]),
+        (["2020-2021", "2021-2022", "2022-2023"], ["2023-2024"])
+    ]
+    
+    for fold_idx, (train_seasons, val_seasons) in enumerate(folds):
+        train_idx = mf_df[mf_df["season"].isin(train_seasons)].index.values
+        val_idx = mf_df[mf_df["season"].isin(val_seasons)].index.values
+        yield fold_idx + 1, train_idx, val_idx, train_seasons, val_seasons
+
+def get_player_walk_forward_splits(pf_df: pd.DataFrame):
+    """
+    Returns expanding-window walk-forward validation splits for player logs.
+    """
+    folds = [
+        (["2020-2021"], ["2021-2022"]),
+        (["2020-2021", "2021-2022"], ["2022-2023"]),
+        (["2020-2021", "2021-2022", "2022-2023"], ["2023-2024"])
+    ]
+    for fold_idx, (train_seasons, val_seasons) in enumerate(folds):
+        train_idx = pf_df[pf_df["season"].isin(train_seasons)].index.values
+        val_idx = pf_df[pf_df["season"].isin(val_seasons)].index.values
+        yield fold_idx + 1, train_idx, val_idx, train_seasons, val_seasons
+
+def load_match_splits(feature_set: str = "pre_lineup"):
     """
     Returns time-based train, val, and test splits for match models.
-    feature_set: 'team_only' or 'combined'
+    feature_set: 'pre_lineup' (T-24h), 'confirmed_lineup' (T-60min), or 'team_only'
     """
     mf = pd.read_csv(PROCESSED_DIR / "match_features.csv")
     
-    features = COMBINED_MATCH_FEATURES if feature_set == "combined" else TEAM_ONLY_FEATURES
+    if feature_set == "pre_lineup" or feature_set == "combined":
+        features = PRE_LINEUP_MATCH_FEATURES
+    elif feature_set == "confirmed_lineup":
+        features = CONFIRMED_LINEUP_MATCH_FEATURES
+    else:
+        features = TEAM_ONLY_FEATURES
     
     train_mask = mf["season"].isin(["2020-2021", "2021-2022", "2022-2023"])
     val_mask = mf["season"] == "2023-2024"
     test_mask = mf["season"] == "2024-2025"
+    all_dev_mask = mf["season"].isin(["2020-2021", "2021-2022", "2022-2023", "2023-2024"])
     
     train_df = mf[train_mask].copy()
     val_df = mf[val_mask].copy()
     test_df = mf[test_mask].copy()
+    all_dev_df = mf[all_dev_mask].copy()
     
     X_train = train_df[features].copy()
     X_val = val_df[features].copy()
     X_test = test_df[features].copy()
+    X_all_dev = all_dev_df[features].copy()
     
-    # Target dictionaries
     targets = {
         "train": {
             "result": train_df["result_label"].map(LABEL_MAP_RESULT).values,
@@ -96,6 +154,14 @@ def load_match_splits(feature_set: str = "combined"):
             "odds_probs": val_df[["implied_home_prob", "implied_draw_prob", "implied_away_prob"]].values,
             "df": val_df
         },
+        "all_dev": {
+            "result": all_dev_df["result_label"].map(LABEL_MAP_RESULT).values,
+            "goal_diff": all_dev_df["goal_difference_label"].values,
+            "total_goals": all_dev_df["total_goals_label"].values,
+            "over_2_5": all_dev_df["over_2_5_label"].values,
+            "odds_probs": all_dev_df[["implied_home_prob", "implied_draw_prob", "implied_away_prob"]].values,
+            "df": all_dev_df
+        },
         "test": {
             "result": test_df["result_label"].map(LABEL_MAP_RESULT).values,
             "goal_diff": test_df["goal_difference_label"].values,
@@ -106,7 +172,7 @@ def load_match_splits(feature_set: str = "combined"):
         }
     }
     
-    return (X_train, X_val, X_test), targets, features
+    return X_train, X_val, X_test, targets, features, X_all_dev
 
 def load_player_splits():
     """
@@ -114,50 +180,60 @@ def load_player_splits():
     """
     pf = pd.read_csv(PROCESSED_DIR / "player_features.csv")
     
+    # One-hot encode categorical features cleanly across the dataset
+    cat_encoded = pd.get_dummies(pf[PLAYER_CATEGORICAL_FEATURES], drop_first=True, dtype=float)
+    X_full = pd.concat([pf[PLAYER_NUMERICAL_FEATURES], cat_encoded], axis=1)
+    
+    feature_names = X_full.columns.tolist()
+    
     train_mask = pf["season"].isin(["2020-2021", "2021-2022", "2022-2023"])
     val_mask = pf["season"] == "2023-2024"
     test_mask = pf["season"] == "2024-2025"
+    all_dev_mask = pf["season"].isin(["2020-2021", "2021-2022", "2022-2023", "2023-2024"])
     
-    # Process categorical features with one-hot encoding
-    encoded_df = pd.get_dummies(pf[PLAYER_CATEGORICAL_FEATURES], drop_first=False)
-    encoded_cols = encoded_df.columns.tolist()
+    train_df = pf[train_mask].copy()
+    val_df = pf[val_mask].copy()
+    test_df = pf[test_mask].copy()
+    all_dev_df = pf[all_dev_mask].copy()
     
-    all_feature_df = pd.concat([pf[PLAYER_NUMERICAL_FEATURES], encoded_df], axis=1)
-    all_features = PLAYER_NUMERICAL_FEATURES + encoded_cols
-    
-    X_train = all_feature_df[train_mask].copy()
-    X_val = all_feature_df[val_mask].copy()
-    X_test = all_feature_df[test_mask].copy()
-    
-    train_df = pf[train_mask]
-    val_df = pf[val_mask]
-    test_df = pf[test_mask]
+    X_train = X_full[train_mask].copy()
+    X_val = X_full[val_mask].copy()
+    X_test = X_full[test_mask].copy()
+    X_all_dev = X_full[all_dev_mask].copy()
     
     targets = {
         "train": {
-            "plays": train_df["plays_label"].values,
-            "minutes": train_df["minutes_label"].values,
             "performance": train_df["performance_label"].values,
-            "goal_involvement": train_df["goal_involvement_label"].values,
-            "high_performance": train_df["high_performance_label"].values,
+            "minutes": train_df["minutes_label"].values,
+            "plays": train_df["plays_label"].astype(int).values,
+            "goal_involvement": train_df["goal_involvement_label"].astype(int).values,
+            "high_perf": train_df["high_performance_label"].astype(int).values,
             "df": train_df
         },
         "val": {
-            "plays": val_df["plays_label"].values,
-            "minutes": val_df["minutes_label"].values,
             "performance": val_df["performance_label"].values,
-            "goal_involvement": val_df["goal_involvement_label"].values,
-            "high_performance": val_df["high_performance_label"].values,
+            "minutes": val_df["minutes_label"].values,
+            "plays": val_df["plays_label"].astype(int).values,
+            "goal_involvement": val_df["goal_involvement_label"].astype(int).values,
+            "high_perf": val_df["high_performance_label"].astype(int).values,
             "df": val_df
         },
+        "all_dev": {
+            "performance": all_dev_df["performance_label"].values,
+            "minutes": all_dev_df["minutes_label"].values,
+            "plays": all_dev_df["plays_label"].astype(int).values,
+            "goal_involvement": all_dev_df["goal_involvement_label"].astype(int).values,
+            "high_perf": all_dev_df["high_performance_label"].astype(int).values,
+            "df": all_dev_df
+        },
         "test": {
-            "plays": test_df["plays_label"].values,
-            "minutes": test_df["minutes_label"].values,
             "performance": test_df["performance_label"].values,
-            "goal_involvement": test_df["goal_involvement_label"].values,
-            "high_performance": test_df["high_performance_label"].values,
+            "minutes": test_df["minutes_label"].values,
+            "plays": test_df["plays_label"].astype(int).values,
+            "goal_involvement": test_df["goal_involvement_label"].astype(int).values,
+            "high_perf": test_df["high_performance_label"].astype(int).values,
             "df": test_df
         }
     }
     
-    return (X_train, X_val, X_test), targets, all_features
+    return X_train, X_val, X_test, targets, feature_names, X_all_dev
