@@ -28,3 +28,8 @@ scratch/
 # SQLite temp files
 *.sqlite-journal
 *.db-journal
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json
