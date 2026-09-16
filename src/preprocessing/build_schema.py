@@ -1,3 +1,34 @@
+"""
+src/preprocessing/build_schema.py
+===================================
+Phase 1 & 2 Data Ingestion and Schema Normalization.
+
+Reads raw data from multiple third-party sources, applies entity resolution,
+computes match labels, and writes a normalized relational schema to both CSV
+files (data/processed/) and an indexed SQLite database (football_pred.db).
+
+Data Sources:
+  Football-Data.co.uk   — Historical EPL match results, Bet365 odds (Seasons 2020-2025)
+  Understat             — xG, xA, shots, key passes per player per match
+  FPL API               — Squad lists, player positions, injury availability
+  Open-Meteo API        — Historical weather (temp, rain, wind) for each match
+
+Output Tables (data/processed/):
+  matches.csv            — 1,900 fixture rows (match_id, date, teams, result, goals)
+  players.csv            — ~600 unique EPL players (player_id, name, position, team)
+  player_match_stats.csv — 55,174 player-match logs (xG, xA, minutes, shots, ...)
+  player_labels.csv      — 55,174 rows: performance_score, minutes, plays, goal_involvement
+  match_labels.csv       — 1,900 rows: result_label, goal_difference, total_goals, over_2.5
+  odds.csv               — 1,900 rows: Bet365 home/draw/away closing odds + implied probs
+
+Performance Score Formula (from PLAN.md §5):
+  score = 2*(min/90) + 4*goals + 3*assists + 0.5*sot + 0.3*kp + ... − 1*yellow − 3*red
+          + 2*(clean_sheet_bonus for GK/DEF ≥ 60 min)
+
+Run directly:
+  uv run python -m src.preprocessing.build_schema
+"""
+
 import pandas as pd
 import numpy as np
 import uuid

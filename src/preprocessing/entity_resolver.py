@@ -1,3 +1,23 @@
+"""
+src/preprocessing/entity_resolver.py
+======================================
+Cross-Source Team and Player Name Resolution.
+
+Raw data from different providers uses inconsistent team names:
+  Football-Data.co.uk: "Man United", "Nott'm Forest", "Spurs"
+  Understat:           "Manchester United", "Nottingham Forest", "Tottenham"
+  FPL API:             team_id=14 (integer code)
+
+This module maps all variants to canonical 3-letter team codes (e.g. ARS, MUN, MCI)
+using a deterministic lookup table (TEAM_NAME_MAP) with rapidfuzz fuzzy-match fallback.
+
+Key exports:
+  TEAM_NAME_MAP    — dict of all known name variants → 3-letter code
+  FULL_TEAM_NAMES  — dict of 3-letter code → full official name
+  resolve_team_id(name_or_code) → str  — resolves any input to a 3-letter code
+                                          returns "UNKNOWN" if no match found
+"""
+
 import json
 import pandas as pd
 from pathlib import Path

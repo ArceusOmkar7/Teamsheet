@@ -9,6 +9,7 @@ DATA_DIR = BASE_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 MAPPINGS_DIR = DATA_DIR / "mappings"
+MODELS_DIR = BASE_DIR / "models"
 
 # Raw subdirectories
 RAW_FOOTBALL_DATA_DIR = RAW_DIR / "football_data"
@@ -21,6 +22,7 @@ for path in [
     RAW_DIR,
     PROCESSED_DIR,
     MAPPINGS_DIR,
+    MODELS_DIR,
     RAW_FOOTBALL_DATA_DIR,
     RAW_STATS_DIR,
     RAW_AVAILABILITY_DIR,

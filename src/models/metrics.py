@@ -1,3 +1,30 @@
+"""
+src/models/metrics.py
+======================
+Evaluation Metric Functions for Match and Player Prediction.
+
+  multi_class_brier_score(y_true, y_prob)
+      → Brier score for H/D/A: mean squared error between one-hot labels and probs.
+        Range [0, 2]. Lower is better. Perfect predictions = 0.0.
+
+  evaluate_match_classification(y_true, y_prob)
+      → Returns dict: log_loss (lower=better), brier_score (lower=better),
+        accuracy_pct (higher=better), macro_f1_pct (higher=better).
+
+  evaluate_regression(y_true, y_pred)
+      → Returns dict: mae, rmse (both lower=better), pearson_r (higher=better).
+        Used for goal difference and player minutes regression heads.
+
+  evaluate_player_performance(y_true, y_pred, meta_df)
+      → Returns dict: mae, rmse, spearman_r, top_5_precision_pct.
+        top_5_precision_pct — per match, what fraction of the 5 highest-predicted
+        players actually appear in the 5 highest-scoring players.
+
+  evaluate_binary(y_true, y_prob)
+      → Returns dict: roc_auc, pr_auc, f1_score_pct.
+        Used for goal involvement and availability binary tasks.
+"""
+
 import numpy as np
 import pandas as pd
 from sklearn.metrics import log_loss, accuracy_score, f1_score, mean_absolute_error, mean_squared_error, roc_auc_score, average_precision_score

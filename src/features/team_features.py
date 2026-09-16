@@ -1,3 +1,32 @@
+"""
+src/features/team_features.py
+==============================
+Team-Level Rolling Feature Engineering.
+
+Computes per-team per-match rolling statistics across the last 5 matches,
+split by venue (home/away), with cold-start Bayesian priors for early-season
+matches where insufficient history exists.
+
+Key outputs (per team, per match — 3,800 rows for 1,900 matches):
+  points_last_5           — points accumulated in last 5 matches (0–15)
+  goals_scored_last_5     — total goals scored (form attack proxy)
+  goals_conceded_last_5   — total goals conceded (form defense proxy)
+  xg_for_last_5           — expected goals for (quality of chances created)
+  xg_against_last_5       — expected goals against (quality of chances conceded)
+  xg_diff_last_5          — xG for minus xG against (dominance indicator)
+  shots_for_last_5        — total shots on/off target
+  clean_sheets_last_5     — number of clean sheets
+  venue_points_last_5     — points specifically in home or away fixtures
+  venue_xg_diff_last_5    — xG diff in home or away context
+  rest_days               — days since last match (fatigue proxy)
+  matches_last_7_days     — fixture congestion over 1-week window
+  matches_last_14_days    — fixture congestion over 2-week window
+
+Cold-Start Priors (used when k < 5 past matches exist):
+  DEFAULT_PRIOR_POINTS = 1.35 pts/match  (league average ~51 pts/season)
+  DEFAULT_PRIOR_XG     = 1.40 xG/match   (league average 2.80 total xG/match)
+"""
+
 import pandas as pd
 import numpy as np
 from pathlib import Path

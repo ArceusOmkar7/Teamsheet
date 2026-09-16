@@ -1,3 +1,28 @@
+"""
+src/models/splits.py
+=====================
+Temporal Data Splits and Feature Set Definitions.
+
+Defines three match feature sets (used by splits and MatchMLP):
+  TEAM_ONLY_FEATURES          — 34 team-level rolling stats + Elo + schedule
+  PRE_LINEUP_MATCH_FEATURES   — TEAM_ONLY + 18 Expected XI aggregations (47 total, T-24h)
+  CONFIRMED_LINEUP_MATCH_FEATURES — TEAM_ONLY + 13 Confirmed XI aggregations (47 total, T-60min)
+
+Time-Based Split Strategy (strict chronological, no shuffle):
+  Train:    Seasons 2020/21, 2021/22, 2022/23  (1,140 matches / ~32,000 player logs)
+  Val:      Season 2023/24                      (380 matches / ~11,000 player logs)
+  Test:     Season 2024/25                      (380 matches / ~11,500 player logs)
+  All-Dev:  Train + Val combined                (1,520 matches, for final production model)
+
+Walk-Forward Validation Folds (for hyperparameter search):
+  Fold 1: Train → 2020/21         | Val → 2021/22
+  Fold 2: Train → 2020/21-22      | Val → 2022/23
+  Fold 3: Train → 2020/21-22-23   | Val → 2023/24
+
+Return signature for load_match_splits / load_player_splits:
+  X_train, X_val, X_test, targets, feature_names, X_all_dev
+"""
+
 import pandas as pd
 import numpy as np
 from pathlib import Path

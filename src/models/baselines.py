@@ -1,3 +1,28 @@
+"""
+src/models/baselines.py
+========================
+Naive and Heuristic Baseline Models for Match and Player Prediction.
+
+These baselines set the performance floor that all ML models must beat.
+If an ML model cannot beat a naive baseline, something is wrong with the
+feature engineering, data splits, or model design.
+
+  Match Baselines (predict H/D/A probabilities):
+    MajorityClassMatchBaseline   — always predicts training-set outcome distribution
+    TeamFormMatchBaseline        — softmax over last-5 points differential
+    EloMatchBaseline             — classic Elo formula with +65 HFA constant
+    BookmakerOddsBaseline        — Bet365 closing implied probs (industry ceiling)
+
+  Goal Difference Baselines (predict scoreline margin):
+    GoalDifferenceBaseline       — Elo gap linear rule: 100 Elo pts ≈ 0.35 goal margin
+
+  Player Baselines (predict performance score):
+    PositionAveragePlayerBaseline  — training-set mean by position group (GK/DEF/MID/FWD)
+    RollingAveragePlayerBaseline   — player's own rolling 5-match score
+    ExposurePer90PlayerBaseline    — exposure-weighted per-90 performance rate
+    StartRateAvailabilityBaseline  — recent start frequency as availability proxy
+"""
+
 import numpy as np
 import pandas as pd
 from scipy.special import softmax

@@ -1,3 +1,26 @@
+"""
+src/models/neural_net.py
+=========================
+PyTorch Dual-MLP Architecture for Match and Player Prediction.
+
+Contains two multi-task neural networks sharing the same modular backbone design:
+
+  MatchMLP — predicts per-fixture:
+    • Head 1: Match outcome logits (Home / Draw / Away) — 3-class CrossEntropy
+    • Head 2: Expected goal difference (scalar) — HuberLoss
+
+  PlayerMLP — predicts per-player-match:
+    • Head 1: Performance / fantasy score (regression) — HuberLoss
+    • Head 2: Expected minutes played (regression) — HuberLoss
+    • Head 3: Goal involvement logit (binary) — BCEWithLogitsLoss
+
+Both models share the same configurable backbone:
+  [Linear → BatchNorm1d/LayerNorm → Activation → Dropout] × N layers
+
+Also contains MatchDataset and PlayerDataset (PyTorch Dataset wrappers) used by
+the DataLoader in train_nn_kfold.py.
+"""
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F

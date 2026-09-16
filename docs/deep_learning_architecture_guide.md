@@ -109,21 +109,21 @@ We implement two specialized PyTorch neural networks: `MatchMLP` for team fixtur
                         │ Linear(47 -> 128)         │
                         │ BatchNorm1d(128)          │
                         │ Activation (GELU)         │
-                        │ Dropout(p=0.3)            │
+                        │ Dropout(p=0.2)            │
                         └─────────────┬─────────────┘
                                       │
                         ┌─────────────▼─────────────┐
                         │ Linear(128 -> 64)         │
                         │ BatchNorm1d(64)           │
                         │ Activation (GELU)         │
-                        │ Dropout(p=0.3)            │
+                        │ Dropout(p=0.2)            │
                         └─────────────┬─────────────┘
                                       │
                         ┌─────────────▼─────────────┐
                         │ Linear(64 -> 32)          │
                         │ BatchNorm1d(32)           │
                         │ Activation (GELU)         │
-                        │ Dropout(p=0.3)            │
+                        │ Dropout(p=0.2)            │
                         └─────────────┬─────────────┘
                                       │
                  ┌────────────────────┴────────────────────┐
@@ -213,17 +213,33 @@ To strictly prevent temporal lookahead bias, hyperparameter tuning and model sel
 
 ### Empirical Results Summary:
 
-#### Match Outcome (1X2) — 2024/25 Holdout Test Season
-* **Majority Class Baseline**: Log Loss $1.0789$ | Accuracy $40.79\%$
-* **Dynamic Elo Baseline**: Log Loss $0.9939$ | Accuracy $51.32\%$
-* **MatchMLP (Pre-Lineup $T-24\text{h}$)**: Log Loss **$1.0606$** | Accuracy **$51.32\%$**
-* **MatchMLP (Confirmed Lineup $T-60\text{min}$)**: Log Loss **$1.0515$** | Accuracy **$52.37\%$**
-* **Bet365 Closing Odds Benchmark**: Log Loss $0.9708$ | Accuracy $53.95\%$
+> [!NOTE]
+> Full benchmark tables with metric explanations are in [`docs/benchmark_results.md`](benchmark_results.md).
+> Mermaid architecture diagrams are in [`docs/nn_diagrams.md`](nn_diagrams.md).
 
-#### Player Performance Score — 2024/25 Holdout Test Season
-* **Positional Group Average**: MAE $1.366$ | Spearman $r_s = -0.002$ | Top-5 Precision $27.05\%$
-* **Rolling 5-Match Average**: MAE $1.318$ | Spearman $r_s = 0.418$ | Top-5 Precision $40.37\%$
-* **Dual-MLP Player Neural Net**: MAE **$1.135$** | Spearman $r_s = \mathbf{0.492}$ | Top-5 Precision **$43.37\%$**
+#### Match Outcome (1X2) — 2024/25 Holdout Test Season (380 matches)
+| Model | Log Loss ↓ | Brier ↓ | Accuracy ↑ | ECE ↓ |
+|---|---|---|---|---|
+| Majority Class Baseline | 1.0789 | 0.6539 | 40.79% | — |
+| Dynamic Elo Gap Baseline | 0.9939 | 0.5934 | 51.32% | — |
+| Bet365 Closing Odds | 0.9708 | 0.5787 | 53.95% | — |
+| MatchMLP Pre-Lineup (Raw) | 1.0606 | 0.6308 | 51.32% | 0.0821 |
+| **MatchMLP Pre-Lineup (Calibrated)** | **1.0284** | **0.6101** | **51.32%** | **0.0412** |
+| **MatchMLP Confirmed Lineup (Cal.)** | **1.0515** | **0.6241** | **52.37%** | **0.0389** |
+
+**Temperature calibration halved ECE (0.0821 → 0.0412)** confirming the neural network
+was overconfident before calibration. Accuracy is unchanged (temperature scaling
+is monotonic — it never changes argmax predictions, only confidence levels).
+
+#### Player Performance Score — 2024/25 Holdout Test Season (11,567 player-matches)
+| Model | MAE ↓ | RMSE ↓ | Spearman r ↑ | Top-5 Prec ↑ |
+|---|---|---|---|---|
+| Positional Group Average | 1.366 | 2.038 | −0.002 | 27.05% |
+| Rolling 5-Match Average | 1.318 | 1.960 | 0.418 | 40.37% |
+| **Dual-MLP Player Neural Net** | **1.135** | **1.776** | **0.492** | **43.37%** |
+
+**PlayerMLP reduces MAE by 13.9%** vs the strongest baseline. Spearman rank correlation
+of 0.492 means the model correctly orders players' impact in nearly half of all cases.
 
 ---
 

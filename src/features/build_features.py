@@ -1,3 +1,27 @@
+"""
+src/features/build_features.py
+================================
+Phase 3 Feature Engineering Pipeline Orchestrator.
+
+Reads all processed base tables from data/processed/, executes the full
+feature engineering pipeline in dependency order, and writes the three
+feature matrices to disk:
+
+  Steps:
+    1. compute_pre_match_elo(matches_df)        → elo_df
+    2. compute_team_features(matches_df, ...)   → team_features.csv (3,800 rows)
+    3. compute_player_features(pms_df, ...)     → player_features.csv (55,174 rows)
+    4. compute_match_features(matches_df, ...)  → match_features.csv (1,900 rows)
+    5. Write all CSVs + insert indexed tables into football_pred.db
+
+Input files (from data/processed/):
+  matches.csv, players.csv, player_match_stats.csv,
+  player_labels.csv, match_labels.csv, odds.csv
+
+Run directly:
+  uv run python -m src.features.build_features
+"""
+
 import pandas as pd
 import sqlite3
 import time

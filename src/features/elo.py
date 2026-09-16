@@ -1,3 +1,29 @@
+"""
+src/features/elo.py
+====================
+Dynamic Pre-Match Elo Rating System.
+
+Computes a rolling Elo rating for every EPL team updated sequentially after
+each match, ensuring all ratings used as model features are strictly prior
+to the fixture being predicted (zero future leakage).
+
+Algorithm:
+  E_home = 1 / (1 + 10^(-(Elo_home + HFA - Elo_away) / 400))
+  ΔElo   = K × MOV_multiplier × (S_actual − E_expected)
+
+Key hyperparameters:
+  base_elo        = 1500  (established team initial rating)
+  promoted_elo    = 1420  (promoted club initial rating, ~1 div below avg)
+  k_factor        = 20    (standard update weight per match)
+  home_advantage  = 65    (Elo points equivalent of home field advantage)
+  mean_reversion  = 0.15  (season-to-season regression toward 1500, 15%)
+
+Margin-of-Victory (MOV) multiplier:
+  1-goal win → ×1.0  |  2-goal win → ×1.5  |  3+ goal win → ×1.75+
+
+Output columns: match_id, home_team_elo, away_team_elo, elo_diff
+"""
+
 import pandas as pd
 import numpy as np
 

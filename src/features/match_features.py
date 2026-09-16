@@ -1,3 +1,30 @@
+"""
+src/features/match_features.py
+================================
+Dual-Mode Match Feature Matrix Engineering.
+
+Assembles the final match-level feature matrix (1,900 rows × ~80 columns)
+by merging Elo ratings, team rolling stats, lineup aggregations, odds, and labels.
+
+Two prediction horizons are supported in the same output table:
+  Pre-Lineup Mode (T-24h):
+    Squad is unknown. Top-11 probable starters selected by start_rate_last_5.
+    Produces: home_expected_attack_score, home_expected_defense_score,
+              home_expected_creativity_score, home_expected_set_piece_score,
+              home_starter_availability_pct, home_squad_rotation_score
+              (and away_ equivalents + interaction columns)
+
+  Confirmed Lineup Mode (T-60min):
+    Official starting XI from match sheet (is_starter == 1).
+    Produces: home_confirmed_attack_score, home_confirmed_defense_score,
+              home_confirmed_creativity_score, home_confirmed_set_piece_score
+              (and away_ equivalents + interaction columns)
+
+Note: Backward-compat alias columns (home_attack_score, attack_vs_defense_home_edge,
+etc.) are written as copies of the pre-lineup equivalents so older test assertions
+continue to pass without data re-generation.
+"""
+
 import pandas as pd
 import numpy as np
 

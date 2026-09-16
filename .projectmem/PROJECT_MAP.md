@@ -12,8 +12,9 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Fuzzy Matching: RapidFuzz
 
 ## Entry points
+- `src/models/predict_fixture.py` — Generates combined match outcome probabilities, fair odds, and player performance cards for any upcoming or historical fixture
+- `src/models/train_nn_kfold.py` — Runs walk-forward validation, temperature scaling calibration, and training for PyTorch multi-task neural networks
 - `src/models/run_phase4.py` — Orchestrates baseline models and ML benchmarking suite (Logistic Regression, LightGBM, XGBoost)
-- `src/models/train_nn_kfold.py` — Runs walk-forward validation and training for PyTorch multi-task neural networks
 - `src/features/build_features.py` — Builds and materializes team, player, and match feature sets
 - `src/preprocessing/build_schema.py` — Assembles normalized relational tables and populates `football_pred.db`
 
@@ -38,6 +39,13 @@ End-to-end machine learning and deep learning system predicting English Premier 
     - `data/processed/team_features.csv` — 3,800 team-match form, rest, and rolling stats
     - `data/processed/player_features.csv` — 55,174 player rolling metrics, z-scores, and exposure rates
     - `data/processed/match_features.csv` — combined match features (Elo, form, Expected XI aggregations)
+- `models/` — persisted production models and calibration checkpoints
+  - `models/match_mlp_pre_lineup.pt` — PyTorch MatchMLP pre-lineup (T-24h Expected XI) model weights
+  - `models/match_mlp_conf_lineup.pt` — PyTorch MatchMLP confirmed starting XI (T-60min) model weights
+  - `models/player_mlp.pt` — PyTorch PlayerMLP multi-task model weights
+  - `models/scaler_match_pre.joblib` / `scaler_match_conf.joblib` / `scaler_player.joblib` — StandardScaler fits
+  - `models/calibrator_match_pre.pt` / `calibrator_match_conf.pt` — learned TemperatureScaler states
+  - `models/model_metadata.json` — feature definitions, best configurations, and holdout evaluation metrics
 - `src/` — application source code
   - `src/data_collection/` — ingestion fetchers for external sources
     - `src/data_collection/football_data_fetcher.py` — downloads and parses football-data.co.uk CSVs
@@ -60,14 +68,18 @@ End-to-end machine learning and deep learning system predicting English Premier 
     - `src/models/baselines.py` — benchmark baselines (Majority class, Elo, Form, Odds, Position/Rolling player averages)
     - `src/models/train_match_models.py` — Logistic Regression, LightGBM, and XGBoost match outcome models with ablation testing
     - `src/models/train_player_models.py` — Ridge, LightGBM, and XGBoost player performance regressors and classifiers
+    - `src/models/calibration.py` — probability calibration (TemperatureScaler, IsotonicProbabilityCalibrator, ECE metric)
     - `src/models/neural_net.py` — PyTorch multi-task MatchMLP and PlayerMLP architectures
-    - `src/models/train_nn_kfold.py` — walk-forward validation and training for PyTorch neural models
+    - `src/models/predict_fixture.py` — end-to-end fixture prediction engine and prediction card formatter
+    - `src/models/train_nn_kfold.py` — walk-forward validation, probability calibration, and training for PyTorch neural models
     - `src/models/evaluate.py` — evaluation orchestrator computing comprehensive performance metrics
     - `src/models/run_phase4.py` — runner script executing Phase 4 baseline and ML benchmarks
   - `src/utils/` — utilities and configuration
     - `src/utils/config.py` — central directory paths, league settings, and season definitions
 - `tests/` — automated test suite
+  - `tests/test_calibration.py` — tests ECE calculation, TemperatureScaler convergence, and IsotonicRegression calibration
   - `tests/test_feature_leakage.py` — strict anti-leakage, temporal consistency, and shape validation
+  - `tests/test_inference.py` — validates FixturePredictor initialization, prediction generation, and prediction card rendering
   - `tests/test_models.py` — tests model split boundaries, probability simplex constraints, and metric correctness
   - `tests/test_neural_net.py` — validates PyTorch MLP forward/backward passes and output dimensions
 - `docs/` — architectural documentation

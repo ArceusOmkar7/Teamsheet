@@ -1,3 +1,19 @@
+"""
+src/models/evaluate.py
+=======================
+Phase 4 Evaluation Orchestrator.
+
+Entry-point script that runs the complete benchmarking suite and prints
+four formatted comparison tables to stdout:
+  1. Match Outcome (1X2) — Baselines vs ML models vs Bet365 odds benchmark
+  2. Goal Difference (Regression) — Baselines vs Ridge vs LightGBM
+  3. Player Performance Score — Baselines vs Ridge vs LightGBM vs XGBoost
+  4. Ablation Summary — Team-Only vs Combined feature set delta
+
+Delegates all model training to train_match_models.py and train_player_models.py.
+Run directly:  uv run python -m src.models.evaluate
+"""
+
 import pandas as pd
 import numpy as np
 from src.models.train_match_models import train_and_evaluate_match_models

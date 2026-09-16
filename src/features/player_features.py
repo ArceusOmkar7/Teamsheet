@@ -1,3 +1,41 @@
+"""
+src/features/player_features.py
+=================================
+Player-Level Rolling Feature Engineering.
+
+Computes per-player per-match features from Understat xG/xA logs and FPL data,
+producing 55,174 rows (one per player-match appearance across 5 EPL seasons).
+
+Key design decisions:
+  Exposure-Weighted Per-90 Metrics:
+    Normalised by effective playing time to prevent partial-game inflation:
+    metric_per90 = Σ(w_k * stat_k) / Σ(w_k * (minutes_k/90) + 0.05)
+    Recency weights: [0.10, 0.15, 0.20, 0.25, 0.30] (most recent = highest)
+
+  7-Role Tactical Taxonomy:
+    GK, CB, FB_WB, DM, CM, AM_WING, ST_CF
+    Mapped from Understat position strings (DC, AMR, FWL, etc.)
+
+  Expanding Role Z-Scores (anti-leakage):
+    Z = (stat − μ_role) / (σ_role + ε)
+    μ_role and σ_role computed strictly on historical matches before date T.
+
+  Schedule-Adjusted Features:
+    xG and performance metrics scaled by opponent defensive strength
+    (opponent team Elo + opp xG-against rate).
+
+Four prediction labels per player-match:
+  performance_label      — composite fantasy score (regression target)
+  minutes_label          — actual minutes played (regression target)
+  plays_label            — binary: played ≥ 1 minute (availability)
+  goal_involvement_label — binary: scored or assisted (binary classification)
+  high_performance_label — binary: performance_score ≥ 7.0
+
+Role taxonomy mapping from Understat positions:
+  DC → CB  |  DR/DL/DMR/DML → FB_WB  |  DMC → DM  |  MC → CM
+  MR/ML/AMC → AM_WING  |  AML/AMR/FWL/FWR/FW → ST_CF
+"""
+
 import pandas as pd
 import numpy as np
 from pathlib import Path

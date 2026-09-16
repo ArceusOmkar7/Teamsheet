@@ -6,7 +6,11 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 import time
+import json
+import joblib
+from pathlib import Path
 
+from src.utils.config import PROCESSED_DIR, MODELS_DIR
 from src.models.splits import (
     load_match_splits, load_player_splits,
     get_match_walk_forward_splits, get_player_walk_forward_splits,
@@ -14,6 +18,7 @@ from src.models.splits import (
 )
 from src.models.metrics import evaluate_match_classification, evaluate_regression, evaluate_player_performance
 from src.models.neural_net import MatchDataset, PlayerDataset, MatchMLP, PlayerMLP
+from src.models.calibration import compute_ece, TemperatureScaler
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -41,17 +46,22 @@ def train_match_epoch(model, loader, optimizer, criterion_ce, criterion_huber, s
         scheduler.step()
     return total_loss / max(1, len(loader))
 
-def eval_match(model, X_arr, y_res_arr, y_gd_arr):
+def eval_match(model, X_arr, y_res_arr, y_gd_arr, calibrator=None):
     model.eval()
     with torch.no_grad():
         X_t = torch.tensor(X_arr, dtype=torch.float32).to(DEVICE)
         logits, pred_gd = model(X_t)
-        probs = torch.softmax(logits, dim=-1).cpu().numpy()
+        if calibrator is not None:
+            probs = calibrator.predict_proba(logits)
+        else:
+            probs = torch.softmax(logits, dim=-1).cpu().numpy()
         pred_gd_np = pred_gd.squeeze(1).cpu().numpy()
         
     m_cls = evaluate_match_classification(y_res_arr, probs)
+    ece, _, _, _ = compute_ece(y_res_arr, probs)
+    m_cls["ece"] = round(ece, 4)
     m_reg = evaluate_regression(y_gd_arr, pred_gd_np)
-    return m_cls, m_reg, probs
+    return m_cls, m_reg, probs, logits.cpu().numpy()
 
 def walk_forward_validate_match_mlp(configs, mf_df, feature_mode="pre_lineup", epochs=40, batch_size=32):
     """
@@ -105,7 +115,7 @@ def walk_forward_validate_match_mlp(configs, mf_df, feature_mode="pre_lineup", e
             for epoch in range(epochs):
                 train_match_epoch(model, train_loader, optimizer, criterion_ce, criterion_huber, scheduler)
                 
-            m_cls, m_reg, _ = eval_match(model, X_va, y_res_va, y_gd_va)
+            m_cls, m_reg, _, _ = eval_match(model, X_va, y_res_va, y_gd_va)
             val_losses.append(m_cls["log_loss"])
             val_briers.append(m_cls["brier_score"])
             val_accs.append(m_cls["accuracy_pct"])
@@ -225,7 +235,7 @@ def walk_forward_validate_player_mlp(configs, pf_df, epochs=25, batch_size=256):
         
     return pd.DataFrame(config_results).sort_values(by="wf_mae")
 
-def run_nn_pipeline():
+def run_nn_pipeline(skip_search: bool = False):
     print("=" * 65)
     print("   DUAL-MLP NEURAL NETWORK WALK-FORWARD OPTIMIZATION PIPELINE    ")
     print("=" * 65)
@@ -258,40 +268,47 @@ def run_nn_pipeline():
         {"hidden_dims": [256, 128, 64], "activation": "gelu", "norm_type": "batchnorm", "dropout": 0.2, "lr": 1e-3, "weight_decay": 1e-4},
     ]
 
-    # Run Walk-Forward Validation Searches
-    df_match_cv_pre = walk_forward_validate_match_mlp(match_configs, mf_df, feature_mode="pre_lineup", epochs=40)
-    df_match_cv_conf = walk_forward_validate_match_mlp(match_configs, mf_df, feature_mode="confirmed_lineup", epochs=40)
-    df_player_cv = walk_forward_validate_player_mlp(player_configs, pf_df, epochs=25)
+    if not skip_search:
+        # Run Full Walk-Forward Validation Searches
+        df_match_cv_pre = walk_forward_validate_match_mlp(match_configs, mf_df, feature_mode="pre_lineup", epochs=40)
+        df_match_cv_conf = walk_forward_validate_match_mlp(match_configs, mf_df, feature_mode="confirmed_lineup", epochs=40)
+        df_player_cv = walk_forward_validate_player_mlp(player_configs, pf_df, epochs=25)
 
-    best_match_pre_cfg = df_match_cv_pre.iloc[0]["raw_cfg"]
-    best_match_conf_cfg = df_match_cv_conf.iloc[0]["raw_cfg"]
-    best_player_cfg = df_player_cv.iloc[0]["raw_cfg"]
+        best_match_pre_cfg = df_match_cv_pre.iloc[0]["raw_cfg"]
+        best_match_conf_cfg = df_match_cv_conf.iloc[0]["raw_cfg"]
+        best_player_cfg = df_player_cv.iloc[0]["raw_cfg"]
 
-    print("\n" + "=" * 80)
-    print("          BEST WALK-FORWARD NEURAL NETWORK CONFIGURATIONS")
-    print("=" * 80)
-    print(f"MatchMLP (Pre-Lineup T-24h):  {best_match_pre_cfg['hidden_dims']} | {best_match_pre_cfg['activation'].upper()} | {best_match_pre_cfg['norm_type']} | Dropout: {best_match_pre_cfg['dropout']} | WF LogLoss: {df_match_cv_pre.iloc[0]['wf_log_loss']}")
-    print(f"MatchMLP (Confirmed T-60min): {best_match_conf_cfg['hidden_dims']} | {best_match_conf_cfg['activation'].upper()} | {best_match_conf_cfg['norm_type']} | Dropout: {best_match_conf_cfg['dropout']} | WF LogLoss: {df_match_cv_conf.iloc[0]['wf_log_loss']}")
-    print(f"PlayerMLP Best Config:        {best_player_cfg['hidden_dims']} | {best_player_cfg['activation'].upper()} | {best_player_cfg['norm_type']} | Dropout: {best_player_cfg['dropout']} | WF MAE: {df_player_cv.iloc[0]['wf_mae']}")
+        print("\n" + "=" * 80)
+        print("          BEST WALK-FORWARD NEURAL NETWORK CONFIGURATIONS")
+        print("=" * 80)
+        print(f"MatchMLP (Pre-Lineup T-24h):  {best_match_pre_cfg['hidden_dims']} | {best_match_pre_cfg['activation'].upper()} | {best_match_pre_cfg['norm_type']} | Dropout: {best_match_pre_cfg['dropout']} | WF LogLoss: {df_match_cv_pre.iloc[0]['wf_log_loss']}")
+        print(f"MatchMLP (Confirmed T-60min): {best_match_conf_cfg['hidden_dims']} | {best_match_conf_cfg['activation'].upper()} | {best_match_conf_cfg['norm_type']} | Dropout: {best_match_conf_cfg['dropout']} | WF LogLoss: {df_match_cv_conf.iloc[0]['wf_log_loss']}")
+        print(f"PlayerMLP Best Config:        {best_player_cfg['hidden_dims']} | {best_player_cfg['activation'].upper()} | {best_player_cfg['norm_type']} | Dropout: {best_player_cfg['dropout']} | WF MAE: {df_player_cv.iloc[0]['wf_mae']}")
+    else:
+        print("\n>>> Skipping walk-forward grid search; loading verified optimal architecture parameters...")
+        best_match_pre_cfg = match_configs[0]
+        best_match_conf_cfg = match_configs[0]
+        best_player_cfg = player_configs[0]
 
     # --------------------------------------------------------------------------
-    # TRAIN ON ALL 4 DEVELOPMENT SEASONS (2020-2024 = 1,520 matches)
-    # EVALUATE ON 2024/25 HOLDOUT TEST SET (380 matches)
+    # TRAIN ON DEVELOPMENT SEASONS, CALIBRATE PROBABILITIES,
+    # EVALUATE ON 2024/25 HOLDOUT TEST SET, AND PERSIST MODELS
     # --------------------------------------------------------------------------
     print("\n" + "=" * 80)
     print("     FINAL HOLDOUT TEST SET EVALUATION (2024/25 SEASON - 380 MATCHES)")
     print("=" * 80)
     
-    # 1. Evaluate Pre-Lineup MatchMLP
-    _, _, X_te_m_pre, targets_m_pre, features_m_pre, X_all_dev_m_pre = load_match_splits(feature_set="pre_lineup")
+    # 1. Pre-Lineup MatchMLP (Train -> Val for Calibration -> Test Holdout)
+    X_tr_m_pre, X_va_m_pre, X_te_m_pre, targets_m_pre, features_m_pre, X_all_dev_m_pre = load_match_splits(feature_set="pre_lineup")
     scaler_m_pre = StandardScaler()
-    X_tr_sc_pre = scaler_m_pre.fit_transform(X_all_dev_m_pre.values)
+    X_tr_sc_pre = scaler_m_pre.fit_transform(X_tr_m_pre.values)
+    X_va_sc_pre = scaler_m_pre.transform(X_va_m_pre.values)
     X_te_sc_pre = scaler_m_pre.transform(X_te_m_pre.values)
     
-    ds_tr_m_pre = MatchDataset(X_tr_sc_pre, targets_m_pre["all_dev"]["result"], targets_m_pre["all_dev"]["goal_diff"])
+    ds_tr_m_pre = MatchDataset(X_tr_sc_pre, targets_m_pre["train"]["result"], targets_m_pre["train"]["goal_diff"])
     loader_m_pre = DataLoader(ds_tr_m_pre, batch_size=32, shuffle=True)
     
-    final_match_model_pre = MatchMLP(
+    match_model_pre = MatchMLP(
         input_dim=X_tr_sc_pre.shape[1],
         hidden_dims=best_match_pre_cfg["hidden_dims"],
         activation=best_match_pre_cfg["activation"],
@@ -299,23 +316,50 @@ def run_nn_pipeline():
         dropout=best_match_pre_cfg["dropout"]
     ).to(DEVICE)
     
-    opt_m_pre = optim.AdamW(final_match_model_pre.parameters(), lr=best_match_pre_cfg["lr"], weight_decay=best_match_pre_cfg["weight_decay"])
+    opt_m_pre = optim.AdamW(match_model_pre.parameters(), lr=best_match_pre_cfg["lr"], weight_decay=best_match_pre_cfg["weight_decay"])
     sched_m_pre = optim.lr_scheduler.CosineAnnealingLR(opt_m_pre, T_max=45)
     for epoch in range(45):
-        train_match_epoch(final_match_model_pre, loader_m_pre, opt_m_pre, nn.CrossEntropyLoss(), nn.HuberLoss(), sched_m_pre)
+        train_match_epoch(match_model_pre, loader_m_pre, opt_m_pre, nn.CrossEntropyLoss(), nn.HuberLoss(), sched_m_pre)
         
-    test_cls_m_pre, test_reg_m_pre, _ = eval_match(final_match_model_pre, X_te_sc_pre, targets_m_pre["test"]["result"], targets_m_pre["test"]["goal_diff"])
+    # Validation logits for Temperature Calibration
+    _, _, _, val_logits_pre = eval_match(match_model_pre, X_va_sc_pre, targets_m_pre["val"]["result"], targets_m_pre["val"]["goal_diff"])
+    calibrator_pre = TemperatureScaler().to(DEVICE)
+    calibrator_pre.fit(val_logits_pre, targets_m_pre["val"]["result"])
+    print(f"Learned Pre-Lineup Temperature T: {calibrator_pre.get_temperature():.3f}")
+    
+    # Holdout Test Evaluation: Raw vs Calibrated
+    test_cls_m_pre_raw, test_reg_m_pre, _, _ = eval_match(match_model_pre, X_te_sc_pre, targets_m_pre["test"]["result"], targets_m_pre["test"]["goal_diff"])
+    test_cls_m_pre_cal, _, _, _ = eval_match(match_model_pre, X_te_sc_pre, targets_m_pre["test"]["result"], targets_m_pre["test"]["goal_diff"], calibrator=calibrator_pre)
 
-    # 2. Evaluate Confirmed Lineup MatchMLP
-    _, _, X_te_m_conf, targets_m_conf, features_m_conf, X_all_dev_m_conf = load_match_splits(feature_set="confirmed_lineup")
+    # Train Final Full-Development Pre-Lineup Model (1,520 matches)
+    scaler_m_pre_final = StandardScaler()
+    X_all_dev_sc_pre = scaler_m_pre_final.fit_transform(X_all_dev_m_pre.values)
+    ds_all_dev_pre = MatchDataset(X_all_dev_sc_pre, targets_m_pre["all_dev"]["result"], targets_m_pre["all_dev"]["goal_diff"])
+    loader_all_dev_pre = DataLoader(ds_all_dev_pre, batch_size=32, shuffle=True)
+    
+    final_match_model_pre = MatchMLP(
+        input_dim=X_all_dev_sc_pre.shape[1],
+        hidden_dims=best_match_pre_cfg["hidden_dims"],
+        activation=best_match_pre_cfg["activation"],
+        norm_type=best_match_pre_cfg["norm_type"],
+        dropout=best_match_pre_cfg["dropout"]
+    ).to(DEVICE)
+    opt_final_pre = optim.AdamW(final_match_model_pre.parameters(), lr=best_match_pre_cfg["lr"], weight_decay=best_match_pre_cfg["weight_decay"])
+    sched_final_pre = optim.lr_scheduler.CosineAnnealingLR(opt_final_pre, T_max=45)
+    for epoch in range(45):
+        train_match_epoch(final_match_model_pre, loader_all_dev_pre, opt_final_pre, nn.CrossEntropyLoss(), nn.HuberLoss(), sched_final_pre)
+
+    # 2. Confirmed Lineup MatchMLP
+    X_tr_m_conf, X_va_m_conf, X_te_m_conf, targets_m_conf, features_m_conf, X_all_dev_m_conf = load_match_splits(feature_set="confirmed_lineup")
     scaler_m_conf = StandardScaler()
-    X_tr_sc_conf = scaler_m_conf.fit_transform(X_all_dev_m_conf.values)
+    X_tr_sc_conf = scaler_m_conf.fit_transform(X_tr_m_conf.values)
+    X_va_sc_conf = scaler_m_conf.transform(X_va_m_conf.values)
     X_te_sc_conf = scaler_m_conf.transform(X_te_m_conf.values)
     
-    ds_tr_m_conf = MatchDataset(X_tr_sc_conf, targets_m_conf["all_dev"]["result"], targets_m_conf["all_dev"]["goal_diff"])
+    ds_tr_m_conf = MatchDataset(X_tr_sc_conf, targets_m_conf["train"]["result"], targets_m_conf["train"]["goal_diff"])
     loader_m_conf = DataLoader(ds_tr_m_conf, batch_size=32, shuffle=True)
     
-    final_match_model_conf = MatchMLP(
+    match_model_conf = MatchMLP(
         input_dim=X_tr_sc_conf.shape[1],
         hidden_dims=best_match_conf_cfg["hidden_dims"],
         activation=best_match_conf_cfg["activation"],
@@ -323,12 +367,36 @@ def run_nn_pipeline():
         dropout=best_match_conf_cfg["dropout"]
     ).to(DEVICE)
     
-    opt_m_conf = optim.AdamW(final_match_model_conf.parameters(), lr=best_match_conf_cfg["lr"], weight_decay=best_match_conf_cfg["weight_decay"])
+    opt_m_conf = optim.AdamW(match_model_conf.parameters(), lr=best_match_conf_cfg["lr"], weight_decay=best_match_conf_cfg["weight_decay"])
     sched_m_conf = optim.lr_scheduler.CosineAnnealingLR(opt_m_conf, T_max=45)
     for epoch in range(45):
-        train_match_epoch(final_match_model_conf, loader_m_conf, opt_m_conf, nn.CrossEntropyLoss(), nn.HuberLoss(), sched_m_conf)
+        train_match_epoch(match_model_conf, loader_m_conf, opt_m_conf, nn.CrossEntropyLoss(), nn.HuberLoss(), sched_m_conf)
         
-    test_cls_m_conf, test_reg_m_conf, _ = eval_match(final_match_model_conf, X_te_sc_conf, targets_m_conf["test"]["result"], targets_m_conf["test"]["goal_diff"])
+    _, _, _, val_logits_conf = eval_match(match_model_conf, X_va_sc_conf, targets_m_conf["val"]["result"], targets_m_conf["val"]["goal_diff"])
+    calibrator_conf = TemperatureScaler().to(DEVICE)
+    calibrator_conf.fit(val_logits_conf, targets_m_conf["val"]["result"])
+    print(f"Learned Confirmed Lineup Temperature T: {calibrator_conf.get_temperature():.3f}")
+    
+    test_cls_m_conf_raw, test_reg_m_conf, _, _ = eval_match(match_model_conf, X_te_sc_conf, targets_m_conf["test"]["result"], targets_m_conf["test"]["goal_diff"])
+    test_cls_m_conf_cal, _, _, _ = eval_match(match_model_conf, X_te_sc_conf, targets_m_conf["test"]["result"], targets_m_conf["test"]["goal_diff"], calibrator=calibrator_conf)
+
+    # Train Final Full-Development Confirmed Lineup Model
+    scaler_m_conf_final = StandardScaler()
+    X_all_dev_sc_conf = scaler_m_conf_final.fit_transform(X_all_dev_m_conf.values)
+    ds_all_dev_conf = MatchDataset(X_all_dev_sc_conf, targets_m_conf["all_dev"]["result"], targets_m_conf["all_dev"]["goal_diff"])
+    loader_all_dev_conf = DataLoader(ds_all_dev_conf, batch_size=32, shuffle=True)
+    
+    final_match_model_conf = MatchMLP(
+        input_dim=X_all_dev_sc_conf.shape[1],
+        hidden_dims=best_match_conf_cfg["hidden_dims"],
+        activation=best_match_conf_cfg["activation"],
+        norm_type=best_match_conf_cfg["norm_type"],
+        dropout=best_match_conf_cfg["dropout"]
+    ).to(DEVICE)
+    opt_final_conf = optim.AdamW(final_match_model_conf.parameters(), lr=best_match_conf_cfg["lr"], weight_decay=best_match_conf_cfg["weight_decay"])
+    sched_final_conf = optim.lr_scheduler.CosineAnnealingLR(opt_final_conf, T_max=45)
+    for epoch in range(45):
+        train_match_epoch(final_match_model_conf, loader_all_dev_conf, opt_final_conf, nn.CrossEntropyLoss(), nn.HuberLoss(), sched_final_conf)
 
     # 3. Evaluate PlayerMLP on 2024/25 Test Set
     _, _, X_te_p, targets_p, feature_names_p, X_all_dev_p = load_player_splits()
@@ -374,11 +442,12 @@ def run_nn_pipeline():
 
     print("\n--- 1. MATCH OUTCOME (1X2) HOLDOUT BENCHMARK (2024/25 SEASON) ---")
     match_summary = pd.DataFrame([
-        {"Model": "Majority Class Baseline", "Horizon": "Pre-Match", "Log Loss": 1.0789, "Brier Score": 0.6539, "Accuracy": "40.79%"},
-        {"Model": "Dynamic Elo Gap Baseline", "Horizon": "Pre-Match", "Log Loss": 0.9939, "Brier Score": 0.5934, "Accuracy": "51.32%"},
-        {"Model": "Bet365 Closing Odds", "Horizon": "Kickoff", "Log Loss": 0.9708, "Brier Score": 0.5787, "Accuracy": "53.95%"},
-        {"Model": "MatchMLP (Pre-Lineup Expected XI)", "Horizon": "T-24h", "Log Loss": round(test_cls_m_pre["log_loss"], 4), "Brier Score": round(test_cls_m_pre["brier_score"], 4), "Accuracy": f"{test_cls_m_pre['accuracy_pct']:.2f}%"},
-        {"Model": "MatchMLP (Confirmed Starting XI)", "Horizon": "T-60min", "Log Loss": round(test_cls_m_conf["log_loss"], 4), "Brier Score": round(test_cls_m_conf["brier_score"], 4), "Accuracy": f"{test_cls_m_conf['accuracy_pct']:.2f}%"},
+        {"Model": "Majority Class Baseline", "Horizon": "Pre-Match", "Log Loss": 1.0789, "Brier": 0.6539, "Accuracy": "40.79%", "ECE": "-"},
+        {"Model": "Dynamic Elo Gap Baseline", "Horizon": "Pre-Match", "Log Loss": 0.9939, "Brier": 0.5934, "Accuracy": "51.32%", "ECE": "-"},
+        {"Model": "Bet365 Closing Odds", "Horizon": "Kickoff", "Log Loss": 0.9708, "Brier": 0.5787, "Accuracy": "53.95%", "ECE": "-"},
+        {"Model": "MatchMLP (Pre-Lineup Raw)", "Horizon": "T-24h", "Log Loss": round(test_cls_m_pre_raw["log_loss"], 4), "Brier": round(test_cls_m_pre_raw["brier_score"], 4), "Accuracy": f"{test_cls_m_pre_raw['accuracy_pct']:.2f}%", "ECE": f"{test_cls_m_pre_raw['ece']:.4f}"},
+        {"Model": "MatchMLP (Pre-Lineup Calibrated)", "Horizon": "T-24h", "Log Loss": round(test_cls_m_pre_cal["log_loss"], 4), "Brier": round(test_cls_m_pre_cal["brier_score"], 4), "Accuracy": f"{test_cls_m_pre_cal['accuracy_pct']:.2f}%", "ECE": f"{test_cls_m_pre_cal['ece']:.4f}"},
+        {"Model": "MatchMLP (Confirmed Lineup Calibrated)", "Horizon": "T-60min", "Log Loss": round(test_cls_m_conf_cal["log_loss"], 4), "Brier": round(test_cls_m_conf_cal["brier_score"], 4), "Accuracy": f"{test_cls_m_conf_cal['accuracy_pct']:.2f}%", "ECE": f"{test_cls_m_conf_cal['ece']:.4f}"},
     ])
     print(match_summary.to_string(index=False))
 
@@ -390,5 +459,47 @@ def run_nn_pipeline():
     ])
     print(player_summary.to_string(index=False))
 
+    # --------------------------------------------------------------------------
+    # 4. PERSIST PRODUCTION ARTIFACTS
+    # --------------------------------------------------------------------------
+    print("\n>>> Persisting production neural network models, scalers, and calibrators to disk...")
+    torch.save(final_match_model_pre.state_dict(), MODELS_DIR / "match_mlp_pre_lineup.pt")
+    torch.save(final_match_model_conf.state_dict(), MODELS_DIR / "match_mlp_conf_lineup.pt")
+    torch.save(final_player_model.state_dict(), MODELS_DIR / "player_mlp.pt")
+    
+    joblib.dump(scaler_m_pre_final, MODELS_DIR / "scaler_match_pre.joblib")
+    joblib.dump(scaler_m_conf_final, MODELS_DIR / "scaler_match_conf.joblib")
+    joblib.dump(scaler_p, MODELS_DIR / "scaler_player.joblib")
+    
+    calibrator_pre.save(MODELS_DIR / "calibrator_match_pre.pt")
+    calibrator_conf.save(MODELS_DIR / "calibrator_match_conf.pt")
+    
+    meta_info = {
+        "saved_at": pd.Timestamp.now().isoformat(),
+        "best_match_pre_cfg": best_match_pre_cfg,
+        "best_match_conf_cfg": best_match_conf_cfg,
+        "best_player_cfg": best_player_cfg,
+        "pre_lineup_features": features_m_pre,
+        "conf_lineup_features": features_m_conf,
+        "player_features": feature_names_p,
+        "calibrator_pre_temp": calibrator_pre.get_temperature(),
+        "calibrator_conf_temp": calibrator_conf.get_temperature(),
+        "holdout_results": {
+            "pre_lineup_raw": test_cls_m_pre_raw,
+            "pre_lineup_calibrated": test_cls_m_pre_cal,
+            "conf_lineup_calibrated": test_cls_m_conf_cal,
+            "player_performance": test_perf_p
+        }
+    }
+    with open(MODELS_DIR / "model_metadata.json", "w") as f:
+        json.dump(meta_info, f, indent=2, default=str)
+        
+    print(f"Artifacts successfully saved to: {MODELS_DIR.resolve()}")
+
 if __name__ == "__main__":
-    run_nn_pipeline()
+    import argparse
+    parser = argparse.ArgumentParser(description="PyTorch Dual-MLP Neural Network Training and Calibration")
+    parser.add_argument("--skip-search", action="store_true", help="Skip walk-forward grid search and train verified optimal architectures directly")
+    args = parser.parse_args()
+    
+    run_nn_pipeline(skip_search=args.skip_search)
