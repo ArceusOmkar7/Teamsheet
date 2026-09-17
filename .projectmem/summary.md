@@ -31,7 +31,6 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Incorporated Phase 5 findings into core training and inference pipeline: 61-feature matrix in src/features/match_features.py and src/models/splits.py, MatchOrdinalNet in src/models/neural_net.py, ProductionEnsemble in src/models/ensemble.py, upgraded train_match_models.py, evaluate.py, and predict_fixture.py.
 
 ## Notes
-- Added 42 new tests (test_baselines.py: 18 tests, test_splits.py: 19 tests, test_neural_net.py: +5 tests). Total suite is now 60 tests, all green. test_baselines covers probability validity + Elo directionality. test_splits covers 6-value API + walk-forward fold isolation. [tests/]
 - New feature: feat: add project memory visualization dashboard and frontend design skill files [.agents/skills/frontend-design/LICENSE.txt]
 - gotcha: training-time class weighting degrades LogLoss (1.0189 -> 1.0471 on LightGBM) and drops overall accuracy by ~4-5%, because draws in football are genuinely low-frequency and low-confidence events; post-hoc threshold rebalancing is strictly superior for preservation of fair odds.
 - clarification on class weights vs decision boundaries: training class weights act as arbitrary magic numbers that warp the posterior P(y|x) and ruin calibration; pure probabilities are kept unweighted for betting EV, while decision threshold alpha is a decision-theoretic threshold tuned strictly on validation folds to maximize Macro F1.
@@ -41,6 +40,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - lesson: Neural network outputs (MatchOrdinalNet) provide valuable orthogonal residual signal to decision trees: despite higher individual log loss (1.138 vs 0.984), it captured an 8.6% simplex weight, breaking the ensemble walk-forward log loss down to 0.9826. [experiments/run_phase5d.py]
 - Phase 5 core pipeline integration verified with 68 passing tests.
 - Updated architecture.html to Phase 5 production release with humanizer and frontend-design compliance
+- New feature: feat: add humanizer agent skill and update project documentation files [.agents/skills/humanizer/.claude-plugin/marketplace.json]
 
 ## Key files
 - `.gitignore`
