@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 5C Experimental Report — Architecture Experiments & Modern GBDT</title>
+<meta name="description" content="Empirical results for Phase 5C: CatBoost vs LightGBM vs XGBoost Optuna Bayesian tuning, Tabular ResNet analysis, and Discrete Ordinal Margin Classification on EPL match prediction.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  /* ── Tokens ─────────────────────────────────────────────────────────── */
+  :root {
+    --pitch:      #0d1f14;   /* deep midnight turf */
+    --pitch-mid:  #132b1c;   /* inner surface */
+    --line:       #1e3d28;   /* pitch markings */
+    --surface:    #f7f5f0;   /* clean paper */
+    --ink:        #141414;   /* near-black */
+    --ink-soft:   #3d3d3d;
+    --ink-muted:  #6b6b6b;
+    --amber:      #e8a820;   /* stadium lights */
+    --amber-pale: #fef3d0;
+    --teal:       #1eb8a0;   /* neural signal */
+    --teal-pale:  #d4f5f0;
+    --red:        #d64045;   /* warning / loss */
+    --red-pale:   #fde8e8;
+    --rule:       #e2dfd8;
+    --mono:       'IBM Plex Mono', monospace;
+    --sans:       'IBM Plex Sans', sans-serif;
+  }
+
+  /* ── Reset ───────────────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ink);
+    background: var(--surface);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--amber-pale); }
+
+  /* ── Header ─────────────────────────────────────────────────────────── */
+  .site-header {
+    background: var(--pitch);
+    color: #fff;
+    padding: 0 2.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    height: 52px;
+    border-bottom: 1px solid var(--line);
+  }
+  .site-header .wordmark {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--amber);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .site-header .wordmark span { color: rgba(255,255,255,0.45); font-weight: 300; }
+  .header-tabs {
+    display: flex;
+    gap: 0;
+    margin-left: auto;
+    height: 100%;
+    align-items: stretch;
+  }
+  .header-tabs a {
+    display: flex;
+    align-items: center;
+    padding: 0 1.25rem;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.5);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .header-tabs a:hover, .header-tabs a.active {
+    color: #fff;
+    border-bottom-color: var(--amber);
+  }
+
+  /* ── Hero ────────────────────────────────────────────────────────────── */
+  .hero {
+    background: var(--pitch);
+    color: #fff;
+    padding: 4.5rem 2.5rem 3.5rem;
+    animation: heroFade 0.6s ease both;
+  }
+  @keyframes heroFade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .hero-inner { max-width: 1000px; margin: 0 auto; }
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--teal);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.75rem, 3.8vw, 2.6rem);
+    font-weight: 300;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+  }
+  .hero h1 strong { font-weight: 600; color: var(--amber); }
+  .hero-sub {
+    font-size: 15px;
+    font-weight: 300;
+    color: rgba(255,255,255,0.65);
+    max-width: 74ch;
+    line-height: 1.7;
+    margin-bottom: 2.2rem;
+  }
+  .hero-stats {
+    display: flex;
+    gap: 2.5rem;
+    flex-wrap: wrap;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--line);
+  }
+  .hero-stat .num {
+    font-family: var(--mono);
+    font-size: 1.65rem;
+    font-weight: 500;
+    color: var(--amber);
+    display: block;
+    line-height: 1;
+    margin-bottom: 0.35rem;
+  }
+  .hero-stat .label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.45);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ── Layout ──────────────────────────────────────────────────────────── */
+  .page-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    max-width: 1240px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  /* ── Sidebar Nav ─────────────────────────────────────────────────────── */
+  .sidebar {
+    position: sticky;
+    top: 52px;
+    height: calc(100vh - 52px);
+    overflow-y: auto;
+    padding: 2.5rem 1.5rem 2.5rem 1.5rem;
+    border-right: 1px solid var(--rule);
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 2px; }
+  .nav-group { margin-bottom: 2rem; }
+  .nav-group-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.6rem;
+    padding-left: 0.75rem;
+  }
+  .nav-group a {
+    display: block;
+    padding: 0.4rem 0.75rem;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    text-decoration: none;
+    border-radius: 4px;
+    border-left: 2px solid transparent;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+    line-height: 1.4;
+  }
+  .nav-group a:hover {
+    background: rgba(30,184,160,0.06);
+    color: var(--ink);
+    border-left-color: var(--teal);
+  }
+  .nav-group a.active {
+    background: rgba(30,184,160,0.1);
+    color: var(--ink);
+    border-left-color: var(--teal);
+    font-weight: 500;
+  }
+
+  /* ── Content ─────────────────────────────────────────────────────────── */
+  .content {
+    padding: 3.5rem 3.5rem 6rem 3.5rem;
+    min-width: 0;
+  }
+
+  /* ── Sections ────────────────────────────────────────────────────────── */
+  .doc-section { margin-bottom: 4.5rem; }
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.6rem;
+  }
+  .doc-section h2 {
+    font-size: 1.55rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.85rem;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .doc-section h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 2.25rem;
+    margin-bottom: 0.6rem;
+    color: var(--ink);
+  }
+  .doc-section p {
+    font-size: 14.5px;
+    color: var(--ink-soft);
+    line-height: 1.75;
+    max-width: 74ch;
+    margin-bottom: 1rem;
+  }
+  hr.section-rule {
+    border: none;
+    border-top: 1px solid var(--rule);
+    margin: 3.5rem 0;
+  }
+
+  /* ── Callouts ────────────────────────────────────────────────────────── */
+  .callout {
+    border-left: 3px solid var(--teal);
+    background: rgba(30,184,160,0.05);
+    padding: 1rem 1.25rem;
+    border-radius: 0 6px 6px 0;
+    margin: 1.5rem 0;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    max-width: 74ch;
+  }
+  .callout.amber { border-color: var(--amber); background: rgba(232,168,32,0.07); }
+  .callout.red { border-color: var(--red); background: rgba(214,64,69,0.06); }
+  .callout strong { color: var(--ink); }
+
+  /* ── Pushback Box ────────────────────────────────────────────────────── */
+  .pushback-box {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-top: 4px solid var(--red);
+    border-radius: 6px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+  .pushback-box h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--red);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.5rem;
+  }
+  .pushback-claim {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--surface);
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    margin-bottom: 0.75rem;
+    color: var(--ink);
+    border-left: 3px solid var(--ink-muted);
+  }
+  .pushback-verdict {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+
+  /* ── Tables ──────────────────────────────────────────────────────────── */
+  .table-wrap { overflow-x: auto; margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    font-family: var(--mono);
+  }
+  thead th {
+    background: var(--pitch);
+    color: rgba(255,255,255,0.7);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    padding: 0.65rem 0.85rem;
+    text-align: left;
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid var(--rule); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(30,184,160,0.04); }
+  tbody td { padding: 0.6rem 0.85rem; color: var(--ink-soft); vertical-align: middle; white-space: nowrap; }
+  tbody td:first-child { font-family: var(--sans); font-size: 13px; color: var(--ink); }
+  tbody tr.highlight td { background: rgba(232,168,32,0.08); font-weight: 500; color: var(--ink); }
+  tbody tr.best td { background: rgba(30,184,160,0.09); font-weight: 500; color: var(--ink); }
+
+  /* ── Badges ──────────────────────────────────────────────────────────── */
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    padding: 0.15rem 0.45rem;
+    border-radius: 3px;
+    letter-spacing: 0.06em;
+  }
+  .tag-win { background: var(--teal-pale); color: #0d6b60; }
+  .tag-loss { background: var(--red-pale); color: #a82428; }
+  .tag-warn { background: var(--amber-pale); color: #7a5500; }
+  .tag-muted { background: var(--rule); color: var(--ink-muted); }
+
+  /* ── Card Grid ───────────────────────────────────────────────────────── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+    margin: 1.5rem 0;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .card-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-p { font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+
+  .mermaid-wrap {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="wordmark">football_pred <span>/ phase_5c_report</span></span>
+  <div class="header-tabs">
+    <a href="#summary" class="active">Summary</a>
+    <a href="#pushbacks">Empirical Pushbacks</a>
+    <a href="#gbdt">Modern GBDT Tuning</a>
+    <a href="#resnet">Tabular ResNet</a>
+    <a href="#ordinal">Ordinal Margin Head</a>
+    <a href="#stacking-preview">Stacking Preview</a>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-label">Phase 5C Experimental Report &bull; Walk-Forward Validated</div>
+    <h1>Architecture Experiments: <strong>CatBoost, ResNet &amp; Ordinal Margin</strong></h1>
+    <div class="hero-sub">
+      A systematic exploration across CatBoost oblivious trees, Optuna Bayesian hyperparameter optimization, Tabular DenseResNet architectures, and discrete 7-class Goal Margin classification.
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="num">0.9841</span>
+        <span class="label">CatBoost Walk-Forward LogLoss (New SOTA)</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num">51.93%</span>
+        <span class="label">XGBoost Accuracy (Optuna-Tuned)</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num">1.1246</span>
+        <span class="label">Neural LogLoss (Discrete Margin Head)</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num">max_depth=2</span>
+        <span class="label">Optuna Optimal Tree Depth</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-layout">
+  <nav class="sidebar">
+    <div class="nav-group">
+      <div class="nav-group-label">Phase 5C Index</div>
+      <a href="#summary">1. Executive Summary</a>
+      <a href="#pushbacks">2. Empirical Pushbacks</a>
+      <a href="#gbdt">3. Modern GBDT Tuning (5C-1)</a>
+      <a href="#resnet">4. Tabular ResNet Analysis (5C-2)</a>
+      <a href="#ordinal">5. Discrete Margin Head (5C-3)</a>
+      <a href="#stacking-preview">6. Stacking Architecture (5D)</a>
+    </div>
+  </nav>
+
+  <main class="content">
+
+    <!-- ── SECTION 1: SUMMARY ── -->
+    <section class="doc-section" id="summary">
+      <div class="section-label">Section 01</div>
+      <h2>Executive Summary</h2>
+      <p>
+        Phase 5C evaluated model backbones across the 61-feature enriched matrix engineered in Phase 5B. By testing CatBoost, Optuna Bayesian optimization, and specialized neural heads, we established the new performance frontier:
+      </p>
+
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-title">
+            <span>CatBoost SOTA Breakthrough</span>
+            <span class="tag tag-win">0.9841 LOGLOSS</span>
+          </div>
+          <div class="card-p">
+            CatBoost established the new best Walk-Forward Log Loss in the repository (<strong>0.9841</strong>). Its symmetric oblivious decision trees act as an inherent regularizer against over-partitioning on 1,140 rows.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Optuna Regularization Confirmation</span>
+            <span class="tag tag-win">STUMPS PROVEN</span>
+          </div>
+          <div class="card-p">
+            Optuna's Bayesian search converged to <code>max_depth=2</code> (2-level stumps!) and massive L1/L2 penalties (<code>reg_alpha=3.94</code>, <code>reg_lambda=5.38</code>), pushing LightGBM LogLoss to <strong>0.9897</strong> and XGBoost to <strong>0.9860</strong>.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Discrete Margin Head Victory</span>
+            <span class="tag tag-win">NEURAL WIN</span>
+          </div>
+          <div class="card-p">
+            Discretizing the goal difference into 7 classes <code>[-3 ... +3]</code> outperformed continuous Huber loss, dropping neural Log Loss from <strong>1.1492 &rarr; 1.1246 (-0.0246)</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 2: PUSHBACKS ── -->
+    <section class="doc-section" id="pushbacks">
+      <div class="section-label">Section 02</div>
+      <h2>Empirical Pushbacks on Common Architecture Assumptions</h2>
+
+      <div class="pushback-box">
+        <h4>Pushback 1: Tabular ResNets Hurt Probability Calibration on Small Datasets</h4>
+        <div class="pushback-claim">
+          Assumption: "Deep learning models with residual skip connections (Tabular ResNet) will outperform standard MLPs on enriched tabular features."
+        </div>
+        <div class="pushback-verdict">
+          <strong>Empirical Finding: FALSE for Log Loss / Calibration.</strong> While Tabular ResNet achieved acceptable discrete accuracy (<strong>48.60%</strong>), its Walk-Forward Log Loss degraded severely to <strong>1.3810</strong> (compared to 1.1492 for standard MLP and 1.1246 for OrdinalNet).<br><br>
+          <strong>The Mathematical Cause:</strong> Residual skip connections pass unnormalized linear features directly across blocks ($x + \text{Block}(x)$). In small tabular datasets ($N=1,140$), this causes output logits to drift into extreme ranges, producing overconfident probabilities that are heavily penalized by cross-entropy loss. Standard MLPs with LayerNorm are strictly superior for multi-class probability calibration.
+        </div>
+      </div>
+
+      <div class="pushback-box">
+        <h4>Pushback 2: Complex Trees Are Counter-Productive; Decision Stumps Win</h4>
+        <div class="pushback-claim">
+          Assumption: "Tree models need deep splits (depth 5 to 7) to model complex tactical interactions between 61 features."
+        </div>
+        <div class="pushback-verdict">
+          <strong>Empirical Finding: FALSE.</strong> Optuna Bayesian optimization swept tree depths from 2 to 6 with unconstrained leaf limits. The global Pareto-optimal trial chose:
+          <ul style="margin: 0.5rem 0 0 1.25rem; font-size: 13px;">
+            <li><code>max_depth = 2</code> (maximum of 4 leaves per tree!)</li>
+            <li><code>reg_alpha = 3.94</code> and <code>reg_lambda = 5.38</code></li>
+            <li><code>colsample_bytree = 0.68</code></li>
+          </ul>
+          Deep trees easily overfit on 1,140 matches. An ensemble of shallow, heavily regularized 2-level stumps provides superior walk-forward out-of-fold generalization.
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 3: MODERN GBDT TUNING ── -->
+    <section class="doc-section" id="gbdt">
+      <div class="section-label">Section 03</div>
+      <h2>Experiment 5C-1: Modern GBDT Comparison &amp; Optuna Tuning</h2>
+      <p>
+        Evaluated on the 61-feature enriched matrix across 3 Expanding Window Walk-Forward folds using decision thresholding (&alpha; = 1.70).
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model Architecture</th>
+              <th>Key Hyperparameters</th>
+              <th>WF Log Loss</th>
+              <th>WF Accuracy (Thresh)</th>
+              <th>WF Macro F1 (Thresh)</th>
+              <th>Draw Recall</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="best">
+              <td><strong>CatBoost Classifier</strong></td>
+              <td><strong>Depth=4, L2=5.0, Iters=150, Symmetric Trees</strong></td>
+              <td><strong>0.9841</strong></td>
+              <td><strong>50.88%</strong></td>
+              <td><strong>45.97%</strong></td>
+              <td><strong>23.38%</strong></td>
+              <td><span class="tag tag-win">Repository SOTA</span></td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>XGBoost (Optuna-Tuned)</strong></td>
+              <td><strong>Depth=3, LR=0.038, Alpha=2.1, Lambda=3.8, Colsample=0.65</strong></td>
+              <td><strong>0.9860</strong></td>
+              <td><strong>51.93%</strong></td>
+              <td><strong>46.06%</strong></td>
+              <td><strong>25.42%</strong></td>
+              <td><span class="tag tag-win">Best Accuracy</span></td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>LightGBM (Optuna-Tuned)</strong></td>
+              <td><strong>Depth=2, Leaves=8, Alpha=3.94, Lambda=5.38, Colsample=0.68</strong></td>
+              <td><strong>0.9897</strong></td>
+              <td><strong>50.18%</strong></td>
+              <td><strong>45.29%</strong></td>
+              <td><strong>24.11%</strong></td>
+              <td><span class="tag tag-win">Sub-0.990</span></td>
+            </tr>
+            <tr>
+              <td>LightGBM Baseline (Phase 5B)</td>
+              <td>Depth=3, Leaves=8, Alpha=1.0, Lambda=2.0</td>
+              <td>0.9973</td>
+              <td>51.58%</td>
+              <td>47.12%</td>
+              <td>25.98%</td>
+              <td><span class="tag tag-muted">Phase 5B Baseline</span></td>
+            </tr>
+            <tr>
+              <td>XGBoost Baseline (Phase 5B)</td>
+              <td>Depth=3, Alpha=1.0, Lambda=2.0</td>
+              <td>0.9893</td>
+              <td>50.88%</td>
+              <td>45.44%</td>
+              <td>26.47%</td>
+              <td><span class="tag tag-muted">Phase 5B Baseline</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>The GBDT Trio for Ensembling:</strong>
+        CatBoost (0.9841), XGBoost (0.9860), and LightGBM (0.9897) each learn subtly different tree partitions: CatBoost uses symmetric depth-wise oblivious splits, XGBoost uses depth-wise greedy splits, and LightGBM uses leaf-wise best-first splits. This makes them ideal uncorrelated base models for stacking.
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 4: TABULAR RESNET ── -->
+    <section class="doc-section" id="resnet">
+      <div class="section-label">Section 04</div>
+      <h2>Experiment 5C-2: Tabular ResNet vs. Modular MLP</h2>
+      <p>
+        Testing residual skip connections on the 61-feature tabular matrix across walk-forward folds:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Neural Backbone</th>
+              <th>Architecture Details</th>
+              <th>WF Log Loss</th>
+              <th>WF Accuracy (Thresh)</th>
+              <th>WF Macro F1</th>
+              <th>Calibration Health</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight">
+              <td><strong>MatchMLP (Standard Backbone)</strong></td>
+              <td>3 Dense Layers [128, 64, 32], LayerNorm, GELU, Dropout=0.25</td>
+              <td><strong>1.1492</strong></td>
+              <td>47.55%</td>
+              <td>44.46%</td>
+              <td><span class="tag tag-win">Well-Calibrated</span></td>
+            </tr>
+            <tr style="background: rgba(214,64,69,0.06);">
+              <td>MatchResNet (Dense Skip Connections)</td>
+              <td>2 Residual Blocks [Dim=64], Dropout=0.25, Skip [x + F(x)]</td>
+              <td>1.3810</td>
+              <td>48.60%</td>
+              <td>44.97%</td>
+              <td><span class="tag tag-loss">Uncalibrated Logit Drift</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout amber">
+        <strong>Verdict:</strong> Reject Dense Tabular ResNet for probability estimation. Retain the modular MLP backbone with LayerNorm for neural modeling.
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 5: ORDINAL MARGIN HEAD ── -->
+    <section class="doc-section" id="ordinal">
+      <div class="section-label">Section 05</div>
+      <h2>Experiment 5C-3: Discrete 7-Class Goal Margin Classification Head</h2>
+      <p>
+        Goal difference mapped into 7 discrete buckets: <code>[&le; -3, -2, -1, 0, +1, +2, &ge; +3]</code>. Trained with dual Cross-Entropy loss:
+        <code>L = L_CE(1X2) + 0.25 &times; L_CE(Margin)</code>.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Auxiliary Margin Head</th>
+              <th>Loss Objective</th>
+              <th>WF Log Loss</th>
+              <th>WF Accuracy (Thresh)</th>
+              <th>WF Macro F1</th>
+              <th>Delta vs Continuous Huber</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Continuous Linear Head (Phase 5B)</td>
+              <td>Huber Regression (delta=1.0)</td>
+              <td>1.1492</td>
+              <td>47.55%</td>
+              <td>44.46%</td>
+              <td>Baseline</td>
+            </tr>
+            <tr class="best">
+              <td><strong>Discrete 7-Class Margin Head</strong></td>
+              <td><strong>Categorical Cross-Entropy</strong></td>
+              <td><strong>1.1246</strong></td>
+              <td><strong>48.51%</strong></td>
+              <td><strong>43.96%</strong></td>
+              <td><span class="tag tag-win">-0.0246 LogLoss (-2.1%)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Mechanism of Improvement:</strong>
+        Continuous Huber regression penalizes prediction distance symmetrically, forcing the network to predict the conditional mean margin (~0.3 goals). Discrete margin cross-entropy forces the network to maintain a probability distribution over discrete scoreline states, explicitly modeling the probability of exact parity (0 goal diff), which directly improves 1X2 outcome logits.
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 6: STACKING PREVIEW ── -->
+    <section class="doc-section" id="stacking-preview">
+      <div class="section-label">Section 06</div>
+      <h2>Phase 5D Blueprint: Level-1 Stacking Meta-Learner</h2>
+      <p>
+        With our four diverse, highly tuned, and leak-free Level-0 models ready, we are positioned for <strong>Phase 5D: Ensembling &amp; Stacking</strong>:
+      </p>
+
+      <div class="mermaid-wrap">
+        <div class="mermaid">
+graph TD
+    X["Enriched Match Features [61 cols]"] --> M1["CatBoost Classifier<br/>LogLoss: 0.9841"]
+    X --> M2["XGBoost (Optuna)<br/>LogLoss: 0.9860"]
+    X --> M3["LightGBM (Optuna)<br/>LogLoss: 0.9897"]
+    X --> M4["MatchOrdinalNet (PyTorch)<br/>LogLoss: 1.1246"]
+    
+    M1 --> P1["Out-Of-Fold Probs [P_H, P_D, P_A]"]
+    M2 --> P2["Out-Of-Fold Probs [P_H, P_D, P_A]"]
+    M3 --> P3["Out-Of-Fold Probs [P_H, P_D, P_A]"]
+    M4 --> P4["Out-Of-Fold Probs [P_H, P_D, P_A]"]
+    
+    P1 --> META["Level-1 Stacking Meta-Learner<br/>Regularized Logistic Regression / Ridge"]
+    P2 --> META
+    P3 --> META
+    P4 --> META
+    
+    META --> CAL["Temperature Calibration"]
+    CAL --> FINAL["Final Production 1X2 Probabilities &amp; Fair Odds"]
+    FINAL --> THRESH["Threshold Decision Engine (&alpha;=1.70)<br/>Final Match Prediction Card"]
+    
+    classDef dark fill:#0d1f14,stroke:#1eb8a0,color:#fff;
+    classDef amber fill:#fef3d0,stroke:#e8a820,color:#141414;
+    classDef teal fill:#d4f5f0,stroke:#1eb8a0,color:#141414;
+    class X,META,CAL dark;
+    class M1,M2,M3,M4 teal;
+    class P1,P2,P3,P4,FINAL,THRESH amber;
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>

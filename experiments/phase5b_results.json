@@ -1,0 +1,462 @@
+{
+  "meta": {
+    "timestamp": "2026-09-17 11:50:07",
+    "runtime_seconds": 45.1,
+    "retained_features": [
+      "corners_diff_last_5",
+      "set_piece_corner_edge_home",
+      "fouls_diff_last_5",
+      "sot_ratio_diff_last_5",
+      "starter_fatigue_diff_14d",
+      "bench_quality_diff",
+      "star_absence_diff",
+      "elo_x_rest_diff",
+      "attack_dominance_ratio"
+    ],
+    "pruned_features": [
+      "home_venue_fortress"
+    ]
+  },
+  "collinearity_report": [
+    {
+      "candidate": "corners_diff_last_5",
+      "max_correlated_feature": "xg_diff_form_last_5",
+      "max_abs_pearson_r": 0.527,
+      "status": "RETAINED"
+    },
+    {
+      "candidate": "set_piece_corner_edge_home",
+      "max_correlated_feature": "home_shots_for_last_5",
+      "max_abs_pearson_r": 0.467,
+      "status": "RETAINED"
+    },
+    {
+      "candidate": "fouls_diff_last_5",
+      "max_correlated_feature": "elo_diff",
+      "max_abs_pearson_r": 0.231,
+      "status": "RETAINED"
+    },
+    {
+      "candidate": "sot_ratio_diff_last_5",
+      "max_correlated_feature": "home_goals_scored_last_5",
+      "max_abs_pearson_r": 0.317,
+      "status": "RETAINED"
+    },
+    {
+      "candidate": "starter_fatigue_diff_14d",
+      "max_correlated_feature": "rest_days_diff",
+      "max_abs_pearson_r": 0.41,
+      "status": "RETAINED"
+    },
+    {
+      "candidate": "bench_quality_diff",
+      "max_correlated_feature": "xg_diff_form_last_5",
+      "max_abs_pearson_r": 0.213,
+      "status": "RETAINED"
+    },
+    {
+      "candidate": "star_absence_diff",
+      "max_correlated_feature": "away_expected_attack_score",
+      "max_abs_pearson_r": 0.055,
+      "status": "RETAINED"
+    },
+    {
+      "candidate": "elo_x_rest_diff",
+      "max_correlated_feature": "home_shots_for_last_5",
+      "max_abs_pearson_r": 0.064,
+      "status": "RETAINED"
+    },
+    {
+      "candidate": "home_venue_fortress",
+      "max_correlated_feature": "home_venue_xg_diff_last_5",
+      "max_abs_pearson_r": 0.916,
+      "status": "PRUNED"
+    },
+    {
+      "candidate": "attack_dominance_ratio",
+      "max_correlated_feature": "away_xg_against_last_5",
+      "max_abs_pearson_r": 0.627,
+      "status": "RETAINED"
+    }
+  ],
+  "benchmarks": {
+    "lightgbm": [
+      {
+        "name": "LightGBM Baseline (47 Feats, Unregularized)",
+        "feat_count": 52,
+        "wf_log_loss": 1.0189,
+        "wf_brier": 0.6032,
+        "wf_acc_std": 52.02,
+        "wf_macro_f1_std": 41.25,
+        "wf_acc_thresholded": 49.74,
+        "wf_macro_f1_thresholded": 46.09,
+        "wf_draw_recall_thresholded": 28.46
+      },
+      {
+        "name": "LightGBM Enriched (No Regularization)",
+        "feat_count": 61,
+        "wf_log_loss": 1.0164,
+        "wf_brier": 0.5997,
+        "wf_acc_std": 53.77,
+        "wf_macro_f1_std": 43.28,
+        "wf_acc_thresholded": 49.74,
+        "wf_macro_f1_thresholded": 44.93,
+        "wf_draw_recall_thresholded": 22.09
+      },
+      {
+        "name": "LightGBM Enriched (Regularization Mandate: L1+L2, Depth=3, Colsample=0.7)",
+        "feat_count": 61,
+        "wf_log_loss": 0.9973,
+        "wf_brier": 0.5907,
+        "wf_acc_std": 54.65,
+        "wf_macro_f1_std": 42.32,
+        "wf_acc_thresholded": 51.58,
+        "wf_macro_f1_thresholded": 47.12,
+        "wf_draw_recall_thresholded": 25.98
+      }
+    ],
+    "xgboost": [
+      {
+        "name": "XGBoost Baseline (47 Feats)",
+        "feat_count": 52,
+        "wf_log_loss": 0.9943,
+        "wf_acc_thresholded": 50.18,
+        "wf_macro_f1_thresholded": 45.62,
+        "wf_draw_recall_thresholded": 24.76
+      },
+      {
+        "name": "XGBoost Enriched (Regularized Mandate: L1+L2, Depth=3, Colsample=0.7)",
+        "feat_count": 61,
+        "wf_log_loss": 0.9893,
+        "wf_acc_thresholded": 50.88,
+        "wf_macro_f1_thresholded": 45.44,
+        "wf_draw_recall_thresholded": 21.64
+      }
+    ],
+    "match_mlp": [
+      {
+        "name": "MatchMLP Baseline (47 Feats, Dropout 0.2, WD 1e-4)",
+        "feat_count": 52,
+        "wf_log_loss": 1.171,
+        "wf_acc_thresholded": 45.88,
+        "wf_macro_f1_thresholded": 43.09,
+        "wf_draw_recall_thresholded": 28.33
+      },
+      {
+        "name": "MatchMLP Enriched (Regularized: Dropout 0.25, WD 1e-4)",
+        "feat_count": 61,
+        "wf_log_loss": 1.1492,
+        "wf_acc_thresholded": 47.55,
+        "wf_macro_f1_thresholded": 44.46,
+        "wf_draw_recall_thresholded": 31.55
+      }
+    ],
+    "feature_importance": [
+      {
+        "feature": "elo_diff",
+        "importance": 105,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_team_elo",
+        "importance": 74,
+        "is_new_5b": false
+      },
+      {
+        "feature": "corners_diff_last_5",
+        "importance": 74,
+        "is_new_5b": true
+      },
+      {
+        "feature": "bench_quality_diff",
+        "importance": 72,
+        "is_new_5b": true
+      },
+      {
+        "feature": "away_xg_against_last_5",
+        "importance": 71,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_expected_creativity_score",
+        "importance": 61,
+        "is_new_5b": false
+      },
+      {
+        "feature": "sot_ratio_diff_last_5",
+        "importance": 60,
+        "is_new_5b": true
+      },
+      {
+        "feature": "home_xg_against_last_5",
+        "importance": 60,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_xg_for_last_5",
+        "importance": 59,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_venue_xg_diff_last_5",
+        "importance": 52,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_venue_xg_diff_last_5",
+        "importance": 51,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_xg_for_last_5",
+        "importance": 47,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_expected_attack_score",
+        "importance": 47,
+        "is_new_5b": false
+      },
+      {
+        "feature": "weather_wind_kmh",
+        "importance": 46,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_starter_availability_pct",
+        "importance": 45,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_team_elo",
+        "importance": 45,
+        "is_new_5b": false
+      },
+      {
+        "feature": "matchweek",
+        "importance": 43,
+        "is_new_5b": false
+      },
+      {
+        "feature": "attack_dominance_ratio",
+        "importance": 43,
+        "is_new_5b": true
+      },
+      {
+        "feature": "xg_diff_form_last_5",
+        "importance": 42,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_expected_defense_score",
+        "importance": 42,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_shots_for_last_5",
+        "importance": 41,
+        "is_new_5b": false
+      },
+      {
+        "feature": "set_piece_corner_edge_home",
+        "importance": 40,
+        "is_new_5b": true
+      },
+      {
+        "feature": "home_expected_defense_score",
+        "importance": 40,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_expected_creativity_score",
+        "importance": 39,
+        "is_new_5b": false
+      },
+      {
+        "feature": "weather_temp_c",
+        "importance": 38,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_rest_days",
+        "importance": 36,
+        "is_new_5b": false
+      },
+      {
+        "feature": "starter_availability_diff",
+        "importance": 35,
+        "is_new_5b": false
+      },
+      {
+        "feature": "fouls_diff_last_5",
+        "importance": 33,
+        "is_new_5b": true
+      },
+      {
+        "feature": "expected_attack_vs_defense_away_edge",
+        "importance": 27,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_goals_conceded_last_5",
+        "importance": 26,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_expected_attack_score",
+        "importance": 23,
+        "is_new_5b": false
+      },
+      {
+        "feature": "starter_fatigue_diff_14d",
+        "importance": 22,
+        "is_new_5b": true
+      },
+      {
+        "feature": "elo_x_rest_diff",
+        "importance": 21,
+        "is_new_5b": true
+      },
+      {
+        "feature": "home_starter_availability_pct",
+        "importance": 21,
+        "is_new_5b": false
+      },
+      {
+        "feature": "points_diff_last_5",
+        "importance": 21,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_points_last_5",
+        "importance": 19,
+        "is_new_5b": false
+      },
+      {
+        "feature": "expected_attack_vs_defense_home_edge",
+        "importance": 19,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_venue_points_last_5",
+        "importance": 19,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_venue_points_last_5",
+        "importance": 17,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_squad_rotation_score",
+        "importance": 16,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_goals_scored_last_5",
+        "importance": 16,
+        "is_new_5b": false
+      },
+      {
+        "feature": "rest_days_diff",
+        "importance": 14,
+        "is_new_5b": false
+      },
+      {
+        "feature": "expected_attack_vs_defense_ratio_away",
+        "importance": 10,
+        "is_new_5b": false
+      },
+      {
+        "feature": "expected_attack_vs_defense_ratio_home",
+        "importance": 9,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_rest_days",
+        "importance": 9,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_points_last_5",
+        "importance": 8,
+        "is_new_5b": false
+      },
+      {
+        "feature": "expected_creativity_clash_diff",
+        "importance": 8,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_squad_rotation_score",
+        "importance": 7,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_goals_conceded_last_5",
+        "importance": 6,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_goals_scored_last_5",
+        "importance": 5,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_shots_for_last_5",
+        "importance": 3,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_clean_sheets_last_5",
+        "importance": 2,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_clean_sheets_last_5",
+        "importance": 1,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_matches_last_7_days",
+        "importance": 1,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_matches_last_14_days",
+        "importance": 1,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_expected_set_piece_score",
+        "importance": 1,
+        "is_new_5b": false
+      },
+      {
+        "feature": "home_matches_last_7_days",
+        "importance": 0,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_expected_set_piece_score",
+        "importance": 0,
+        "is_new_5b": false
+      },
+      {
+        "feature": "away_matches_last_14_days",
+        "importance": 0,
+        "is_new_5b": false
+      },
+      {
+        "feature": "weather_rain",
+        "importance": 0,
+        "is_new_5b": false
+      },
+      {
+        "feature": "star_absence_diff",
+        "importance": 0,
+        "is_new_5b": true
+      }
+    ]
+  }
+}

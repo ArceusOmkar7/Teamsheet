@@ -1,0 +1,56 @@
+{
+  "catboost": {
+    "model": "CatBoost (Depth=4, L2=5.0, Iters=150)",
+    "wf_log_loss": 0.9841,
+    "wf_brier": 0.5843,
+    "wf_acc_thresholded": 50.88,
+    "wf_macro_f1_thresholded": 45.97,
+    "wf_draw_recall_thresholded": 23.38
+  },
+  "optuna_lightgbm": {
+    "model": "LightGBM Optuna-Tuned",
+    "best_params": {
+      "learning_rate": 0.040797264045630194,
+      "num_leaves": 8,
+      "max_depth": 2,
+      "colsample_bytree": 0.6799508289008365,
+      "subsample": 0.7201377423697813,
+      "reg_alpha": 3.9380356566954458,
+      "reg_lambda": 5.379117912220715,
+      "min_child_samples": 23
+    },
+    "wf_log_loss": 0.9897,
+    "wf_acc_thresholded": 50.18,
+    "wf_macro_f1_thresholded": 45.29,
+    "wf_draw_recall_thresholded": 22.44
+  },
+  "optuna_xgboost": {
+    "model": "XGBoost Optuna-Tuned",
+    "best_params": {
+      "learning_rate": 0.03169819544241363,
+      "max_depth": 2,
+      "colsample_bytree": 0.5896368027813211,
+      "subsample": 0.7660289822564216,
+      "reg_alpha": 2.8900527601566193,
+      "reg_lambda": 4.620771765619076
+    },
+    "wf_log_loss": 0.986,
+    "wf_acc_thresholded": 51.93,
+    "wf_macro_f1_thresholded": 46.06,
+    "wf_draw_recall_thresholded": 19.7
+  },
+  "match_resnet": {
+    "model": "MatchResNet (2 Blocks, Dim=64, Dropout=0.25)",
+    "wf_log_loss": 1.381,
+    "wf_acc_thresholded": 48.6,
+    "wf_macro_f1_thresholded": 44.97,
+    "wf_draw_recall_thresholded": 27.49
+  },
+  "ordinal_head_net": {
+    "model": "MatchOrdinalNet (7-Class Discrete Margin Head)",
+    "wf_log_loss": 1.1246,
+    "wf_acc_thresholded": 48.51,
+    "wf_macro_f1_thresholded": 43.96,
+    "wf_draw_recall_thresholded": 22.27
+  }
+}

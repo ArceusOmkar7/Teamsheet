@@ -57,11 +57,27 @@ def evaluate_match_classification(y_true: np.ndarray, y_prob: np.ndarray) -> dic
     acc = float(round(accuracy_score(y_true, y_pred) * 100.0, 2))
     f1 = float(round(f1_score(y_true, y_pred, average="macro") * 100.0, 2))
     
+    # Class-specific metrics (0: Home, 1: Draw, 2: Away)
+    per_class_f1 = f1_score(y_true, y_pred, average=None, zero_division=0) * 100.0
+    home_f1 = float(round(per_class_f1[0], 2)) if len(per_class_f1) > 0 else 0.0
+    draw_f1 = float(round(per_class_f1[1], 2)) if len(per_class_f1) > 1 else 0.0
+    away_f1 = float(round(per_class_f1[2], 2)) if len(per_class_f1) > 2 else 0.0
+
+    draw_true_mask = (y_true == 1)
+    draw_pred_mask = (y_pred == 1)
+    draw_recall = float(round(np.sum(draw_true_mask & draw_pred_mask) / max(1, np.sum(draw_true_mask)) * 100.0, 2))
+    draw_precision = float(round(np.sum(draw_true_mask & draw_pred_mask) / max(1, np.sum(draw_pred_mask)) * 100.0, 2)) if np.sum(draw_pred_mask) > 0 else 0.0
+
     return {
         "log_loss": loss,
         "brier_score": brier,
         "accuracy_pct": acc,
-        "macro_f1_pct": f1
+        "macro_f1_pct": f1,
+        "home_f1_pct": home_f1,
+        "draw_f1_pct": draw_f1,
+        "away_f1_pct": away_f1,
+        "draw_recall_pct": draw_recall,
+        "draw_precision_pct": draw_precision,
     }
 
 def evaluate_regression(y_true: np.ndarray, y_pred: np.ndarray) -> dict:

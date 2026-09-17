@@ -22,7 +22,7 @@ from src.models.calibration import compute_ece, TemperatureScaler
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-def train_match_epoch(model, loader, optimizer, criterion_ce, criterion_huber, scheduler=None):
+def train_match_epoch(model, loader, optimizer, criterion_ce, criterion_huber, scheduler=None, w_gd: float = 0.25):
     model.train()
     total_loss = 0.0
     for X_b, y_res_b, y_gd_b in loader:
@@ -35,7 +35,7 @@ def train_match_epoch(model, loader, optimizer, criterion_ce, criterion_huber, s
         
         loss_ce = criterion_ce(logits, y_res_b)
         loss_gd = criterion_huber(pred_gd, y_gd_b)
-        loss = loss_ce + 0.25 * loss_gd
+        loss = loss_ce + w_gd * loss_gd
         
         loss.backward()
         nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
@@ -63,7 +63,7 @@ def eval_match(model, X_arr, y_res_arr, y_gd_arr, calibrator=None):
     m_reg = evaluate_regression(y_gd_arr, pred_gd_np)
     return m_cls, m_reg, probs, logits.cpu().numpy()
 
-def walk_forward_validate_match_mlp(configs, mf_df, feature_mode="pre_lineup", epochs=40, batch_size=32):
+def walk_forward_validate_match_mlp(configs, mf_df, feature_mode="pre_lineup", epochs=40, batch_size=32, class_weights=None, w_gd: float = 0.25):
     """
     Executes Expanding Window Walk-Forward Time Validation across seasons:
     Fold 1: Train 20/21 -> Val 21/22
@@ -77,11 +77,15 @@ def walk_forward_validate_match_mlp(configs, mf_df, feature_mode="pre_lineup", e
     print(f"\n>>> Running Walk-Forward Time Validation for MatchMLP ({feature_mode.upper()}) across {len(configs)} configurations...")
     
     config_results = []
-    criterion_ce = nn.CrossEntropyLoss()
     criterion_huber = nn.HuberLoss(delta=1.0)
+    if class_weights is not None:
+        weights_t = torch.tensor(class_weights, dtype=torch.float32).to(DEVICE)
+        criterion_ce = nn.CrossEntropyLoss(weight=weights_t)
+    else:
+        criterion_ce = nn.CrossEntropyLoss()
     
     for cfg_idx, cfg in enumerate(configs):
-        val_losses, val_accs, val_briers = [], [], []
+        val_losses, val_accs, val_briers, val_f1s, val_draw_recalls, val_draw_f1s = [], [], [], [], [], []
         t0 = time.time()
         
         for fold, train_idx, val_idx, tr_seasons, va_seasons in get_match_walk_forward_splits(mf_df, feature_mode=feature_mode):
@@ -113,17 +117,23 @@ def walk_forward_validate_match_mlp(configs, mf_df, feature_mode="pre_lineup", e
             scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
             
             for epoch in range(epochs):
-                train_match_epoch(model, train_loader, optimizer, criterion_ce, criterion_huber, scheduler)
+                train_match_epoch(model, train_loader, optimizer, criterion_ce, criterion_huber, scheduler, w_gd=w_gd)
                 
             m_cls, m_reg, _, _ = eval_match(model, X_va, y_res_va, y_gd_va)
             val_losses.append(m_cls["log_loss"])
             val_briers.append(m_cls["brier_score"])
             val_accs.append(m_cls["accuracy_pct"])
+            val_f1s.append(m_cls["macro_f1_pct"])
+            val_draw_recalls.append(m_cls["draw_recall_pct"])
+            val_draw_f1s.append(m_cls["draw_f1_pct"])
             
         elapsed = round(time.time() - t0, 1)
         mean_ll = float(np.mean(val_losses))
         mean_br = float(np.mean(val_briers))
         mean_acc = float(np.mean(val_accs))
+        mean_f1 = float(np.mean(val_f1s))
+        mean_draw_rec = float(np.mean(val_draw_recalls))
+        mean_draw_f1 = float(np.mean(val_draw_f1s))
         
         cfg_summary = {
             "config_id": cfg_idx + 1,
@@ -134,11 +144,14 @@ def walk_forward_validate_match_mlp(configs, mf_df, feature_mode="pre_lineup", e
             "wf_log_loss": round(mean_ll, 4),
             "wf_brier": round(mean_br, 4),
             "wf_accuracy_pct": round(mean_acc, 2),
+            "wf_macro_f1_pct": round(mean_f1, 2),
+            "wf_draw_recall_pct": round(mean_draw_rec, 2),
+            "wf_draw_f1_pct": round(mean_draw_f1, 2),
             "time_seconds": elapsed,
             "raw_cfg": cfg
         }
         config_results.append(cfg_summary)
-        print(f"  Config {cfg_idx+1:2d} | {str(cfg['hidden_dims']):<16} | Act: {cfg['activation'].upper():<8} | Norm: {cfg['norm_type']:<9} | Drop: {cfg['dropout']} | WF LogLoss: {mean_ll:.4f} | Brier: {mean_br:.4f} | Acc: {mean_acc:.1f}% ({elapsed}s)")
+        print(f"  Config {cfg_idx+1:2d} | {str(cfg['hidden_dims']):<16} | Act: {cfg['activation'].upper():<8} | Norm: {cfg['norm_type']:<9} | Drop: {cfg['dropout']} | WF LogLoss: {mean_ll:.4f} | Brier: {mean_br:.4f} | Acc: {mean_acc:.1f}% | Macro F1: {mean_f1:.1f}% | Draw Recall: {mean_draw_rec:.1f}% ({elapsed}s)")
         
     return pd.DataFrame(config_results).sort_values(by="wf_log_loss")
 

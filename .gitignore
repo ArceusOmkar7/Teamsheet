@@ -33,3 +33,6 @@ scratch/
 .projectmem/watch.pid
 .projectmem/watch.log
 .projectmem/structure.json
+
+# CatBoost auto-generated training logs
+catboost_info/
