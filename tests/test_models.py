@@ -63,3 +63,28 @@ def test_player_split_shapes():
     assert len(X_val) == 11384, f"Expected 11384 val player records, got {len(X_val)}"
     assert len(X_test) == 11567, f"Expected 11567 test player records, got {len(X_test)}"
     assert len(X_all_dev) == 43607, f"Expected 43607 all_dev player records, got {len(X_all_dev)}"
+
+def test_production_ensemble():
+    """Verifies that ProductionEnsemble initializes and outputs valid probabilities, predictions, and goal diffs."""
+    from src.models.ensemble import ProductionEnsemble
+    ens = ProductionEnsemble()
+    assert ens.catboost_model is not None
+    assert ens.xgboost_model is not None
+    assert ens.lightgbm_model is not None
+    assert ens.ordinal_net is not None
+    assert len(ens.weights) == 4
+    assert np.isclose(sum(ens.weights), 1.0)
+    
+    # Test inference on synthetic 61-feature inputs
+    X_syn = np.random.randn(5, 61)
+    probs = ens.predict_proba(X_syn)
+    assert probs.shape == (5, 3)
+    assert np.isclose(probs.sum(axis=1), 1.0, atol=1e-5).all()
+    assert (probs >= 0.0).all() and (probs <= 1.0).all()
+    
+    preds = ens.predict(X_syn, alpha=1.70)
+    assert preds.shape == (5,)
+    assert set(preds).issubset({0, 1, 2})
+    
+    gd = ens.predict_goal_diff(X_syn)
+    assert gd.shape == (5,)

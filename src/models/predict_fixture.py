@@ -39,6 +39,7 @@ from src.utils.config import PROCESSED_DIR, MODELS_DIR, RAW_STATS_DIR
 from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
 from src.models.neural_net import MatchMLP, PlayerMLP
 from src.models.calibration import TemperatureScaler
+from src.models.ensemble import ProductionEnsemble
 from src.models.splits import (
     PRE_LINEUP_MATCH_FEATURES,
     CONFIRMED_LINEUP_MATCH_FEATURES,
@@ -50,7 +51,8 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 class FixturePredictor:
     """
-    End-to-end inference engine that loads calibrated neural networks,
+    End-to-end inference engine that loads the production ensemble
+    (CatBoost, XGBoost, LightGBM, MatchOrdinalNet) and calibrated neural networks,
     evaluates match outcome probabilities, expected goal difference, and
     player performance metrics, and formats combined prediction cards.
     """
@@ -70,6 +72,13 @@ class FixturePredictor:
         self.model_m_pre = self._load_match_model(mode="pre_lineup")
         self.model_m_conf = self._load_match_model(mode="confirmed_lineup")
         self.model_player = self._load_player_model()
+        
+        # SOTA Production Ensemble
+        try:
+            self.ensemble = ProductionEnsemble(models_dir=self.models_dir)
+        except Exception as e:
+            print(f"Notice: Running without production ensemble fallback: {e}")
+            self.ensemble = None
         
         # Load reference datasets
         self.mf_df = pd.read_csv(PROCESSED_DIR / "match_features.csv")
@@ -238,6 +247,19 @@ class FixturePredictor:
             feat_dict.get("home_confirmed_creativity_score", 0.0) - feat_dict.get("away_confirmed_creativity_score", 0.0), 3
         )
         
+        # Phase 5 Tactical & Squad Depth Differentials
+        feat_dict["corners_diff_last_5"] = round(latest_h_match.get("corners_diff_last_5", 0.0), 2)
+        feat_dict["set_piece_corner_edge_home"] = round(latest_h_match.get("set_piece_corner_edge_home", 0.0), 2)
+        feat_dict["fouls_diff_last_5"] = round(latest_h_match.get("fouls_diff_last_5", 0.0), 2)
+        feat_dict["sot_ratio_diff_last_5"] = round(latest_h_match.get("sot_ratio_diff_last_5", 0.0), 3)
+        feat_dict["starter_fatigue_diff_14d"] = round(latest_h_match.get("starter_fatigue_diff_14d", 0.0), 1)
+        feat_dict["bench_quality_diff"] = round(latest_h_match.get("bench_quality_diff", 0.0), 3)
+        feat_dict["star_absence_diff"] = round(latest_h_match.get("star_absence_diff", 0.0), 2)
+        feat_dict["elo_x_rest_diff"] = round((feat_dict["elo_diff"] / 100.0) * (feat_dict["rest_days_diff"] / 7.0), 3)
+        feat_dict["attack_dominance_ratio"] = round(
+            (feat_dict["home_xg_for_last_5"] + 0.1) / (feat_dict["away_xg_against_last_5"] + 0.1), 3
+        )
+        
         # Metadata
         feat_dict["match_id"] = f"PRED_{h_code}_VS_{a_code}"
         feat_dict["home_team_id"] = h_code
@@ -256,15 +278,23 @@ class FixturePredictor:
         calibrator = self.calibrator_pre if mode == "pre_lineup" else self.calibrator_conf
         features = self.metadata["pre_lineup_features"] if mode == "pre_lineup" else self.metadata["conf_lineup_features"]
         
-        # 1. Match Outcome Prediction
-        x_raw = match_row[features].values.astype(float).reshape(1, -1)
-        x_scaled = scaler.transform(x_raw)
-        
-        with torch.no_grad():
-            x_t = torch.tensor(x_scaled, dtype=torch.float32).to(DEVICE)
-            logits, pred_gd = model(x_t)
-            probs = calibrator.predict_proba(logits)[0]
-            expected_gd = float(pred_gd.item())
+        # 1. Match Outcome Prediction: ProductionEnsemble (SOTA) or Calibrated MatchMLP
+        use_ensemble = (
+            self.ensemble is not None
+            and self.ensemble.feature_names
+            and all(f in match_row for f in self.ensemble.feature_names)
+        )
+        if use_ensemble:
+            probs = self.ensemble.predict_proba(match_row)[0]
+            expected_gd = float(self.ensemble.predict_goal_diff(match_row)[0])
+        else:
+            x_raw = match_row[features].values.astype(float).reshape(1, -1)
+            x_scaled = scaler.transform(x_raw)
+            with torch.no_grad():
+                x_t = torch.tensor(x_scaled, dtype=torch.float32).to(DEVICE)
+                logits, pred_gd = model(x_t)
+                probs = calibrator.predict_proba(logits)[0]
+                expected_gd = float(pred_gd.item())
             
         p_home, p_draw, p_away = float(probs[0]), float(probs[1]), float(probs[2])
         

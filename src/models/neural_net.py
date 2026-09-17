@@ -176,3 +176,47 @@ class PlayerMLP(nn.Module):
         mins = self.head_min(feat)
         gi_logit = self.head_gi(feat)
         return perf, mins, gi_logit
+
+# ==============================================================================
+# 4. DISCRETE GOAL MARGIN ORDINAL ARCHITECTURE (PHASE 5C SOTA)
+# ==============================================================================
+
+def map_gd_to_7class(gd_array: np.ndarray) -> np.ndarray:
+    """Clips goal difference to [-3, +3] and shifts to class index [0..6]."""
+    clipped = np.clip(np.round(gd_array), -3, 3)
+    return (clipped + 3).astype(int)
+
+class MatchOrdinalNet(nn.Module):
+    """
+    Modern Multi-Task Tabular Neural Network predicting:
+      1. Outcome logits (H, D, A)
+      2. 7-Class discrete margin logits: [-3, -2, -1, 0, +1, +2, +3]
+    Couples margin class 3 (0 diff) explicitly to Draw prediction.
+    """
+    def __init__(self, input_dim: int = 61, hidden_dim: int = 64, dropout: float = 0.25):
+        super().__init__()
+        self.backbone = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden_dim, hidden_dim // 2),
+            nn.LayerNorm(hidden_dim // 2),
+            nn.GELU(),
+            nn.Dropout(dropout)
+        )
+        self.head_outcome = nn.Linear(hidden_dim // 2, 3)
+        self.head_margin = nn.Linear(hidden_dim // 2, 7) # 7 margin classes
+
+    def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        feat = self.backbone(x)
+        logits_1x2 = self.head_outcome(feat)
+        logits_margin = self.head_margin(feat)
+        return logits_1x2, logits_margin
+
+    def predict_proba(self, x: torch.Tensor) -> np.ndarray:
+        self.eval()
+        with torch.no_grad():
+            logits, _ = self.forward(x)
+            probs = F.softmax(logits, dim=-1).cpu().numpy()
+        return probs

@@ -28,9 +28,9 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Adopt CatBoost and Optuna-tuned XGBoost/LightGBM: CatBoost achieved new state-of-the-art Walk-Forward LogLoss of 0.9841 due to symmetric oblivious tree regularization. Optuna confirmed optimal trees require shallow depth (max_depth=2) and heavy L1/L2 penalties (reg_alpha=3.9, reg_lambda=5.4).
 - Adopt Discrete 7-Class Goal Margin classification head for neural network over continuous Huber loss: forces multi-modal margin probability learning and improves Neural Network LogLoss from 1.1492 to 1.1246.
 - Optimal simplex-weighted ensemble (CatBoost 77.1%, XGBoost 10.5%, MatchOrdinalNet 8.6%, LightGBM 3.9%) chosen for production: achieves walk-forward SOTA log loss 0.9826 and 2024/25 holdout log loss 0.9861 (within 0.0153 of Bet365 market odds) with ECE 0.0292. [experiments/run_phase5d.py]
+- Incorporated Phase 5 findings into core training and inference pipeline: 61-feature matrix in src/features/match_features.py and src/models/splits.py, MatchOrdinalNet in src/models/neural_net.py, ProductionEnsemble in src/models/ensemble.py, upgraded train_match_models.py, evaluate.py, and predict_fixture.py.
 
 ## Notes
-- gotcha: match joining across Understat and Football-Data must account for differing date timestamps on rescheduled fixtures; join on canonical team pairs within a +/- 1 day window [src/preprocessing/build_schema.py]
 - gotcha: on Windows, pjm CLI commands emitting unicode symbols require PYTHONIOENCODING=utf-8 in PowerShell to prevent cp1252 charmap UnicodeEncodeError [cli]
 - Added 42 new tests (test_baselines.py: 18 tests, test_splits.py: 19 tests, test_neural_net.py: +5 tests). Total suite is now 60 tests, all green. test_baselines covers probability validity + Elo directionality. test_splits covers 6-value API + walk-forward fold isolation. [tests/]
 - New feature: feat: add project memory visualization dashboard and frontend design skill files [.agents/skills/frontend-design/LICENSE.txt]
@@ -40,6 +40,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - gotcha: Dense Tabular ResNet skip connections suffer from logit variance inflation on small N=1,140 tabular datasets, degrading LogLoss to 1.3810 despite acceptable accuracy (48.60%); standard modular MLP with LayerNorm is vastly superior for probability calibration.
 - lesson: Conditioning continuous goal difference regressors on stage-1 match outcome probabilities degrades MAE (1.395 -> 1.426 in LightGBM, 1.446 -> 1.509 in Ridge) due to multicollinearity and compounding prediction variance. Direct prediction from features is superior. [experiments/run_phase5d.py]
 - lesson: Neural network outputs (MatchOrdinalNet) provide valuable orthogonal residual signal to decision trees: despite higher individual log loss (1.138 vs 0.984), it captured an 8.6% simplex weight, breaking the ensemble walk-forward log loss down to 0.9826. [experiments/run_phase5d.py]
+- Phase 5 core pipeline integration verified with 68 passing tests.
 
 ## Key files
 - `.gitignore`

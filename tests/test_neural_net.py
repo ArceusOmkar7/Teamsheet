@@ -166,3 +166,41 @@ def test_player_mlp_gi_logit_range():
     gi_prob = torch.sigmoid(gi_logit)
     assert (gi_prob >= 0.0).all() and (gi_prob <= 1.0).all()
 
+
+# ---------------------------------------------------------------------------
+# MatchOrdinalNet (Phase 5C SOTA)
+# ---------------------------------------------------------------------------
+
+def test_match_ordinal_net_forward_and_backward():
+    """Verifies MatchOrdinalNet forward pass, output shapes, and gradient flow."""
+    from src.models.neural_net import MatchOrdinalNet
+    model = MatchOrdinalNet(input_dim=61, hidden_dim=64, dropout=0.25)
+    x = torch.randn(8, 61)
+    logits_1x2, logits_margin = model(x)
+    assert logits_1x2.shape == (8, 3)
+    assert logits_margin.shape == (8, 7)
+    
+    loss = logits_1x2.sum() + logits_margin.sum()
+    loss.backward()
+    for param in model.parameters():
+        assert param.grad is not None
+
+def test_match_ordinal_net_predict_proba():
+    """predict_proba must output a valid probability simplex."""
+    from src.models.neural_net import MatchOrdinalNet
+    model = MatchOrdinalNet(input_dim=61, hidden_dim=64)
+    model.eval()
+    x = torch.randn(16, 61)
+    probs = model.predict_proba(x)
+    assert probs.shape == (16, 3)
+    assert (probs >= 0.0).all() and (probs <= 1.0).all()
+    assert np.isclose(probs.sum(axis=1), 1.0, atol=1e-5).all()
+
+def test_map_gd_to_7class():
+    """Verifies discrete margin mapping from [-inf, inf] into [0..6]."""
+    from src.models.neural_net import map_gd_to_7class
+    gd = np.array([-5.0, -3.0, -1.0, 0.0, 1.0, 3.0, 5.0])
+    mapped = map_gd_to_7class(gd)
+    expected = np.array([0, 0, 2, 3, 4, 6, 6])
+    np.testing.assert_array_equal(mapped, expected)
+

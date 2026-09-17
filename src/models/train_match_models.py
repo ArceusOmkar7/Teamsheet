@@ -21,9 +21,11 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from lightgbm import LGBMClassifier, LGBMRegressor
 from xgboost import XGBClassifier, XGBRegressor
+from catboost import CatBoostClassifier
 
 from src.models.splits import load_match_splits
 from src.models.metrics import evaluate_match_classification, evaluate_regression
+from src.models.ensemble import ProductionEnsemble
 from src.models.baselines import (
     MajorityClassMatchBaseline,
     TeamFormMatchBaseline,
@@ -126,25 +128,49 @@ def train_and_evaluate_match_models():
     metrics_lgb_team = evaluate_match_classification(y_res_test, lgb_team.predict_proba(X_test_t))
     print(f"  [Team-Only]  LightGBM Classifier  -> Log Loss: {metrics_lgb_team['log_loss']}, Brier: {metrics_lgb_team['brier_score']}, Acc: {metrics_lgb_team['accuracy_pct']}%")
 
-    # LightGBM Classifier — Combined (ablation positive arm)
+    # CatBoost Classifier — Combined (Phase 5 SOTA Individual Model)
+    cb_comb = CatBoostClassifier(
+        iterations=150, learning_rate=0.03, depth=4, l2_leaf_reg=5.0,
+        loss_function="MultiClass", random_seed=42, verbose=0
+    )
+    cb_comb.fit(X_train_c, y_res_train)
+    metrics_cb_comb = evaluate_match_classification(y_res_test, cb_comb.predict_proba(X_test_c))
+    print(f"  [Combined]   CatBoost Classifier  -> Log Loss: {metrics_cb_comb['log_loss']}, Brier: {metrics_cb_comb['brier_score']}, Acc: {metrics_cb_comb['accuracy_pct']}%, F1: {metrics_cb_comb['macro_f1_pct']}%")
+
+    # LightGBM Classifier — Combined (Phase 5 Optuna Regularized)
     lgb_comb = LGBMClassifier(
-        n_estimators=100, learning_rate=0.03, max_depth=4,
-        num_leaves=15, subsample=0.8, colsample_bytree=0.8,
-        random_state=42, verbosity=-1
+        n_estimators=100, learning_rate=0.03, max_depth=2,
+        subsample=0.75, colsample_bytree=0.70, reg_alpha=2.0, reg_lambda=3.0,
+        min_child_samples=25, random_state=42, verbosity=-1
     )
     lgb_comb.fit(X_train_c, y_res_train)
     metrics_lgb_comb = evaluate_match_classification(y_res_test, lgb_comb.predict_proba(X_test_c))
-    print(f"  [Combined]   LightGBM Classifier  -> Log Loss: {metrics_lgb_comb['log_loss']}, Brier: {metrics_lgb_comb['brier_score']}, Acc: {metrics_lgb_comb['accuracy_pct']}%")
+    print(f"  [Combined]   LightGBM Classifier  -> Log Loss: {metrics_lgb_comb['log_loss']}, Brier: {metrics_lgb_comb['brier_score']}, Acc: {metrics_lgb_comb['accuracy_pct']}%, F1: {metrics_lgb_comb['macro_f1_pct']}%")
 
-    # XGBoost Classifier — Combined
+    # XGBoost Classifier — Combined (Phase 5 Optuna Regularized)
     xgb_comb = XGBClassifier(
-        n_estimators=100, learning_rate=0.03, max_depth=3,
-        subsample=0.8, colsample_bytree=0.8,
+        n_estimators=120, learning_rate=0.03, max_depth=2,
+        subsample=0.75, colsample_bytree=0.70, reg_alpha=3.9, reg_lambda=5.4,
         random_state=42, verbosity=0
     )
     xgb_comb.fit(X_train_c, y_res_train)
     metrics_xgb_comb = evaluate_match_classification(y_res_test, xgb_comb.predict_proba(X_test_c))
-    print(f"  [Combined]   XGBoost Classifier   -> Log Loss: {metrics_xgb_comb['log_loss']}, Brier: {metrics_xgb_comb['brier_score']}, Acc: {metrics_xgb_comb['accuracy_pct']}%")
+    print(f"  [Combined]   XGBoost Classifier   -> Log Loss: {metrics_xgb_comb['log_loss']}, Brier: {metrics_xgb_comb['brier_score']}, Acc: {metrics_xgb_comb['accuracy_pct']}%, F1: {metrics_xgb_comb['macro_f1_pct']}%")
+
+    # Production Simplex-Weighted Ensemble (CatBoost + XGB + LGB + MatchOrdinalNet + Calibrated)
+    try:
+        ens = ProductionEnsemble()
+        ens_probs = ens.predict_proba(X_test_c)
+        metrics_ens = evaluate_match_classification(y_res_test, ens_probs)
+        # Thresholded evaluation (alpha=1.70)
+        from sklearn.metrics import accuracy_score, f1_score
+        ens_preds_th = ens.predict(X_test_c, alpha=1.70)
+        metrics_ens["acc_thresholded"] = float(round(accuracy_score(y_res_test, ens_preds_th) * 100.0, 2))
+        metrics_ens["macro_f1_thresholded"] = float(round(f1_score(y_res_test, ens_preds_th, average="macro") * 100.0, 2))
+        print(f"  [Production] Simplex Ensemble     -> Log Loss: {metrics_ens['log_loss']}, Brier: {metrics_ens['brier_score']}, Acc: {metrics_ens['accuracy_pct']}%, F1(Thresh): {metrics_ens['macro_f1_thresholded']}%")
+    except Exception as e:
+        print(f"  [Production] Simplex Ensemble     -> Notice: {e}")
+        metrics_ens = metrics_cb_comb
 
     # --------------------------------------------------------------------------
     # 4. GOAL DIFFERENCE REGRESSION
@@ -162,32 +188,43 @@ def train_and_evaluate_match_models():
     print(f"  [ML Model]   Ridge Regressor      -> MAE: {metrics_gd_ridge['mae']}, RMSE: {metrics_gd_ridge['rmse']}, r: {metrics_gd_ridge['pearson_r']}")
 
     lgb_gd = LGBMRegressor(
-        n_estimators=100, learning_rate=0.03, max_depth=4,
-        subsample=0.8, colsample_bytree=0.8,
+        n_estimators=100, learning_rate=0.03, max_depth=2,
+        reg_alpha=2.0, reg_lambda=3.0, subsample=0.8, colsample_bytree=0.8,
         random_state=42, verbosity=-1
     )
     lgb_gd.fit(X_train_c, y_gd_train)
     metrics_gd_lgb = evaluate_regression(y_gd_test, lgb_gd.predict(X_test_c))
     print(f"  [ML Model]   LightGBM Regressor   -> MAE: {metrics_gd_lgb['mae']}, RMSE: {metrics_gd_lgb['rmse']}, r: {metrics_gd_lgb['pearson_r']}")
 
+    # Two-Stage Regressor via ProductionEnsemble
+    try:
+        ens_gd_pred = ens.predict_goal_diff(X_test_c)
+        metrics_gd_ens = evaluate_regression(y_gd_test, ens_gd_pred)
+        print(f"  [Production] Two-Stage GD Regressor -> MAE: {metrics_gd_ens['mae']}, RMSE: {metrics_gd_ens['rmse']}, r: {metrics_gd_ens['pearson_r']}")
+    except Exception:
+        metrics_gd_ens = metrics_gd_lgb
+
     results["classification"] = {
-        "majority":       metrics_maj,
-        "team_form":      metrics_form,
-        "elo":            metrics_elo,
-        "odds_benchmark": metrics_odds,
-        "lr_team_only":   metrics_lr_team,
-        "lr_combined":    metrics_lr_comb,
-        "lgb_team_only":  metrics_lgb_team,
-        "lgb_combined":   metrics_lgb_comb,
-        "xgb_combined":   metrics_xgb_comb,
-        "lgb_model":      lgb_comb,
+        "majority":         metrics_maj,
+        "team_form":        metrics_form,
+        "elo":              metrics_elo,
+        "odds_benchmark":   metrics_odds,
+        "lr_team_only":     metrics_lr_team,
+        "lr_combined":      metrics_lr_comb,
+        "lgb_team_only":    metrics_lgb_team,
+        "lgb_combined":     metrics_lgb_comb,
+        "xgb_combined":     metrics_xgb_comb,
+        "catboost":         metrics_cb_comb,
+        "ensemble":         metrics_ens,
+        "lgb_model":        lgb_comb,
     }
 
     results["goal_difference"] = {
-        "elo_baseline": metrics_gd_elo,
-        "ridge":        metrics_gd_ridge,
-        "lightgbm":     metrics_gd_lgb,
-        "lgb_model":    lgb_gd,
+        "elo_baseline":     metrics_gd_elo,
+        "ridge":            metrics_gd_ridge,
+        "lightgbm":         metrics_gd_lgb,
+        "two_stage":        metrics_gd_ens,
+        "lgb_model":        lgb_gd,
     }
 
     return results

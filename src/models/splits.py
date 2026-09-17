@@ -71,8 +71,20 @@ CONFIRMED_LINEUP_LINEUP_FEATURES = [
     "confirmed_creativity_clash_diff"
 ]
 
-PRE_LINEUP_MATCH_FEATURES = TEAM_ONLY_FEATURES + PRE_LINEUP_LINEUP_FEATURES
-CONFIRMED_LINEUP_MATCH_FEATURES = TEAM_ONLY_FEATURES + CONFIRMED_LINEUP_LINEUP_FEATURES
+TACTICAL_DEPTH_FEATURES = [
+    "corners_diff_last_5",
+    "set_piece_corner_edge_home",
+    "fouls_diff_last_5",
+    "sot_ratio_diff_last_5",
+    "starter_fatigue_diff_14d",
+    "bench_quality_diff",
+    "star_absence_diff",
+    "elo_x_rest_diff",
+    "attack_dominance_ratio"
+]
+
+PRE_LINEUP_MATCH_FEATURES = TEAM_ONLY_FEATURES + PRE_LINEUP_LINEUP_FEATURES + TACTICAL_DEPTH_FEATURES
+CONFIRMED_LINEUP_MATCH_FEATURES = TEAM_ONLY_FEATURES + CONFIRMED_LINEUP_LINEUP_FEATURES + TACTICAL_DEPTH_FEATURES
 COMBINED_MATCH_FEATURES = PRE_LINEUP_MATCH_FEATURES # default is pre-lineup T-24h
 
 PLAYER_NUMERICAL_FEATURES = [

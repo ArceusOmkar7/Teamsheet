@@ -44,6 +44,13 @@ def run_full_evaluation():
         {"Model / Benchmark": "LightGBM Classifier (Combined)", "Type": "ML (Combined)", "Log Loss": mc["lgb_combined"]["log_loss"], "Brier Score": mc["lgb_combined"]["brier_score"], "Accuracy": f"{mc['lgb_combined']['accuracy_pct']}%", "Macro F1": f"{mc['lgb_combined']['macro_f1_pct']}%"},
         {"Model / Benchmark": "XGBoost Classifier (Combined)", "Type": "ML (Combined)", "Log Loss": mc["xgb_combined"]["log_loss"], "Brier Score": mc["xgb_combined"]["brier_score"], "Accuracy": f"{mc['xgb_combined']['accuracy_pct']}%", "Macro F1": f"{mc['xgb_combined']['macro_f1_pct']}%"},
     ]
+    if "catboost" in mc:
+        match_rows.append({"Model / Benchmark": "CatBoost Classifier (Phase 5 SOTA)", "Type": "Modern GBDT", "Log Loss": mc["catboost"]["log_loss"], "Brier Score": mc["catboost"]["brier_score"], "Accuracy": f"{mc['catboost']['accuracy_pct']}%", "Macro F1": f"{mc['catboost']['macro_f1_pct']}%"})
+    if "ensemble" in mc:
+        match_rows.append({"Model / Benchmark": "Simplex Ensemble (Calibrated)", "Type": "Production Ensemble", "Log Loss": mc["ensemble"]["log_loss"], "Brier Score": mc["ensemble"]["brier_score"], "Accuracy": f"{mc['ensemble']['accuracy_pct']}%", "Macro F1": f"{mc['ensemble']['macro_f1_pct']}%"})
+        if "macro_f1_thresholded" in mc["ensemble"]:
+            match_rows.append({"Model / Benchmark": "Simplex Ensemble (Draw Threshold alpha=1.70)", "Type": "Decision-Theoretic", "Log Loss": mc["ensemble"]["log_loss"], "Brier Score": mc["ensemble"]["brier_score"], "Accuracy": f"{mc['ensemble']['acc_thresholded']}%", "Macro F1": f"{mc['ensemble']['macro_f1_thresholded']}%"})
+
     df_match = pd.DataFrame(match_rows)
     print(df_match.to_string(index=False))
     
@@ -55,6 +62,8 @@ def run_full_evaluation():
         {"Model / Benchmark": "Ridge Regressor (Combined)", "Type": "ML", "MAE": gd["ridge"]["mae"], "RMSE": gd["ridge"]["rmse"], "Pearson r": gd["ridge"]["pearson_r"]},
         {"Model / Benchmark": "LightGBM Regressor (Combined)", "Type": "ML", "MAE": gd["lightgbm"]["mae"], "RMSE": gd["lightgbm"]["rmse"], "Pearson r": gd["lightgbm"]["pearson_r"]}
     ]
+    if "two_stage" in gd:
+        gd_rows.append({"Model / Benchmark": "Two-Stage GD Regressor (Production)", "Type": "Production ML", "MAE": gd["two_stage"]["mae"], "RMSE": gd["two_stage"]["rmse"], "Pearson r": gd["two_stage"]["pearson_r"]})
     df_gd = pd.DataFrame(gd_rows)
     print(df_gd.to_string(index=False))
     
