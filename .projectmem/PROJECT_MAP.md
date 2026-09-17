@@ -4,15 +4,19 @@
 End-to-end machine learning and deep learning system predicting English Premier League team match outcomes (1X2 probabilities, goal difference) and player performance (minutes, fantasy score, goal involvement) by fusing team context, player availability, and Expected XI lineup aggregations.
 
 ## Stack
-- Language: Python >= 3.12
-- ML / DL: PyTorch, LightGBM, XGBoost, Scikit-learn, SciPy
+- Language: Python >= 3.12, TypeScript
+- ML / DL: PyTorch, LightGBM, XGBoost, CatBoost, Scikit-learn, SciPy
+- Backend: FastAPI, Uvicorn, Pydantic
+- Frontend: React, Vite, TypeScript, Tailwind CSS, Lucide React
 - Data Processing: Pandas, NumPy, PyArrow, SQLite3
 - Scraping & APIs: Requests, Requests-Cache, BeautifulSoup4, LXML, SoccerData, Open-Meteo
 - Testing: PyTest
 - Fuzzy Matching: RapidFuzz
 
 ## Entry points
-- `src/models/predict_fixture.py` — Generates combined match outcome probabilities, fair odds, and player performance cards for any upcoming or historical fixture
+- `src/api/main.py` — FastAPI server serving REST endpoints on port 8000
+- `frontend/` — React + Vite + TypeScript web application on port 5173
+- `src/models/predict_fixture.py` — CLI & Python API for match outcome probabilities, fair odds, and player performance cards
 - `src/models/train_nn_kfold.py` — Runs walk-forward validation, temperature scaling calibration, and training for PyTorch multi-task neural networks
 - `src/models/run_phase4.py` — Orchestrates baseline models and ML benchmarking suite (Logistic Regression, LightGBM, XGBoost)
 - `src/features/build_features.py` — Builds and materializes team, player, and match feature sets
@@ -74,9 +78,23 @@ End-to-end machine learning and deep learning system predicting English Premier 
     - `src/models/train_nn_kfold.py` — walk-forward validation, probability calibration, and training for PyTorch neural models
     - `src/models/evaluate.py` — evaluation orchestrator computing comprehensive performance metrics
     - `src/models/run_phase4.py` — runner script executing Phase 4 baseline and ML benchmarks
+  - `src/api/` — FastAPI REST API endpoints
+    - `src/api/main.py` — application setup, CORS middleware, and lifespan model caching
+    - `src/api/routes.py` — endpoints for health, teams, fixtures, predictions, and model overview
+    - `src/api/schemas.py` — Pydantic request and response schemas
   - `src/utils/` — utilities and configuration
     - `src/utils/config.py` — central directory paths, league settings, and season definitions
+- `frontend/` — Single Page Application (React + Vite + TypeScript + Tailwind CSS)
+  - `frontend/src/App.tsx` — shell layout and tab orchestrator
+  - `frontend/src/api.ts` — typed client API requests
+  - `frontend/src/types.ts` — TypeScript contracts
+  - `frontend/src/components/Navbar.tsx` — sticky header with live backend status indicator
+  - `frontend/src/components/PredictorView.tsx` — custom matchup inference interface with presets
+  - `frontend/src/components/PredictionCard.tsx` — match outcome probabilities, goal margin, fair odds, and player projections
+  - `frontend/src/components/FixturesView.tsx` — filterable database fixture explorer with 1-click inference
+  - `frontend/src/components/BenchmarksView.tsx` — model architecture holdout benchmarks vs Bet365 market baseline
 - `tests/` — automated test suite
+  - `tests/test_api.py` — integration tests for FastAPI backend endpoints
   - `tests/test_calibration.py` — tests ECE calculation, TemperatureScaler convergence, and IsotonicRegression calibration
   - `tests/test_feature_leakage.py` — strict anti-leakage, temporal consistency, and shape validation
   - `tests/test_inference.py` — validates FixturePredictor initialization, prediction generation, and prediction card rendering

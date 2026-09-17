@@ -10,6 +10,7 @@ RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 MAPPINGS_DIR = DATA_DIR / "mappings"
 MODELS_DIR = BASE_DIR / "models"
+DB_PATH = PROCESSED_DIR / "football_pred.db"
 
 # Raw subdirectories
 RAW_FOOTBALL_DATA_DIR = RAW_DIR / "football_data"

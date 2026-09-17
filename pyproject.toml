@@ -20,8 +20,16 @@ dependencies = [
     "tqdm>=4.65.0",
     "openmeteo-requests>=1.1.0",
     "retry-requests>=2.0.0",
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.28.0",
+    "pydantic>=2.6.0",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+]

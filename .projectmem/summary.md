@@ -29,10 +29,9 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Adopt Discrete 7-Class Goal Margin classification head for neural network over continuous Huber loss: forces multi-modal margin probability learning and improves Neural Network LogLoss from 1.1492 to 1.1246.
 - Optimal simplex-weighted ensemble (CatBoost 77.1%, XGBoost 10.5%, MatchOrdinalNet 8.6%, LightGBM 3.9%) chosen for production: achieves walk-forward SOTA log loss 0.9826 and 2024/25 holdout log loss 0.9861 (within 0.0153 of Bet365 market odds) with ECE 0.0292. [experiments/run_phase5d.py]
 - Incorporated Phase 5 findings into core training and inference pipeline: 61-feature matrix in src/features/match_features.py and src/models/splits.py, MatchOrdinalNet in src/models/neural_net.py, ProductionEnsemble in src/models/ensemble.py, upgraded train_match_models.py, evaluate.py, and predict_fixture.py.
+- Separate FastAPI backend (port 8000) and React + Vite + TypeScript + Tailwind CSS frontend for interactive match inference, custom fixtures, and model analytics.
 
 ## Notes
-- New feature: feat: add project memory visualization dashboard and frontend design skill files [.agents/skills/frontend-design/LICENSE.txt]
-- gotcha: training-time class weighting degrades LogLoss (1.0189 -> 1.0471 on LightGBM) and drops overall accuracy by ~4-5%, because draws in football are genuinely low-frequency and low-confidence events; post-hoc threshold rebalancing is strictly superior for preservation of fair odds.
 - clarification on class weights vs decision boundaries: training class weights act as arbitrary magic numbers that warp the posterior P(y|x) and ruin calibration; pure probabilities are kept unweighted for betting EV, while decision threshold alpha is a decision-theoretic threshold tuned strictly on validation folds to maximize Macro F1.
 - lesson: adding 9 tactical & depth features without regularization caused tree overfitting (Macro F1 dropped 46.09% -> 44.93%); adding strict L1/L2 penalties and shallow depth (3) boosted Macro F1 to 47.12% and accuracy to 51.58%, confirming the regularization mandate.
 - gotcha: Dense Tabular ResNet skip connections suffer from logit variance inflation on small N=1,140 tabular datasets, degrading LogLoss to 1.3810 despite acceptable accuracy (48.60%); standard modular MLP with LayerNorm is vastly superior for probability calibration.
@@ -41,6 +40,8 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Phase 5 core pipeline integration verified with 68 passing tests.
 - Updated architecture.html to Phase 5 production release with humanizer and frontend-design compliance
 - New feature: feat: add humanizer agent skill and update project documentation files [.agents/skills/humanizer/.claude-plugin/marketplace.json]
+- New feature: feat: add agent skills and rules for Vercel best practices and UI/UX design guidelines [.agents/skills/ui-ux-pro-max/SKILL.md]
+- FastAPI backend completed with lifespan model caching, health check, teams, fixtures, custom match prediction, match ID prediction, and system metrics endpoints. Verified with tests/test_api.py (7 passed).
 
 ## Key files
 - `.gitignore`
