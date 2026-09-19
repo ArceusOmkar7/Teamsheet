@@ -411,8 +411,8 @@ class FixturePredictor:
         m_players["pred_mins"] = np.round(mins_np).astype(int)
         m_players["pred_gi_pct"] = np.round(gi_np * 100, 1)
         
-        # Sort by impact (performance score) and take top 5
-        top_players = m_players.sort_values(by="pred_perf", ascending=False).head(5)
+        # Sort by expected minutes and impact, and take top 11 to form a starting lineup
+        top_players = m_players.sort_values(by=["pred_mins", "pred_perf"], ascending=[False, False]).head(11)
         
         results = []
         for _, r in top_players.iterrows():

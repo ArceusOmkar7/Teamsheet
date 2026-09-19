@@ -31,6 +31,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Incorporated Phase 5 findings into core training and inference pipeline: 61-feature matrix in src/features/match_features.py and src/models/splits.py, MatchOrdinalNet in src/models/neural_net.py, ProductionEnsemble in src/models/ensemble.py, upgraded train_match_models.py, evaluate.py, and predict_fixture.py.
 - Separate FastAPI backend (port 8000) and React + Vite + TypeScript + Tailwind CSS frontend for interactive match inference, custom fixtures, and model analytics.
 - Adopt Opta/Sky Sports broadcast tactics aesthetic: deep turf green (#1B4332), chalk white (#FAFAF7), ink (#10201C), dynamic crest accents, pitch touchline win-probability hero with warm gold (#E9C46A) strictly for model confidence, top-down tactical pitch diagram for player impact, and plain tabular layout.
+- Refactor: cleanup: remove stale docs [.projectmem/summary.md]
 
 ## Notes
 - lesson: Neural network outputs (MatchOrdinalNet) provide valuable orthogonal residual signal to decision trees: despite higher individual log loss (1.138 vs 0.984), it captured an 8.6% simplex weight, breaking the ensemble walk-forward log loss down to 0.9826. [experiments/run_phase5d.py]
