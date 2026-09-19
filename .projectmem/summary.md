@@ -33,7 +33,6 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Adopt Opta/Sky Sports broadcast tactics aesthetic: deep turf green (#1B4332), chalk white (#FAFAF7), ink (#10201C), dynamic crest accents, pitch touchline win-probability hero with warm gold (#E9C46A) strictly for model confidence, top-down tactical pitch diagram for player impact, and plain tabular layout.
 
 ## Notes
-- lesson: Conditioning continuous goal difference regressors on stage-1 match outcome probabilities degrades MAE (1.395 -> 1.426 in LightGBM, 1.446 -> 1.509 in Ridge) due to multicollinearity and compounding prediction variance. Direct prediction from features is superior. [experiments/run_phase5d.py]
 - lesson: Neural network outputs (MatchOrdinalNet) provide valuable orthogonal residual signal to decision trees: despite higher individual log loss (1.138 vs 0.984), it captured an 8.6% simplex weight, breaking the ensemble walk-forward log loss down to 0.9826. [experiments/run_phase5d.py]
 - Phase 5 core pipeline integration verified with 68 passing tests.
 - Updated architecture.html to Phase 5 production release with humanizer and frontend-design compliance
@@ -43,6 +42,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - New feature: feat: add backend api and frontend [.agents/skills/impeccable/SKILL.md]
 - UI redesigned using /impeccable and craft-floor guidelines. Replaced generic SaaS cards with a broadcast-grade Tactical Match Center & Prediction Terminal with authentic club palettes, quick fixture ribbon, Elo tug-of-war meters, form guide pills, and PlayerMLP impact duel. Audited with impeccable detect (0 warnings).
 - Completed Premier Intelligence broadcast tactics dashboard redesign complying with all design brief specifications: deep turf green (#1B4332), chalk white (#FAFAF7), ink (#10201C), dynamic crest accents, single warm gold (#E9C46A) model confidence, touchline hero bar, top-down tactical pitch diagram, and plain tabular layout.
+- New feature: feat: update frontend styling [.projectmem/summary.md]
 
 ## Key files
 - `.gitignore`
