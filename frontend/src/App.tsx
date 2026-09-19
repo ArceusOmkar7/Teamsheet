@@ -49,7 +49,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0f17] text-slate-100 flex flex-col font-sans selection:bg-brand-500/20">
+    <div className="min-h-screen bg-[#10201C] text-[#FAFAF7] flex flex-col font-sans">
       {/* Top Navigation */}
       <Navbar
         activeTab={activeTab}
@@ -60,17 +60,17 @@ export const App: React.FC = () => {
       {/* Main Container */}
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {initError ? (
-          <div className="mb-6 flex items-center justify-between rounded-xl bg-rose-500/10 p-4 border border-rose-500/20 text-rose-300 text-sm">
-            <div className="flex items-center gap-3">
-              <AlertCircle className="h-5 w-5 text-rose-400" />
+          <div className="mb-6 flex items-center justify-between rounded-lg bg-rose-500/10 p-4 border border-rose-500/30 text-rose-300 text-xs">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
               <span>{initError}</span>
             </div>
             <button
               type="button"
               onClick={initData}
-              className="flex items-center gap-1.5 rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/30 transition-colors"
+              className="flex items-center gap-1 rounded bg-rose-500/20 px-2.5 py-1 text-xs font-bold text-rose-200 hover:bg-rose-500/30 transition-colors"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className="h-3 w-3" />
               <span>Retry</span>
             </button>
           </div>
@@ -78,9 +78,9 @@ export const App: React.FC = () => {
 
         {/* Loading Spinner or Tab Views */}
         {initialLoading && teams.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-20 rounded-2xl border border-slate-800 bg-slate-900/30 text-slate-400 space-y-4">
-            <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
-            <p className="text-sm font-medium">Connecting to Premier Intelligence Inference Server...</p>
+          <div className="flex flex-col items-center justify-center p-20 rounded-xl border border-[#FAFAF7]/10 bg-[#142723] text-[#FAFAF7]/70 space-y-3">
+            <Loader2 className="h-6 w-6 animate-spin text-[#FAFAF7]" />
+            <p className="text-xs">Connecting to prediction engine...</p>
           </div>
         ) : activeTab === 'predict' ? (
           <PredictorView
@@ -99,17 +99,13 @@ export const App: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-slate-950/60 py-6 text-xs text-slate-500">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono">
-          <div className="flex items-center gap-2">
-            <span>PREMIER INTELLIGENCE ENGINE</span>
-            <span>•</span>
-            <span className="text-slate-400">FastAPI + PyTorch + React + TypeScript + Tailwind</span>
+      <footer className="border-t border-[#FAFAF7]/10 bg-[#0b1714] py-5 text-xs text-[#FAFAF7]/50">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>
+            Premier intelligence, English Premier League match predictions and tactical graphics
           </div>
-          <div className="flex items-center gap-4 text-[11px]">
-            <span>Calibrated GBDT + Neural Ensemble v5d</span>
-            <span>•</span>
-            <span>1,900 Matches Indexed</span>
+          <div className="text-[11px] tabular-nums">
+            1,900 matches indexed across 5 campaigns
           </div>
         </div>
       </footer>

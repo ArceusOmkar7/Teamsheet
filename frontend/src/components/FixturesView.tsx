@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { FixtureSummary, Team, PredictionResult } from '../types';
 import { fetchFixtures, predictMatchById } from '../api';
 import { getClubBranding } from '../utils/teamUtils';
-import { Loader2, Sparkles, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle } from 'lucide-react';
 
 interface FixturesViewProps {
   teams: Team[];
@@ -61,37 +61,37 @@ export const FixturesView: React.FC<FixturesViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Filter Controls */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 shadow-card">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#FAFAF7]/10 pb-5 mb-6">
           <div>
-            <h2 className="text-base font-bold text-white m-0">
-              Premier League Fixtures Archive & Live Registry
+            <h2 className="text-lg font-bold text-[#FAFAF7] m-0">
+              Fixtures archive and match center
             </h2>
-            <p className="text-xs text-slate-400">
-              Browse 1,900+ indexed matches, compare actual scores and xG, or run inference on any fixture
+            <p className="text-xs text-[#FAFAF7]/65 mt-0.5">
+              Browse 1,900 indexed matches, examine actual scorelines against expected goals, and inspect tactical evaluations.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-            <span className="rounded-full bg-slate-800 px-2.5 py-1">
-              Showing {fixtures.length} matches
+          <div className="text-xs text-[#FAFAF7]/70">
+            <span className="rounded-md bg-[#10201C] px-3 py-1 border border-[#FAFAF7]/10 tabular-nums">
+              {fixtures.length} matches loaded
             </span>
           </div>
         </div>
 
-        {/* Filter Toolbar */}
+        {/* Filters Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Season Filter */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">
-              SEASON
+          {/* Season */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#FAFAF7]/80">
+              Season campaign
             </label>
             <select
               value={selectedSeason}
               onChange={(e) => setSelectedSeason(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-white focus:border-brand-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3 py-2 text-xs font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
             >
-              <option value="">All Seasons</option>
+              <option value="">All seasons (2020–2025)</option>
               {seasons.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -100,17 +100,17 @@ export const FixturesView: React.FC<FixturesViewProps> = ({
             </select>
           </div>
 
-          {/* Matchweek Filter */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">
-              MATCHWEEK
+          {/* Matchweek */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#FAFAF7]/80">
+              Matchweek
             </label>
             <select
               value={selectedMatchweek}
               onChange={(e) => setSelectedMatchweek(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-white focus:border-brand-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3 py-2 text-xs font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
             >
-              <option value="">All Matchweeks (1-38)</option>
+              <option value="">All matchweeks (1–38)</option>
               {Array.from({ length: 38 }, (_, i) => i + 1).map((mw) => (
                 <option key={mw} value={String(mw)}>
                   Matchweek {mw}
@@ -119,17 +119,17 @@ export const FixturesView: React.FC<FixturesViewProps> = ({
             </select>
           </div>
 
-          {/* Team Filter */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">
-              CLUB
+          {/* Club */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#FAFAF7]/80">
+              Filter by club
             </label>
             <select
               value={selectedTeam}
               onChange={(e) => setSelectedTeam(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-white focus:border-brand-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3 py-2 text-xs font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
             >
-              <option value="">All Clubs</option>
+              <option value="">All 20 Premier League clubs</option>
               {teams.map((t) => (
                 <option key={t.code} value={t.code}>
                   {t.name} ({t.code})
@@ -141,21 +141,21 @@ export const FixturesView: React.FC<FixturesViewProps> = ({
       </section>
 
       {error ? (
-        <div className="flex items-center gap-2 rounded-xl bg-rose-500/10 p-4 border border-rose-500/20 text-xs text-rose-300">
+        <div className="flex items-center gap-2 rounded-lg bg-rose-500/10 p-3.5 border border-rose-500/30 text-xs text-rose-300">
           <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       ) : null}
 
-      {/* Fixtures Table / Grid */}
+      {/* Fixture Match Grid */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center p-16 rounded-2xl border border-slate-800 bg-slate-900/40 text-slate-400 space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
-          <p className="text-sm font-medium">Loading match archive...</p>
+        <div className="flex flex-col items-center justify-center p-16 rounded-xl border border-[#FAFAF7]/10 bg-[#142723] text-[#FAFAF7]/70 space-y-2">
+          <Loader2 className="h-6 w-6 animate-spin text-[#FAFAF7]" />
+          <p className="text-xs">Loading historical matches...</p>
         </div>
       ) : fixtures.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-12 text-center text-slate-400">
-          No matches found for the selected filters.
+        <div className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-12 text-center text-[#FAFAF7]/60 text-xs">
+          No matches found for the selected season and matchweek filter.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -167,20 +167,19 @@ export const FixturesView: React.FC<FixturesViewProps> = ({
             return (
               <div
                 key={m.match_id}
-                className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 hover:border-slate-700 transition-all shadow-card flex flex-col justify-between space-y-3"
+                className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-4 flex flex-col justify-between space-y-3"
               >
-                {/* Meta info */}
-                <div className="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800/80 pb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-semibold text-brand-400">
-                      GW {m.matchweek}
+                {/* Meta header without middle dots */}
+                <div className="flex items-center justify-between text-xs text-[#FAFAF7]/60 border-b border-[#FAFAF7]/10 pb-2">
+                  <div>
+                    <span className="font-bold text-[#FAFAF7]">
+                      Matchweek {m.matchweek}
                     </span>
-                    <span>•</span>
-                    <span>{m.season}</span>
+                    <span className="text-[#FAFAF7]/40 ml-2">{m.season}</span>
                   </div>
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <div className="text-[11px] tabular-nums text-[#FAFAF7]/50">
                     {m.date}
-                  </span>
+                  </div>
                 </div>
 
                 {/* Score / Teams Row */}
@@ -188,52 +187,65 @@ export const FixturesView: React.FC<FixturesViewProps> = ({
                   {/* Home */}
                   <div className="flex items-center gap-2.5 flex-1">
                     <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${homeBrand.badgeBg} text-white font-black text-xs shadow-sm`}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#FAFAF7] font-bold text-xs border border-[#FAFAF7]/15"
+                      style={{ backgroundColor: homeBrand.primaryColor }}
                     >
                       {m.home_team_code}
                     </div>
-                    <span className="text-sm font-semibold text-white truncate max-w-[130px]">
-                      {m.home_team_name}
-                    </span>
+                    <div>
+                      <div className="text-xs font-bold text-[#FAFAF7] truncate max-w-[130px]">
+                        {m.home_team_name}
+                      </div>
+                      <div className="text-[10px] text-[#FAFAF7]/50">
+                        Host
+                      </div>
+                    </div>
                   </div>
 
                   {/* Score or VS */}
                   <div className="flex flex-col items-center justify-center px-3">
                     {m.home_goals !== null && m.away_goals !== null ? (
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg font-black text-white font-mono">
-                          {m.home_goals} - {m.away_goals}
-                        </span>
+                      <div className="text-xl font-bold text-[#FAFAF7] tabular-nums">
+                        {m.home_goals} – {m.away_goals}
                       </div>
                     ) : (
-                      <span className="rounded bg-slate-800 px-2 py-0.5 text-xs font-bold text-slate-400 font-mono">
-                        VS
+                      <span className="rounded bg-[#10201C] px-2 py-0.5 text-[11px] font-bold text-[#FAFAF7]/60 border border-[#FAFAF7]/10">
+                        vs
                       </span>
                     )}
 
+                    {/* xG Comparison */}
                     {typeof m.home_xg === 'number' && typeof m.away_xg === 'number' ? (
-                      <span className="text-[10px] text-slate-400 font-mono">
-                        xG: {m.home_xg.toFixed(2)} - {m.away_xg.toFixed(2)}
-                      </span>
+                      <div className="text-[10px] text-[#FAFAF7]/60 tabular-nums mt-0.5">
+                        <span>{m.home_xg.toFixed(2)}</span>
+                        <span className="text-[#FAFAF7]/30 px-1">xG</span>
+                        <span>{m.away_xg.toFixed(2)}</span>
+                      </div>
                     ) : null}
                   </div>
 
                   {/* Away */}
-                  <div className="flex items-center justify-end gap-2.5 flex-1">
-                    <span className="text-sm font-semibold text-white truncate max-w-[130px] text-right">
-                      {m.away_team_name}
-                    </span>
+                  <div className="flex items-center justify-end gap-2.5 flex-1 text-right">
+                    <div>
+                      <div className="text-xs font-bold text-[#FAFAF7] truncate max-w-[130px]">
+                        {m.away_team_name}
+                      </div>
+                      <div className="text-[10px] text-[#FAFAF7]/50">
+                        Visitor
+                      </div>
+                    </div>
                     <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${awayBrand.badgeBg} text-white font-black text-xs shadow-sm`}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#FAFAF7] font-bold text-xs border border-[#FAFAF7]/15"
+                      style={{ backgroundColor: awayBrand.primaryColor }}
                     >
                       {m.away_team_code}
                     </div>
                   </div>
                 </div>
 
-                {/* Card footer with Analyze CTA */}
-                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                  <span className="text-[11px] text-slate-400 truncate max-w-[180px]">
+                {/* Footer with Venue and Analyze CTA */}
+                <div className="pt-2 border-t border-[#FAFAF7]/10 flex items-center justify-between">
+                  <span className="text-[11px] text-[#FAFAF7]/50 truncate max-w-[200px]">
                     {m.venue}
                   </span>
 
@@ -241,18 +253,15 @@ export const FixturesView: React.FC<FixturesViewProps> = ({
                     type="button"
                     disabled={isAnalyzing}
                     onClick={() => handleAnalyze(m.match_id)}
-                    className="flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-brand-300 hover:bg-brand-600 hover:text-white border border-slate-700/80 hover:border-brand-500 transition-all disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-md bg-[#1B4332] px-3 py-1 text-xs font-bold text-[#FAFAF7] hover:bg-[#245741] border border-[#FAFAF7]/15 transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {isAnalyzing ? (
                       <>
                         <Loader2 className="h-3 w-3 animate-spin" />
-                        <span>Inferring...</span>
+                        <span>Evaluating...</span>
                       </>
                     ) : (
-                      <>
-                        <Sparkles className="h-3 w-3" />
-                        <span>Analyze Match</span>
-                      </>
+                      <span>Inspect match</span>
                     )}
                   </button>
                 </div>

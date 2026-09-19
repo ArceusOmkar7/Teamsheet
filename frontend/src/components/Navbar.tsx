@@ -1,5 +1,4 @@
 import React from 'react';
-import { Activity, Sparkles, Calendar, BarChart3 } from 'lucide-react';
 
 export type NavTab = 'predict' | 'fixtures' | 'benchmarks';
 
@@ -15,89 +14,73 @@ export const Navbar: React.FC<NavbarProps> = ({
   isBackendOnline,
 }) => {
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-800 bg-[#0b0f17]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-[#FAFAF7]/10 bg-[#10201C]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        {/* Left: Brand / Title */}
+        {/* Left: Brand Identity */}
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 shadow-glow">
-            <span className="text-xl font-black text-white tracking-tighter">PL</span>
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1B4332] text-[#FAFAF7] font-bold text-sm border border-[#FAFAF7]/15 select-none">
+            PI
           </div>
+
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-white m-0">
-                PREMIER INTELLIGENCE
-              </h1>
-              <span className="inline-flex items-center rounded-full bg-brand-500/10 px-2 py-0.5 text-xs font-medium text-brand-400 border border-brand-500/20">
-                SOTA v5d
+              <span className="text-sm font-bold tracking-tight text-[#FAFAF7]">
+                Premier intelligence
               </span>
             </div>
-            <p className="text-xs text-slate-400 hidden sm:block">
-              Premier League Probabilistic Inference & Tactical Engine
-            </p>
+            <div className="text-xs text-[#FAFAF7]/60">
+              Match prediction and tactical graphics
+            </div>
           </div>
         </div>
 
-        {/* Center: Navigation Tabs */}
-        <nav className="flex items-center space-x-1 rounded-xl bg-slate-900/80 p-1 border border-slate-800" aria-label="Main Navigation">
+        {/* Center: Navigation */}
+        <nav className="flex items-center gap-1 rounded-lg bg-[#142723] p-1 border border-[#FAFAF7]/10" aria-label="Main Navigation">
           <button
             type="button"
             onClick={() => onTabChange('predict')}
-            className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 ${
+            className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
               activeTab === 'predict'
-                ? 'bg-brand-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                ? 'bg-[#1B4332] text-[#FAFAF7]'
+                : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7] hover:bg-[#19312c]'
             }`}
           >
-            <div className="flex items-center">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span>Match Predictor</span>
+            Match predictor
           </button>
 
           <button
             type="button"
             onClick={() => onTabChange('fixtures')}
-            className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 ${
+            className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
               activeTab === 'fixtures'
-                ? 'bg-brand-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                ? 'bg-[#1B4332] text-[#FAFAF7]'
+                : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7] hover:bg-[#19312c]'
             }`}
           >
-            <div className="flex items-center">
-              <Calendar className="h-4 w-4" />
-            </div>
-            <span>Fixtures Explorer</span>
+            Fixtures and expected goals
           </button>
 
           <button
             type="button"
             onClick={() => onTabChange('benchmarks')}
-            className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 ${
+            className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
               activeTab === 'benchmarks'
-                ? 'bg-brand-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                ? 'bg-[#1B4332] text-[#FAFAF7]'
+                : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7] hover:bg-[#19312c]'
             }`}
           >
-            <div className="flex items-center">
-              <BarChart3 className="h-4 w-4" />
-            </div>
-            <span>Model Benchmarks</span>
+            Model benchmarks
           </button>
         </nav>
 
-        {/* Right: API status */}
-        <div className="hidden md:flex items-center gap-3">
-          <div className="flex items-center gap-2 rounded-full bg-slate-900 px-3 py-1 text-xs border border-slate-800 text-slate-300">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                isBackendOnline ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-rose-500'
-              }`}
-            />
-            <span className="font-mono text-[11px]">
-              {isBackendOnline ? 'API :8000 LIVE' : 'CONNECTING...'}
-            </span>
-            <Activity className="h-3.5 w-3.5 text-slate-500" />
-          </div>
+        {/* Right: The single quiet status indicator */}
+        <div className="hidden sm:flex items-center gap-2 text-xs text-[#FAFAF7]/70">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              isBackendOnline ? 'bg-emerald-400' : 'bg-rose-400'
+            }`}
+          />
+          <span>{isBackendOnline ? 'System ready' : 'Offline'}</span>
         </div>
       </div>
     </header>

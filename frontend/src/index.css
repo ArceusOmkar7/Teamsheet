@@ -1,30 +1,57 @@
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --color-ink: #10201C;
+    --color-turf: #1B4332;
+    --color-chalk: #FAFAF7;
+    --color-confidence: #E9C46A;
+  }
+
+  html {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
   body {
-    @apply bg-[#0b0f17] text-slate-100 font-sans antialiased min-h-screen selection:bg-brand-500/30 selection:text-brand-200;
+    background-color: #10201C;
+    color: #FAFAF7;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* Force tabular numbers across all figures, percentages, and metrics */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* Consistent thin border rule */
+  .chalk-border {
+    border-color: rgba(250, 250, 247, 0.1);
   }
 }
 
-/* Sleek custom scrollbars for data tables and side panels */
+/* Scrollbar styling matching ink background */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.6);
+  background: #0b1714;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(51, 65, 85, 0.8);
+  background: #19312c;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 1);
+  background: #245741;
 }

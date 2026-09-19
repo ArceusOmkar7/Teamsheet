@@ -2,19 +2,21 @@ import React, { useState, useEffect } from 'react';
 import type { Team, PredictionResult } from '../types';
 import { predictCustomFixture } from '../api';
 import { PredictionCard } from './PredictionCard';
-import { Sparkles, ArrowRightLeft, Loader2, AlertTriangle, Layers } from 'lucide-react';
+import { ArrowRightLeft, Loader2, AlertTriangle } from 'lucide-react';
+import { getClubBranding } from '../utils/teamUtils';
 
 interface PredictorViewProps {
   teams: Team[];
   initialPrediction?: PredictionResult | null;
 }
 
-const PRESET_MATCHUPS = [
-  { home: 'Arsenal', away: 'Chelsea' },
-  { home: 'Man City', away: 'Liverpool' },
-  { home: 'Tottenham', away: 'Arsenal' },
-  { home: 'Aston Villa', away: 'Newcastle' },
-  { home: 'Man United', away: 'Chelsea' },
+const FEATURED_FIXTURES = [
+  { home: 'Arsenal', away: 'Chelsea', label: 'London Derby' },
+  { home: 'Man City', away: 'Liverpool', label: 'Title Clash' },
+  { home: 'Tottenham', away: 'Arsenal', label: 'North London Derby' },
+  { home: 'Aston Villa', away: 'Newcastle', label: 'Top 4 Battle' },
+  { home: 'Man United', away: 'Chelsea', label: 'Classic Duel' },
+  { home: 'Liverpool', away: 'Everton', label: 'Merseyside Derby' },
 ];
 
 export const PredictorView: React.FC<PredictorViewProps> = ({
@@ -36,7 +38,7 @@ export const PredictorView: React.FC<PredictorViewProps> = ({
     }
   }, [initialPrediction]);
 
-  // If no initial prediction, auto-run default matchup on load
+  // Initial load auto-prediction
   useEffect(() => {
     if (!prediction && teams.length > 0) {
       handlePredict('Arsenal', 'Chelsea', 'pre_lineup');
@@ -55,7 +57,7 @@ export const PredictorView: React.FC<PredictorViewProps> = ({
     h: 'pre_lineup' | 'confirmed_lineup' = horizon
   ) => {
     if (home === away) {
-      setError('Home and away teams must be different clubs');
+      setError('Home and away squads cannot be identical.');
       return;
     }
 
@@ -71,64 +73,125 @@ export const PredictorView: React.FC<PredictorViewProps> = ({
     }
   };
 
+  const homeBrand = getClubBranding(homeTeam);
+  const awayBrand = getClubBranding(awayTeam);
+
   return (
-    <div className="space-y-8">
-      {/* Control Panel: Matchup Configurator */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 shadow-card">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600/10 text-brand-400 border border-brand-500/20">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-white m-0">
-                Matchup Inference Engine
-              </h2>
-              <p className="text-xs text-slate-400">
-                Select clubs and information horizon to generate calibrated probabilities & tactical edge
-              </p>
-            </div>
+    <div className="space-y-6">
+      {/* Quick Fixtures Ribbon */}
+      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-4">
+        <div className="mb-2.5 text-xs font-bold text-[#FAFAF7]/70">
+          Matchday presets
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {FEATURED_FIXTURES.map((f) => {
+            const isActive = homeTeam === f.home && awayTeam === f.away;
+            const fHomeBrand = getClubBranding(f.home);
+            const fAwayBrand = getClubBranding(f.away);
+
+            return (
+              <button
+                key={`${f.home}-${f.away}`}
+                type="button"
+                onClick={() => {
+                  setHomeTeam(f.home);
+                  setAwayTeam(f.away);
+                  handlePredict(f.home, f.away, horizon);
+                }}
+                className={`flex-shrink-0 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors border ${
+                  isActive
+                    ? 'bg-[#1B4332] border-[#FAFAF7]/30 text-[#FAFAF7]'
+                    : 'bg-[#10201C] border-[#FAFAF7]/10 text-[#FAFAF7]/80 hover:border-[#FAFAF7]/20 hover:text-[#FAFAF7]'
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: fHomeBrand.primaryColor }}
+                  />
+                  <span className="font-bold">{f.home}</span>
+                </span>
+                <span className="text-[#FAFAF7]/40 text-[11px]">vs</span>
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: fAwayBrand.primaryColor }}
+                  />
+                  <span className="font-bold">{f.away}</span>
+                </span>
+                <span className="text-[10px] text-[#FAFAF7]/50 ml-1">
+                  {f.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Compare Two Teams Configuration */}
+      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#FAFAF7]/10 pb-5 mb-6">
+          <div>
+            <h2 className="text-lg font-bold text-[#FAFAF7] m-0">
+              Compare two teams
+            </h2>
+            <p className="text-xs text-[#FAFAF7]/65 mt-0.5">
+              Select two clubs and line-up timing to evaluate win probability, expected goals, and player impact.
+            </p>
           </div>
 
-          {/* Horizon Toggle */}
-          <div className="flex items-center rounded-xl bg-slate-950 p-1 border border-slate-800">
+          {/* Horizon Selector */}
+          <div className="flex items-center rounded-lg bg-[#10201C] p-1 border border-[#FAFAF7]/10">
             <button
               type="button"
-              onClick={() => setHorizon('pre_lineup')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+              onClick={() => {
+                setHorizon('pre_lineup');
+                if (prediction) handlePredict(homeTeam, awayTeam, 'pre_lineup');
+              }}
+              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
                 horizon === 'pre_lineup'
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#1B4332] text-[#FAFAF7]'
+                  : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7]'
               }`}
             >
-              Pre-Lineup (T-24h)
+              Pre-lineup (24 hours before kick-off)
             </button>
             <button
               type="button"
-              onClick={() => setHorizon('confirmed_lineup')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+              onClick={() => {
+                setHorizon('confirmed_lineup');
+                if (prediction) handlePredict(homeTeam, awayTeam, 'confirmed_lineup');
+              }}
+              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
                 horizon === 'confirmed_lineup'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#1B4332] text-[#FAFAF7]'
+                  : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7]'
               }`}
             >
-              Confirmed Lineup (T-1h)
+              Confirmed line-up (1 hour before kick-off)
             </button>
           </div>
         </div>
 
-        {/* Team Selection Row */}
+        {/* Team Selectors Row */}
         <div className="grid grid-cols-1 md:grid-cols-7 items-center gap-4">
-          {/* Home Team Selector */}
-          <div className="md:col-span-3">
-            <label className="block text-xs font-medium text-slate-400 mb-2">
-              HOME SQUAD
-            </label>
+          {/* Home Team (Left) */}
+          <div className="md:col-span-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: homeBrand.primaryColor }}
+              />
+              <label className="text-xs font-bold text-[#FAFAF7]/80">
+                Home team (host venue)
+              </label>
+            </div>
             <div className="relative">
               <select
                 value={homeTeam}
                 onChange={(e) => setHomeTeam(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm font-semibold text-white focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3.5 py-2.5 text-sm font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
               >
                 {teams.map((t) => (
                   <option key={t.code} value={t.name}>
@@ -136,33 +199,41 @@ export const PredictorView: React.FC<PredictorViewProps> = ({
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="text-xs text-[#FAFAF7]/60">
+              Host venue: {homeBrand.stadium}
             </div>
           </div>
 
           {/* Swap Button */}
-          <div className="md:col-span-1 flex justify-center pt-4 md:pt-0">
+          <div className="md:col-span-1 flex justify-center pt-2 md:pt-4">
             <button
               type="button"
               onClick={handleSwapTeams}
-              aria-label="Swap Home and Away Squads"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700 transition-colors shadow-sm"
+              title="Swap home and away teams"
+              aria-label="Swap home and away teams"
+              className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#10201C] text-[#FAFAF7]/80 hover:text-[#FAFAF7] border border-[#FAFAF7]/15 hover:border-[#FAFAF7]/30 transition-colors"
             >
-              <div className="flex items-center">
-                <ArrowRightLeft className="h-4 w-4" />
-              </div>
+              <ArrowRightLeft className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Away Team Selector */}
-          <div className="md:col-span-3">
-            <label className="block text-xs font-medium text-slate-400 mb-2">
-              AWAY SQUAD
-            </label>
+          {/* Away Team (Right) */}
+          <div className="md:col-span-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: awayBrand.primaryColor }}
+              />
+              <label className="text-xs font-bold text-[#FAFAF7]/80">
+                Away team (visiting club)
+              </label>
+            </div>
             <div className="relative">
               <select
                 value={awayTeam}
                 onChange={(e) => setAwayTeam(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm font-semibold text-white focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3.5 py-2.5 text-sm font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
               >
                 {teams.map((t) => (
                   <option key={t.code} value={t.name}>
@@ -171,54 +242,39 @@ export const PredictorView: React.FC<PredictorViewProps> = ({
                 ))}
               </select>
             </div>
+            <div className="text-xs text-[#FAFAF7]/60">
+              Visiting club: {awayBrand.name}
+            </div>
           </div>
         </div>
 
-        {/* Quick Presets & Submit CTA */}
-        <div className="mt-6 pt-5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-500 font-mono flex items-center gap-1 mr-1">
-              <Layers className="h-3.5 w-3.5" />
-              PRESETS:
-            </span>
-            {PRESET_MATCHUPS.map((m) => (
-              <button
-                key={`${m.home}-vs-${m.away}`}
-                type="button"
-                onClick={() => {
-                  setHomeTeam(m.home);
-                  setAwayTeam(m.away);
-                  handlePredict(m.home, m.away, horizon);
-                }}
-                className="rounded-lg bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/60 transition-colors"
-              >
-                {m.home} vs {m.away}
-              </button>
-            ))}
+        {/* Action Button & Lineup timing explanation */}
+        <div className="mt-6 pt-5 border-t border-[#FAFAF7]/10 flex flex-wrap items-center justify-between gap-4">
+          <div className="text-xs text-[#FAFAF7]/65">
+            {horizon === 'confirmed_lineup'
+              ? 'Confirmed line-up mode evaluates starting eleven fatigue, key absences, and bench depth.'
+              : 'Pre-lineup mode estimates expected starting eleven based on recent availability and rolling form.'}
           </div>
 
           <button
             type="button"
             disabled={loading}
             onClick={() => handlePredict()}
-            className="flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white shadow-glow hover:bg-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50 transition-all"
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#1B4332] px-6 py-2.5 text-sm font-bold text-[#FAFAF7] hover:bg-[#245741] focus:outline-none disabled:opacity-50 transition-colors cursor-pointer border border-[#FAFAF7]/20"
           >
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Running Neural Ensemble...</span>
+                <span>Calculating prediction...</span>
               </>
             ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                <span>Run Prediction</span>
-              </>
+              <span>Calculate prediction</span>
             )}
           </button>
         </div>
 
         {error ? (
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-rose-500/10 p-3 border border-rose-500/20 text-xs text-rose-300">
+          <div className="mt-4 flex items-center gap-2 rounded-lg bg-rose-500/10 p-3 border border-rose-500/30 text-xs text-rose-300">
             <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
             <span>{error}</span>
           </div>
@@ -229,9 +285,11 @@ export const PredictorView: React.FC<PredictorViewProps> = ({
       {prediction ? (
         <PredictionCard prediction={prediction} />
       ) : loading ? (
-        <div className="flex flex-col items-center justify-center p-16 rounded-2xl border border-slate-800 bg-slate-900/40 text-slate-400 space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
-          <p className="text-sm font-medium">Evaluating tactical rolling features and model ensemble...</p>
+        <div className="flex flex-col items-center justify-center p-16 rounded-xl border border-[#FAFAF7]/10 bg-[#142723] text-[#FAFAF7]/70 space-y-3">
+          <Loader2 className="h-6 w-6 animate-spin text-[#FAFAF7]" />
+          <p className="text-xs">
+            Calculating probabilities and squad projections...
+          </p>
         </div>
       ) : null}
     </div>

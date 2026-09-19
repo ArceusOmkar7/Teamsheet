@@ -8,38 +8,39 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          200: "#bfdbfe",
-          300: "#93c5fd",
-          400: "#60a5fa",
-          500: "#3b82f6",
-          600: "#2563eb",
-          700: "#1d4ed8",
-          800: "#1e40af",
-          900: "#1e3a8a",
-          950: "#172554",
+        ink: {
+          DEFAULT: "#10201C",
+          950: "#0b1714",
+          900: "#10201C",
+          850: "#142723",
+          800: "#19312c",
+          700: "#22413a",
+          600: "#2e554d",
         },
-        slate: {
-          850: "#151e2e",
-          900: "#0f172a",
-          950: "#090d16",
+        turf: {
+          deep: "#1B4332",
+          dark: "#122a20",
+          mid: "#245741",
+          light: "#2d6a4f",
         },
-        pitch: {
-          accent: "#10b981",
-          gold: "#f59e0b",
-          crimson: "#ef4444",
-        }
+        chalk: {
+          DEFAULT: "#FAFAF7",
+          muted: "rgba(250, 250, 247, 0.65)",
+          faint: "rgba(250, 250, 247, 0.28)",
+          line: "rgba(250, 250, 247, 0.12)",
+        },
+        // Reserved strictly for the model's confidence number
+        confidence: {
+          gold: "#E9C46A",
+        },
       },
       fontFamily: {
         sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
-        mono: ["Fira Code", "ui-monospace", "SFMono-Regular", "monospace"],
       },
-      boxShadow: {
-        glow: "0 0 20px -5px rgba(59, 130, 246, 0.25)",
-        card: "0 4px 20px -2px rgba(0, 0, 0, 0.35)",
-      }
+      fontWeight: {
+        normal: "400",
+        bold: "600",
+      },
     },
   },
   plugins: [],
