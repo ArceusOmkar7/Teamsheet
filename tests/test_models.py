@@ -15,10 +15,10 @@ def test_time_split_isolation():
     
     assert train_dates.max() < val_dates.min(), "Train and Validation dates overlap!"
     assert val_dates.max() < test_dates.min(), "Validation and Test dates overlap!"
-    assert len(X_train) == 1140, f"Expected 1140 train matches, got {len(X_train)}"
+    assert len(X_train) == 1520, f"Expected 1520 train matches, got {len(X_train)}"
     assert len(X_val) == 380, f"Expected 380 val matches, got {len(X_val)}"
     assert len(X_test) == 380, f"Expected 380 test matches, got {len(X_test)}"
-    assert len(X_all_dev) == 1520, f"Expected 1520 all_dev matches, got {len(X_all_dev)}"
+    assert len(X_all_dev) == 1900, f"Expected 1900 all_dev matches, got {len(X_all_dev)}"
 
 def test_match_probability_simplex_constraints():
     """Verifies that all match baseline predictions sum to 1.0 and lie in [0, 1]."""

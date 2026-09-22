@@ -1,9 +1,24 @@
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.models.predict_fixture import FixturePredictor
 from src.api.routes import router
+from src.data_collection.update_pipeline import run_ingestion_pipeline
+
+async def _startup_delta_check(app: FastAPI):
+    """Runs data ingestion delta check in a threadpool so API boots instantly without blocking."""
+    try:
+        print("[FastAPI Background] Running startup ingestion delta check...")
+        loop = asyncio.get_running_loop()
+        res = await loop.run_in_executor(None, run_ingestion_pipeline, False)
+        if res.get("updated"):
+            print("[FastAPI Background] Data was updated. Reloading FixturePredictor in-memory...")
+            app.state.predictor = FixturePredictor()
+            print("[FastAPI Background] FixturePredictor successfully reloaded with fresh data.")
+    except Exception as e:
+        print(f"[FastAPI Background] Non-critical background ingestion note: {e}")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -11,6 +26,10 @@ async def lifespan(app: FastAPI):
     print("[FastAPI] Initializing FixturePredictor and loading model artifacts...")
     app.state.predictor = FixturePredictor()
     print("[FastAPI] FixturePredictor loaded successfully.")
+    
+    # Launch non-blocking background delta check
+    asyncio.create_task(_startup_delta_check(app))
+    
     yield
     print("[FastAPI] Shutting down application...")
 

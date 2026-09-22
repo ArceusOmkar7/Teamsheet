@@ -1,6 +1,10 @@
 export interface Team {
   code: string;
   name: string;
+  is_active?: boolean;
+  status?: string;
+  last_season?: string;
+  is_promoted?: boolean;
 }
 
 export interface FixtureSummary {
@@ -82,6 +86,7 @@ export interface PredictionResult {
     home_players: PlayerProjection[];
     away_players: PlayerProjection[];
   };
+  relegation_warning?: string | null;
 }
 
 export interface BenchmarkMetric {

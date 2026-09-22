@@ -161,13 +161,9 @@ def run_phase5d():
     print("=" * 80)
     
     # 1. Feature Engineering & Dataset Assembly
-    cand_df = compute_phase5b_candidate_features()
-    mf_df = pd.read_csv(PROCESSED_DIR / "match_features.csv")
-    retained_cols, _ = prune_collinear_features(cand_df, mf_df, threshold=0.85)
-    merged = pd.merge(mf_df, cand_df, on="match_id")
-    
-    feature_cols = PRE_LINEUP_MATCH_FEATURES + retained_cols
-    print(f"\nFinal feature set: {len(feature_cols)} features (52 baseline + {len(retained_cols)} 5B signals)")
+    merged = pd.read_csv(PROCESSED_DIR / "match_features.csv")
+    feature_cols = PRE_LINEUP_MATCH_FEATURES
+    print(f"\nFinal feature set: {len(feature_cols)} features loaded from production match_features.csv")
     
     # Optuna-tuned hyperparameters from Phase 5C
     lgb_params = {
@@ -225,6 +221,8 @@ def run_phase5d():
     fold_weighted_blend_metrics = []
     fold_logreg_stack_metrics = []
     fold_weights_list = []
+    oof_weighted_p_list = []
+    oof_va_y_list = []
 
     for fold, tr_idx, va_idx, tr_seas, va_seas in get_match_walk_forward_splits(merged, feature_mode="pre_lineup"):
         print(f"\n--- Walk-Forward Fold {fold}: Train {tr_seas} ({len(tr_idx)}) -> Val {va_seas} ({len(va_idx)}) ---")
@@ -329,6 +327,8 @@ def run_phase5d():
             
         m_weighted = evaluate_with_threshold(p_weighted, y_va, alpha=1.70)
         fold_weighted_blend_metrics.append(m_weighted)
+        oof_weighted_p_list.append(p_weighted)
+        oof_va_y_list.append(y_va)
         
         # C. Regularized Logistic Regression Stacker
         # Stack feature vector: [p_cb, p_xgb, p_lgb, p_ord] -> 12 dimensions
@@ -495,14 +495,14 @@ def run_phase5d():
     print(f"  LightGBM Conditioned-> MAE: {results['two_stage_goal_diff']['lightgbm_conditioned']['mae']:.4f} | RMSE: {results['two_stage_goal_diff']['lightgbm_conditioned']['rmse']:.4f} | Pearson r: {results['two_stage_goal_diff']['lightgbm_conditioned']['pearson_r']:.4f}")
 
     # ==========================================================================
-    # TASK 5D-3: PRODUCTION TRAINING & 2024/25 HOLDOUT EVALUATION
+    # TASK 5D-3: PRODUCTION TRAINING & 2025/26 HOLDOUT EVALUATION
     # ==========================================================================
     print("\n" + "=" * 80)
-    print(" TASK 5D-3: FULL DEVELOPMENT TRAINING & 2024/25 HOLDOUT EVALUATION ")
+    print(" TASK 5D-3: FULL DEVELOPMENT TRAINING & 2025/26 HOLDOUT EVALUATION ")
     print("=" * 80)
     
-    all_dev_mask = merged["season"].isin(["2020-2021", "2021-2022", "2022-2023", "2023-2024"])
-    test_mask = merged["season"] == "2024-2025"
+    all_dev_mask = merged["season"].isin(["2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"])
+    test_mask = merged["season"] == "2025-2026"
     
     X_dev_raw = merged.loc[all_dev_mask, feature_cols].values
     y_dev_res = merged.loc[all_dev_mask, "result_label"].map({"H": 0, "D": 1, "A": 2}).values
@@ -512,11 +512,11 @@ def run_phase5d():
     y_test_res = merged.loc[test_mask, "result_label"].map({"H": 0, "D": 1, "A": 2}).values
     y_test_gd = merged.loc[test_mask, "goal_difference_label"].values
     
-    # Bet365 Bookmaker Implied Probabilities on 2024/25 Holdout
+    # Bet365 Bookmaker Implied Probabilities on 2025/26 Holdout
     odds_test = merged.loc[test_mask, ["implied_home_prob", "implied_draw_prob", "implied_away_prob"]].values
     m_odds = evaluate_with_threshold(odds_test, y_test_res, alpha=1.0)
     results["holdout_evaluation"]["bet365_market_odds"] = m_odds
-    print(f"\n[BENCHMARK] Bet365 Market Odds (2024/25 Holdout):")
+    print(f"\n[BENCHMARK] Bet365 Market Odds (2025/26 Holdout):")
     print(f"  LogLoss: {m_odds['log_loss']:.4f} | Brier: {m_odds['brier_score']:.4f} | Acc: {m_odds['acc_std']:.2f}% | F1: {m_odds['macro_f1_std']:.2f}%")
     
     # Scale continuous features for neural net and logistic stacker
@@ -524,8 +524,8 @@ def run_phase5d():
     X_dev_scaled = scaler_prod.fit_transform(X_dev_raw)
     X_test_scaled = scaler_prod.transform(X_test_raw)
     
-    # 1. Train Production Level-0 Models on all 1,520 Dev Matches
-    print("\n>>> Fitting Level-0 Production Models on all 1,520 development matches...")
+    # 1. Train Production Level-0 Models on all 1,900 Dev Matches (2020/21–2024/25)
+    print(f"\n>>> Fitting Level-0 Production Models on all {len(X_dev_raw)} development matches...")
     prod_cb = CatBoostClassifier(iterations=150, learning_rate=0.03, depth=4, l2_leaf_reg=5.0,
                                  loss_function="MultiClass", random_seed=42, verbose=0)
     prod_cb.fit(X_dev_raw, y_dev_res)
@@ -554,7 +554,7 @@ def run_phase5d():
     results["holdout_evaluation"]["match_ordinal_net"] = m_test_ord
     print(f"  Holdout OrdinalNet   -> LogLoss: {m_test_ord['log_loss']:.4f} | Acc(Thresh): {m_test_ord['acc_thresholded']:.2f}% | F1: {m_test_ord['macro_f1_thresholded']:.2f}% | Draw Rec: {m_test_ord['draw_recall_thresholded']:.2f}%")
     
-    # 2. Level-1 Ensembles on 2024/25 Holdout
+    # 2. Level-1 Ensembles on 2025/26 Holdout
     # A. Simple Equal Blend
     top4_test_probs = [test_p_cb, test_p_xgb, test_p_lgb, test_p_ord]
     test_p_simple = np.mean(top4_test_probs, axis=0)
@@ -577,31 +577,24 @@ def run_phase5d():
     print(f"  Holdout GBDT Trio    -> LogLoss: {m_test_gbdt3['log_loss']:.4f} | Acc(Thresh): {m_test_gbdt3['acc_thresholded']:.2f}% | F1: {m_test_gbdt3['macro_f1_thresholded']:.2f}% | Draw Rec: {m_test_gbdt3['draw_recall_thresholded']:.2f}%")
     
     # 3. Post-Hoc Probability Calibration (Temperature Scaling)
-    # Fit TemperatureScaler on 2023/24 validation predictions, apply to 2024/25 holdout
-    val_2324_mask = merged["season"] == "2023-2024"
-    X_val23_raw = merged.loc[val_2324_mask, feature_cols].values
-    y_val23_res = merged.loc[val_2324_mask, "result_label"].map({"H": 0, "D": 1, "A": 2}).values
+    # Fit TemperatureScaler on out-of-fold validation predictions across all 5 walk-forward folds (1,900 OOF matches)
+    all_oof_p = np.vstack(oof_weighted_p_list)
+    all_oof_y = np.concatenate(oof_va_y_list)
     
-    val23_p_cb = prod_cb.predict_proba(X_val23_raw)
-    val23_p_xgb = prod_xgb.predict_proba(X_val23_raw)
-    val23_p_lgb = prod_lgb.predict_proba(X_val23_raw)
-    val23_p_gbdt3 = np.mean([val23_p_cb, val23_p_xgb, val23_p_lgb], axis=0)
-    
-    # Convert probabilities to logits for TemperatureScaler
     eps = 1e-7
-    val23_logits = np.log(np.clip(val23_p_gbdt3, eps, 1.0 - eps))
-    test_logits = np.log(np.clip(test_p_gbdt3, eps, 1.0 - eps))
+    oof_logits = np.log(np.clip(all_oof_p, eps, 1.0 - eps))
+    test_logits = np.log(np.clip(test_p_weighted, eps, 1.0 - eps))
     
     temp_scaler = TemperatureScaler()
-    temp_scaler.fit(val23_logits, y_val23_res)
+    temp_scaler.fit(oof_logits, all_oof_y)
     best_temp = temp_scaler.get_temperature()
-    print(f"\n  Fitted Temperature Scaler: T = {best_temp:.4f}")
+    print(f"\n  Fitted Temperature Scaler on {len(all_oof_p)} OOF Validation Predictions: T = {best_temp:.4f}")
     
     calibrated_test_p = temp_scaler.predict_proba(test_logits)
     m_test_calibrated = evaluate_with_threshold(calibrated_test_p, y_test_res, alpha=1.70)
-    results["holdout_evaluation"]["calibrated_gbdt_ensemble"] = m_test_calibrated
-    results["holdout_evaluation"]["calibrated_gbdt_ensemble"]["temperature"] = round(best_temp, 4)
-    print(f"  Holdout Calibrated Ensemble -> LogLoss: {m_test_calibrated['log_loss']:.4f} | Brier: {m_test_calibrated['brier_score']:.4f} | ECE: {m_test_calibrated['ece']:.4f} | Acc(Thresh): {m_test_calibrated['acc_thresholded']:.2f}% | F1: {m_test_calibrated['macro_f1_thresholded']:.2f}%")
+    results["holdout_evaluation"]["calibrated_ensemble"] = m_test_calibrated
+    results["holdout_evaluation"]["calibrated_ensemble"]["temperature"] = round(best_temp, 4)
+    print(f"  Holdout Calibrated Simplex Ensemble -> LogLoss: {m_test_calibrated['log_loss']:.4f} | Brier: {m_test_calibrated['brier_score']:.4f} | ECE: {m_test_calibrated['ece']:.4f} | Acc(Thresh): {m_test_calibrated['acc_thresholded']:.2f}% | F1: {m_test_calibrated['macro_f1_thresholded']:.2f}%")
 
     # 4. Production Two-Stage Goal Difference Model
     print("\n>>> Fitting Production Two-Stage Goal Difference Regressor...")
@@ -652,6 +645,7 @@ def run_phase5d():
         },
         "temperature": round(best_temp, 4),
         "threshold_alpha_draw": 1.70,
+        "holdout_2025_26_results": results["holdout_evaluation"],
         "holdout_2024_25_results": results["holdout_evaluation"]
     }
     with open(MODELS_DIR / "best_ensemble_meta.json", "w") as f:

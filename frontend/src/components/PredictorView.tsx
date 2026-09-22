@@ -175,78 +175,151 @@ export const PredictorView: React.FC<PredictorViewProps> = ({
         </div>
 
         {/* Team Selectors Row */}
-        <div className="grid grid-cols-1 md:grid-cols-7 items-center gap-4">
-          {/* Home Team (Left) */}
-          <div className="md:col-span-3 space-y-2">
-            <div className="flex items-center gap-2">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: homeBrand.primaryColor }}
-              />
-              <label className="text-xs font-bold text-[#FAFAF7]/80">
-                Home team (host venue)
-              </label>
-            </div>
-            <div className="relative">
-              <select
-                value={homeTeam}
-                onChange={(e) => setHomeTeam(e.target.value)}
-                className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3.5 py-2.5 text-sm font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
-              >
-                {teams.map((t) => (
-                  <option key={t.code} value={t.name}>
-                    {t.name} ({t.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="text-xs text-[#FAFAF7]/60">
-              Host venue: {homeBrand.stadium}
-            </div>
-          </div>
+        {(() => {
+          const activeTeams = teams.filter((t) => t.is_active !== false);
+          const relegatedTeams = teams.filter((t) => t.is_active === false);
+          const homeTeamObj = teams.find((t) => t.name === homeTeam || t.code === homeTeam);
+          const awayTeamObj = teams.find((t) => t.name === awayTeam || t.code === awayTeam);
 
-          {/* Swap Button */}
-          <div className="md:col-span-1 flex justify-center pt-2 md:pt-4">
-            <button
-              type="button"
-              onClick={handleSwapTeams}
-              title="Swap home and away teams"
-              aria-label="Swap home and away teams"
-              className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#10201C] text-[#FAFAF7]/80 hover:text-[#FAFAF7] border border-[#FAFAF7]/15 hover:border-[#FAFAF7]/30 transition-colors"
-            >
-              <ArrowRightLeft className="h-4 w-4" />
-            </button>
-          </div>
+          return (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-7 items-center gap-4">
+                {/* Home Team (Left) */}
+                <div className="md:col-span-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: homeBrand.primaryColor }}
+                      />
+                      <label className="text-xs font-bold text-[#FAFAF7]/80">
+                        Home team (host venue)
+                      </label>
+                    </div>
+                    {homeTeamObj?.is_promoted && (
+                      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
+                        ↑ Promoted (2026/27)
+                      </span>
+                    )}
+                    {homeTeamObj && homeTeamObj.is_active === false && (
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 border border-amber-500/30">
+                        ↓ Relegated ({homeTeamObj.last_season || 'Historical'})
+                      </span>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <select
+                      value={homeTeam}
+                      onChange={(e) => setHomeTeam(e.target.value)}
+                      className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3.5 py-2.5 text-sm font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
+                    >
+                      <optgroup label="Premier League (2026/27 Active)">
+                        {activeTeams.map((t) => (
+                          <option key={t.code} value={t.name}>
+                            {t.name} ({t.code}){t.is_promoted ? ' ↗ [Promoted]' : ''}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {relegatedTeams.length > 0 && (
+                        <optgroup label="Relegated / Historical Clubs">
+                          {relegatedTeams.map((t) => (
+                            <option key={t.code} value={t.name}>
+                              {t.name} ({t.code}) [Relegated {t.last_season || ''}]
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </select>
+                  </div>
+                  <div className="text-xs text-[#FAFAF7]/60">
+                    Host venue: {homeBrand.stadium}
+                  </div>
+                </div>
 
-          {/* Away Team (Right) */}
-          <div className="md:col-span-3 space-y-2">
-            <div className="flex items-center gap-2">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: awayBrand.primaryColor }}
-              />
-              <label className="text-xs font-bold text-[#FAFAF7]/80">
-                Away team (visiting club)
-              </label>
-            </div>
-            <div className="relative">
-              <select
-                value={awayTeam}
-                onChange={(e) => setAwayTeam(e.target.value)}
-                className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3.5 py-2.5 text-sm font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
-              >
-                {teams.map((t) => (
-                  <option key={t.code} value={t.name}>
-                    {t.name} ({t.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="text-xs text-[#FAFAF7]/60">
-              Visiting club: {awayBrand.name}
-            </div>
-          </div>
-        </div>
+                {/* Swap Button */}
+                <div className="md:col-span-1 flex justify-center pt-2 md:pt-4">
+                  <button
+                    type="button"
+                    onClick={handleSwapTeams}
+                    title="Swap home and away teams"
+                    aria-label="Swap home and away teams"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#10201C] text-[#FAFAF7]/80 hover:text-[#FAFAF7] border border-[#FAFAF7]/15 hover:border-[#FAFAF7]/30 transition-colors cursor-pointer"
+                  >
+                    <ArrowRightLeft className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Away Team (Right) */}
+                <div className="md:col-span-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: awayBrand.primaryColor }}
+                      />
+                      <label className="text-xs font-bold text-[#FAFAF7]/80">
+                        Away team (visiting club)
+                      </label>
+                    </div>
+                    {awayTeamObj?.is_promoted && (
+                      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
+                        ↑ Promoted (2026/27)
+                      </span>
+                    )}
+                    {awayTeamObj && awayTeamObj.is_active === false && (
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 border border-amber-500/30">
+                        ↓ Relegated ({awayTeamObj.last_season || 'Historical'})
+                      </span>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <select
+                      value={awayTeam}
+                      onChange={(e) => setAwayTeam(e.target.value)}
+                      className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3.5 py-2.5 text-sm font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
+                    >
+                      <optgroup label="Premier League (2026/27 Active)">
+                        {activeTeams.map((t) => (
+                          <option key={t.code} value={t.name}>
+                            {t.name} ({t.code}){t.is_promoted ? ' ↗ [Promoted]' : ''}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {relegatedTeams.length > 0 && (
+                        <optgroup label="Relegated / Historical Clubs">
+                          {relegatedTeams.map((t) => (
+                            <option key={t.code} value={t.name}>
+                              {t.name} ({t.code}) [Relegated {t.last_season || ''}]
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </select>
+                  </div>
+                  <div className="text-xs text-[#FAFAF7]/60">
+                    Visiting club: {awayBrand.name}
+                  </div>
+                </div>
+              </div>
+
+              {/* Promotion / Relegation Historical Alert */}
+              {(homeTeamObj?.is_active === false || awayTeamObj?.is_active === false) && (
+                <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-amber-500/10 p-3.5 border border-amber-500/30 text-xs text-amber-200">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
+                  <div>
+                    <span className="font-bold">Historical League Benchmark Simulation: </span>
+                    <span>
+                      {[
+                        homeTeamObj?.is_active === false ? `${homeTeamObj.name} (Relegated ${homeTeamObj.last_season || 'Historical'})` : null,
+                        awayTeamObj?.is_active === false ? `${awayTeamObj.name} (Relegated ${awayTeamObj.last_season || 'Historical'})` : null,
+                      ].filter(Boolean).join(' and ')} is not in the active 2026/27 Premier League campaign. The model evaluates this fixture against calibrated historical Premier League Elo ratings and performance metrics.
+                    </span>
+                  </div>
+                </div>
+              )}
+            </>
+          );
+        })()}
 
         {/* Action Button & Lineup timing explanation */}
         <div className="mt-6 pt-5 border-t border-[#FAFAF7]/10 flex flex-wrap items-center justify-between gap-4">

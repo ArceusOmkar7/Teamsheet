@@ -23,9 +23,9 @@ def test_dataset_shapes_and_completeness(datasets):
     pf = datasets["player_features"]
     tf = datasets["team_features"]
     
-    assert len(mf) == 1900, f"Expected 1900 match features, got {len(mf)}"
+    assert len(mf) == 2320, f"Expected 2320 match features, got {len(mf)}"
     assert len(pf) == 55174, f"Expected 55174 player features, got {len(pf)}"
-    assert len(tf) == 3800, f"Expected 3800 team features, got {len(tf)}"
+    assert len(tf) == 4640, f"Expected 4640 team features, got {len(tf)}"
 
 def test_positional_taxonomy_coverage(datasets):
     """Verifies that 100% of player feature records belong to the 7-role taxonomy."""

@@ -13,6 +13,10 @@ class MatchIdPredictionRequest(BaseModel):
 class TeamItem(BaseModel):
     code: str
     name: str
+    is_active: bool = True
+    status: str = "Active (Premier League)"
+    last_season: str = "2026-2027"
+    is_promoted: bool = False
 
 class FixtureSummary(BaseModel):
     match_id: str
@@ -83,6 +87,7 @@ class PredictionResponse(BaseModel):
     probabilities: OutcomeProbabilities
     market_comparison: MarketComparison
     players: Dict[str, List[PlayerProjection]]
+    relegation_warning: Optional[str] = None
 
 class BenchmarkMetric(BaseModel):
     model_name: str

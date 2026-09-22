@@ -73,7 +73,7 @@ def train_and_evaluate_match_models():
     # --------------------------------------------------------------------------
     # 2. MATCH OUTCOME BASELINES
     # --------------------------------------------------------------------------
-    print("\n--- 1. Match Outcome Baselines (2024/25 Test Set) ---")
+    print("\n--- 1. Match Outcome Baselines (2025/26 Test Set) ---")
 
     # Majority Class (always predicts training-set modal outcome distribution)
     maj_base = MajorityClassMatchBaseline().fit(y_res_train)

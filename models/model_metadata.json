@@ -1,5 +1,5 @@
 {
-  "saved_at": "2026-09-16T11:18:33.570239",
+  "saved_at": "2026-09-22T10:39:30.127233",
   "best_match_pre_cfg": {
     "hidden_dims": [
       128,
@@ -88,7 +88,16 @@
     "expected_attack_vs_defense_away_edge",
     "expected_attack_vs_defense_ratio_home",
     "expected_attack_vs_defense_ratio_away",
-    "expected_creativity_clash_diff"
+    "expected_creativity_clash_diff",
+    "corners_diff_last_5",
+    "set_piece_corner_edge_home",
+    "fouls_diff_last_5",
+    "sot_ratio_diff_last_5",
+    "starter_fatigue_diff_14d",
+    "bench_quality_diff",
+    "star_absence_diff",
+    "elo_x_rest_diff",
+    "attack_dominance_ratio"
   ],
   "conf_lineup_features": [
     "home_team_elo",
@@ -137,7 +146,16 @@
     "confirmed_attack_vs_defense_away_edge",
     "confirmed_attack_vs_defense_ratio_home",
     "confirmed_attack_vs_defense_ratio_away",
-    "confirmed_creativity_clash_diff"
+    "confirmed_creativity_clash_diff",
+    "corners_diff_last_5",
+    "set_piece_corner_edge_home",
+    "fouls_diff_last_5",
+    "sot_ratio_diff_last_5",
+    "starter_fatigue_diff_14d",
+    "bench_quality_diff",
+    "star_absence_diff",
+    "elo_x_rest_diff",
+    "attack_dominance_ratio"
   ],
   "player_features": [
     "minutes_last_1",
@@ -190,142 +208,157 @@
     "position_group_GK",
     "position_group_MID"
   ],
-  "calibrator_pre_temp": 1.5748331546783447,
-  "calibrator_conf_temp": 1.5930943489074707,
+  "calibrator_pre_temp": 1.5997129678726196,
+  "calibrator_conf_temp": 1.5930073261260986,
   "holdout_results": {
     "pre_lineup_raw": {
-      "log_loss": 1.1965,
-      "brier_score": 0.6898,
-      "accuracy_pct": 47.37,
-      "macro_f1_pct": 42.37,
-      "ece": 0.2136
+      "log_loss": 1.9921,
+      "brier_score": 0.8763,
+      "accuracy_pct": 45.53,
+      "macro_f1_pct": 31.47,
+      "home_f1_pct": 61.4,
+      "draw_f1_pct": 0.0,
+      "away_f1_pct": 33.0,
+      "draw_recall_pct": 0.0,
+      "draw_precision_pct": 0.0,
+      "ece": 0.3761
     },
     "pre_lineup_calibrated": {
-      "log_loss": 1.0618,
-      "brier_score": 0.6353,
-      "accuracy_pct": 47.37,
-      "macro_f1_pct": 42.37,
-      "ece": 0.1141
+      "log_loss": 1.4474,
+      "brier_score": 0.7859,
+      "accuracy_pct": 45.53,
+      "macro_f1_pct": 31.47,
+      "home_f1_pct": 61.4,
+      "draw_f1_pct": 0.0,
+      "away_f1_pct": 33.0,
+      "draw_recall_pct": 0.0,
+      "draw_precision_pct": 0.0,
+      "ece": 0.2804
     },
     "conf_lineup_calibrated": {
-      "log_loss": 1.0582,
-      "brier_score": 0.6327,
-      "accuracy_pct": 47.89,
-      "macro_f1_pct": 40.61,
-      "ece": 0.0823
+      "log_loss": 1.2543,
+      "brier_score": 0.7225,
+      "accuracy_pct": 44.74,
+      "macro_f1_pct": 34.7,
+      "home_f1_pct": 53.5,
+      "draw_f1_pct": 0.0,
+      "away_f1_pct": 50.59,
+      "draw_recall_pct": 0.0,
+      "draw_precision_pct": 0.0,
+      "ece": 0.2082
     },
     "player_performance": {
-      "mae": 1.138,
-      "rmse": 1.909,
-      "spearman_r": 0.492,
-      "top_5_precision_pct": 44.05
+      "mae": 1.14,
+      "rmse": 1.901,
+      "spearman_r": 0.489,
+      "top_5_precision_pct": 43.11
     }
   },
   "phase5d_holdout_results": {
     "bet365_market_odds": {
-      "log_loss": 0.9708,
-      "brier_score": 0.5787,
-      "ece": 0.0428,
-      "acc_std": 53.95,
-      "macro_f1_std": 40.41,
-      "acc_thresholded": 53.95,
-      "macro_f1_thresholded": 40.41,
+      "log_loss": 1.0185,
+      "brier_score": 0.6115,
+      "ece": 0.049,
+      "acc_std": 48.95,
+      "macro_f1_std": 36.52,
+      "acc_thresholded": 48.95,
+      "macro_f1_thresholded": 36.52,
       "draw_recall_thresholded": 0.0,
       "draw_precision_thresholded": 0.0
     },
     "catboost": {
-      "log_loss": 0.988,
-      "brier_score": 0.5888,
-      "ece": 0.0342,
-      "acc_std": 53.95,
-      "macro_f1_std": 40.54,
-      "acc_thresholded": 51.58,
-      "macro_f1_thresholded": 45.35,
-      "draw_recall_thresholded": 16.13,
-      "draw_precision_thresholded": 25.42
+      "log_loss": 1.0408,
+      "brier_score": 0.6255,
+      "ece": 0.0318,
+      "acc_std": 48.95,
+      "macro_f1_std": 36.94,
+      "acc_thresholded": 45.79,
+      "macro_f1_thresholded": 38.76,
+      "draw_recall_thresholded": 7.69,
+      "draw_precision_thresholded": 18.18
     },
     "xgboost": {
-      "log_loss": 0.9903,
-      "brier_score": 0.5898,
-      "ece": 0.0377,
-      "acc_std": 55.53,
-      "macro_f1_std": 41.8,
-      "acc_thresholded": 53.42,
-      "macro_f1_thresholded": 47.72,
-      "draw_recall_thresholded": 19.35,
-      "draw_precision_thresholded": 28.57
+      "log_loss": 1.0524,
+      "brier_score": 0.6319,
+      "ece": 0.057,
+      "acc_std": 47.89,
+      "macro_f1_std": 36.16,
+      "acc_thresholded": 46.84,
+      "macro_f1_thresholded": 37.61,
+      "draw_recall_thresholded": 3.85,
+      "draw_precision_thresholded": 22.22
     },
     "lightgbm": {
-      "log_loss": 0.9921,
-      "brier_score": 0.5911,
-      "ece": 0.0642,
-      "acc_std": 57.11,
-      "macro_f1_std": 43.17,
-      "acc_thresholded": 51.58,
-      "macro_f1_thresholded": 46.4,
-      "draw_recall_thresholded": 19.35,
-      "draw_precision_thresholded": 24.66
-    },
-    "match_ordinal_net": {
-      "log_loss": 1.1126,
-      "brier_score": 0.6538,
-      "ece": 0.1838,
-      "acc_std": 49.74,
-      "macro_f1_std": 40.53,
-      "acc_thresholded": 50.0,
-      "macro_f1_thresholded": 44.11,
-      "draw_recall_thresholded": 13.98,
-      "draw_precision_thresholded": 19.12
-    },
-    "ensemble_simple_blend": {
-      "log_loss": 0.989,
-      "brier_score": 0.5888,
-      "ece": 0.0354,
-      "acc_std": 54.21,
-      "macro_f1_std": 41.07,
-      "acc_thresholded": 50.79,
-      "macro_f1_thresholded": 44.12,
-      "draw_recall_thresholded": 12.9,
-      "draw_precision_thresholded": 20.34
-    },
-    "ensemble_weighted_blend": {
-      "log_loss": 0.9861,
-      "brier_score": 0.5872,
-      "ece": 0.0292,
-      "acc_std": 54.74,
-      "macro_f1_std": 41.18,
-      "acc_thresholded": 52.11,
-      "macro_f1_thresholded": 45.86,
-      "draw_recall_thresholded": 16.13,
+      "log_loss": 1.0488,
+      "brier_score": 0.6304,
+      "ece": 0.0796,
+      "acc_std": 48.95,
+      "macro_f1_std": 36.98,
+      "acc_thresholded": 47.63,
+      "macro_f1_thresholded": 39.83,
+      "draw_recall_thresholded": 7.69,
       "draw_precision_thresholded": 25.0
     },
-    "ensemble_gbdt_trio": {
-      "log_loss": 0.9889,
-      "brier_score": 0.5891,
-      "ece": 0.0355,
-      "acc_std": 55.53,
-      "macro_f1_std": 41.84,
-      "acc_thresholded": 52.63,
-      "macro_f1_thresholded": 46.3,
-      "draw_recall_thresholded": 16.13,
-      "draw_precision_thresholded": 25.86
+    "match_ordinal_net": {
+      "log_loss": 1.1906,
+      "brier_score": 0.7029,
+      "ece": 0.2103,
+      "acc_std": 45.79,
+      "macro_f1_std": 34.07,
+      "acc_thresholded": 44.21,
+      "macro_f1_thresholded": 33.97,
+      "draw_recall_thresholded": 0.96,
+      "draw_precision_thresholded": 5.0
     },
-    "calibrated_gbdt_ensemble": {
-      "log_loss": 0.9896,
-      "brier_score": 0.5897,
-      "ece": 0.0421,
-      "acc_std": 55.53,
-      "macro_f1_std": 41.84,
-      "acc_thresholded": 51.32,
-      "macro_f1_thresholded": 47.1,
-      "draw_recall_thresholded": 25.81,
-      "draw_precision_thresholded": 27.59,
-      "temperature": 1.1056
+    "ensemble_simple_blend": {
+      "log_loss": 1.0565,
+      "brier_score": 0.6343,
+      "ece": 0.086,
+      "acc_std": 47.11,
+      "macro_f1_std": 35.22,
+      "acc_thresholded": 46.05,
+      "macro_f1_thresholded": 34.91,
+      "draw_recall_thresholded": 0.0,
+      "draw_precision_thresholded": 0.0
+    },
+    "ensemble_weighted_blend": {
+      "log_loss": 1.045,
+      "brier_score": 0.6277,
+      "ece": 0.0607,
+      "acc_std": 49.21,
+      "macro_f1_std": 37.05,
+      "acc_thresholded": 47.89,
+      "macro_f1_thresholded": 38.4,
+      "draw_recall_thresholded": 3.85,
+      "draw_precision_thresholded": 21.05
+    },
+    "ensemble_gbdt_trio": {
+      "log_loss": 1.0461,
+      "brier_score": 0.6286,
+      "ece": 0.0454,
+      "acc_std": 48.68,
+      "macro_f1_std": 36.81,
+      "acc_thresholded": 48.16,
+      "macro_f1_thresholded": 39.52,
+      "draw_recall_thresholded": 5.77,
+      "draw_precision_thresholded": 25.0
+    },
+    "calibrated_ensemble": {
+      "log_loss": 1.0426,
+      "brier_score": 0.6261,
+      "ece": 0.0343,
+      "acc_std": 49.21,
+      "macro_f1_std": 37.05,
+      "acc_thresholded": 47.11,
+      "macro_f1_thresholded": 37.78,
+      "draw_recall_thresholded": 3.85,
+      "draw_precision_thresholded": 17.39,
+      "temperature": 1.0533
     },
     "two_stage_goal_diff": {
-      "mae": 1.304,
-      "rmse": 1.667,
-      "pearson_r": 0.459
+      "mae": 1.243,
+      "rmse": 1.541,
+      "pearson_r": 0.355
     }
   },
   "phase5d_features": [

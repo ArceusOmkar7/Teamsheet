@@ -129,12 +129,27 @@ export const FixturesView: React.FC<FixturesViewProps> = ({
               onChange={(e) => setSelectedTeam(e.target.value)}
               className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3 py-2 text-xs font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
             >
-              <option value="">All 20 Premier League clubs</option>
-              {teams.map((t) => (
-                <option key={t.code} value={t.code}>
-                  {t.name} ({t.code})
-                </option>
-              ))}
+              <option value="">All clubs</option>
+              <optgroup label="Premier League (2026/27 Active)">
+                {teams
+                  .filter((t) => t.is_active !== false)
+                  .map((t) => (
+                    <option key={t.code} value={t.code}>
+                      {t.name} ({t.code}){t.is_promoted ? ' ↗ [Promoted]' : ''}
+                    </option>
+                  ))}
+              </optgroup>
+              {teams.some((t) => t.is_active === false) && (
+                <optgroup label="Relegated / Historical Clubs">
+                  {teams
+                    .filter((t) => t.is_active === false)
+                    .map((t) => (
+                      <option key={t.code} value={t.code}>
+                        {t.name} ({t.code}) [Relegated {t.last_season || ''}]
+                      </option>
+                    ))}
+                </optgroup>
+              )}
             </select>
           </div>
         </div>

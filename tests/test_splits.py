@@ -113,9 +113,9 @@ class TestWalkForwardSplits:
         self.mf_df = pd.read_csv(PROCESSED_DIR / "match_features.csv")
         self.pf_df = pd.read_csv(PROCESSED_DIR / "player_features.csv")
 
-    def test_match_folds_produce_three_folds(self):
+    def test_match_folds_produce_five_folds(self):
         folds = list(get_match_walk_forward_splits(self.mf_df, feature_mode="pre_lineup"))
-        assert len(folds) == 3, f"Expected 3 walk-forward folds, got {len(folds)}"
+        assert len(folds) == 5, f"Expected 5 walk-forward folds, got {len(folds)}"
 
     def test_match_fold_seasons_do_not_overlap(self):
         for fold, train_idx, val_idx, tr_seasons, va_seasons in get_match_walk_forward_splits(

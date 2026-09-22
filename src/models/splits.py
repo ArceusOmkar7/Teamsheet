@@ -9,15 +9,18 @@ Defines three match feature sets (used by splits and MatchMLP):
   CONFIRMED_LINEUP_MATCH_FEATURES — TEAM_ONLY + 13 Confirmed XI aggregations (47 total, T-60min)
 
 Time-Based Split Strategy (strict chronological, no shuffle):
-  Train:    Seasons 2020/21, 2021/22, 2022/23  (1,140 matches / ~32,000 player logs)
-  Val:      Season 2023/24                      (380 matches / ~11,000 player logs)
-  Test:     Season 2024/25                      (380 matches / ~11,500 player logs)
-  All-Dev:  Train + Val combined                (1,520 matches, for final production model)
+  Train:    Seasons 2020/21, 2021/22, 2022/23, 2023/24 (1,520 matches)
+  Val:      Season 2024/25                             (380 matches)
+  Test:     Season 2025/26 (Held-out benchmark)        (380 matches)
+  All-Dev:  Train + Val combined (2020/21–2024/25)      (1,900 matches)
+  Live:     Season 2026/27                             (40 matches through Sept 14, 2026)
 
-Walk-Forward Validation Folds (for hyperparameter search):
-  Fold 1: Train → 2020/21         | Val → 2021/22
-  Fold 2: Train → 2020/21-22      | Val → 2022/23
-  Fold 3: Train → 2020/21-22-23   | Val → 2023/24
+Walk-Forward Validation Folds (for hyperparameter search & meta-learning):
+  Fold 1: Train → 2020/21            | Val → 2021/22
+  Fold 2: Train → 2020/21-22         | Val → 2022/23
+  Fold 3: Train → 2020/21-22-23      | Val → 2023/24
+  Fold 4: Train → 2020/21-22-23-24   | Val → 2024/25
+  Fold 5: Train → 2020/21-22-23-24-25| Val → 2025/26
 
 Return signature for load_match_splits / load_player_splits:
   X_train, X_val, X_test, targets, feature_names, X_all_dev
@@ -114,6 +117,8 @@ def get_match_walk_forward_splits(mf_df: pd.DataFrame, feature_mode: str = "pre_
     Fold 1: Train 2020/21 -> Val 2021/22
     Fold 2: Train 2020-22 -> Val 2022/23
     Fold 3: Train 2020-23 -> Val 2023/24
+    Fold 4: Train 2020-24 -> Val 2024/25
+    Fold 5: Train 2020-25 -> Val 2025/26
     """
     features = (
         PRE_LINEUP_MATCH_FEATURES if feature_mode == "pre_lineup"
@@ -123,7 +128,9 @@ def get_match_walk_forward_splits(mf_df: pd.DataFrame, feature_mode: str = "pre_
     folds = [
         (["2020-2021"], ["2021-2022"]),
         (["2020-2021", "2021-2022"], ["2022-2023"]),
-        (["2020-2021", "2021-2022", "2022-2023"], ["2023-2024"])
+        (["2020-2021", "2021-2022", "2022-2023"], ["2023-2024"]),
+        (["2020-2021", "2021-2022", "2022-2023", "2023-2024"], ["2024-2025"]),
+        (["2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"], ["2025-2026"]),
     ]
     
     for fold_idx, (train_seasons, val_seasons) in enumerate(folds):
@@ -159,10 +166,10 @@ def load_match_splits(feature_set: str = "pre_lineup"):
     else:
         features = TEAM_ONLY_FEATURES
     
-    train_mask = mf["season"].isin(["2020-2021", "2021-2022", "2022-2023"])
-    val_mask = mf["season"] == "2023-2024"
-    test_mask = mf["season"] == "2024-2025"
-    all_dev_mask = mf["season"].isin(["2020-2021", "2021-2022", "2022-2023", "2023-2024"])
+    train_mask = mf["season"].isin(["2020-2021", "2021-2022", "2022-2023", "2023-2024"])
+    val_mask = mf["season"] == "2024-2025"
+    test_mask = mf["season"] == "2025-2026"
+    all_dev_mask = mf["season"].isin(["2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"])
     
     train_df = mf[train_mask].copy()
     val_df = mf[val_mask].copy()

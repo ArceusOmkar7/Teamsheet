@@ -184,6 +184,9 @@ class FixturePredictor:
         feat_dict["away_team_elo"] = a_elo
         feat_dict["elo_diff"] = round(h_elo - a_elo, 2)
         
+        def safe_num(val, default=0.0):
+            return default if (val is None or pd.isna(val)) else float(val)
+
         # Copy rolling features from respective latest team records
         for prefix, match, t_code in [("home", latest_h_match, h_code), ("away", latest_a_match, a_code)]:
             src_prefix = "home" if match["home_team_id"] == t_code else "away"
@@ -193,16 +196,16 @@ class FixturePredictor:
                 "clean_sheets_last_5", "venue_points_last_5", "venue_xg_diff_last_5",
                 "rest_days", "matches_last_7_days", "matches_last_14_days"
             ]:
-                feat_dict[f"{prefix}_{stat}"] = match.get(f"{src_prefix}_{stat}", 0.0)
+                feat_dict[f"{prefix}_{stat}"] = safe_num(match.get(f"{src_prefix}_{stat}"), 0.0)
                 
-            for agg in [
-                "expected_attack_score", "expected_defense_score",
-                "expected_creativity_score", "expected_set_piece_score",
-                "starter_availability_pct", "squad_rotation_score",
-                "confirmed_attack_score", "confirmed_defense_score",
-                "confirmed_creativity_score", "confirmed_set_piece_score"
+            for agg, def_val in [
+                ("expected_attack_score", 1.50), ("expected_defense_score", 2.00),
+                ("expected_creativity_score", 1.00), ("expected_set_piece_score", 0.50),
+                ("starter_availability_pct", 0.95), ("squad_rotation_score", 0.15),
+                ("confirmed_attack_score", 1.50), ("confirmed_defense_score", 2.00),
+                ("confirmed_creativity_score", 1.00), ("confirmed_set_piece_score", 0.50)
             ]:
-                feat_dict[f"{prefix}_{agg}"] = match.get(f"{src_prefix}_{agg}", 0.0)
+                feat_dict[f"{prefix}_{agg}"] = safe_num(match.get(f"{src_prefix}_{agg}"), def_val)
                 
         # Differentials
         feat_dict["points_diff_last_5"] = round(feat_dict["home_points_last_5"] - feat_dict["away_points_last_5"], 2)
@@ -217,20 +220,20 @@ class FixturePredictor:
         feat_dict["matchweek"] = 28
         
         # Tactical edge combinations
-        h_att = feat_dict.get("home_expected_attack_score", 0.0)
-        a_def = feat_dict.get("away_expected_defense_score", 0.0)
-        a_att = feat_dict.get("away_expected_attack_score", 0.0)
-        h_def = feat_dict.get("home_expected_defense_score", 0.0)
+        h_att = feat_dict.get("home_expected_attack_score", 1.50)
+        a_def = feat_dict.get("away_expected_defense_score", 2.00)
+        a_att = feat_dict.get("away_expected_attack_score", 1.50)
+        h_def = feat_dict.get("home_expected_defense_score", 2.00)
         
         feat_dict["expected_attack_vs_defense_home_edge"] = round(h_att - a_def, 3)
         feat_dict["expected_attack_vs_defense_away_edge"] = round(a_att - h_def, 3)
         feat_dict["expected_attack_vs_defense_ratio_home"] = round(h_att / max(0.01, a_def), 3)
         feat_dict["expected_attack_vs_defense_ratio_away"] = round(a_att / max(0.01, h_def), 3)
         feat_dict["expected_creativity_clash_diff"] = round(
-            feat_dict.get("home_expected_creativity_score", 0.0) - feat_dict.get("away_expected_creativity_score", 0.0), 3
+            feat_dict.get("home_expected_creativity_score", 1.0) - feat_dict.get("away_expected_creativity_score", 1.0), 3
         )
         feat_dict["starter_availability_diff"] = round(
-            feat_dict.get("home_starter_availability_pct", 1.0) - feat_dict.get("away_starter_availability_pct", 1.0), 3
+            feat_dict.get("home_starter_availability_pct", 0.95) - feat_dict.get("away_starter_availability_pct", 0.95), 3
         )
         
         # Confirmed variants
@@ -244,17 +247,17 @@ class FixturePredictor:
         feat_dict["confirmed_attack_vs_defense_ratio_home"] = round(h_c_att / max(0.01, a_c_def), 3)
         feat_dict["confirmed_attack_vs_defense_ratio_away"] = round(a_c_att / max(0.01, h_c_def), 3)
         feat_dict["confirmed_creativity_clash_diff"] = round(
-            feat_dict.get("home_confirmed_creativity_score", 0.0) - feat_dict.get("away_confirmed_creativity_score", 0.0), 3
+            feat_dict.get("home_confirmed_creativity_score", 1.0) - feat_dict.get("away_confirmed_creativity_score", 1.0), 3
         )
         
         # Phase 5 Tactical & Squad Depth Differentials
-        feat_dict["corners_diff_last_5"] = round(latest_h_match.get("corners_diff_last_5", 0.0), 2)
-        feat_dict["set_piece_corner_edge_home"] = round(latest_h_match.get("set_piece_corner_edge_home", 0.0), 2)
-        feat_dict["fouls_diff_last_5"] = round(latest_h_match.get("fouls_diff_last_5", 0.0), 2)
-        feat_dict["sot_ratio_diff_last_5"] = round(latest_h_match.get("sot_ratio_diff_last_5", 0.0), 3)
-        feat_dict["starter_fatigue_diff_14d"] = round(latest_h_match.get("starter_fatigue_diff_14d", 0.0), 1)
-        feat_dict["bench_quality_diff"] = round(latest_h_match.get("bench_quality_diff", 0.0), 3)
-        feat_dict["star_absence_diff"] = round(latest_h_match.get("star_absence_diff", 0.0), 2)
+        feat_dict["corners_diff_last_5"] = safe_num(latest_h_match.get("corners_diff_last_5"), 0.0)
+        feat_dict["set_piece_corner_edge_home"] = safe_num(latest_h_match.get("set_piece_corner_edge_home"), 0.0)
+        feat_dict["fouls_diff_last_5"] = safe_num(latest_h_match.get("fouls_diff_last_5"), 0.0)
+        feat_dict["sot_ratio_diff_last_5"] = safe_num(latest_h_match.get("sot_ratio_diff_last_5"), 0.0)
+        feat_dict["starter_fatigue_diff_14d"] = safe_num(latest_h_match.get("starter_fatigue_diff_14d"), 0.0)
+        feat_dict["bench_quality_diff"] = safe_num(latest_h_match.get("bench_quality_diff"), 0.0)
+        feat_dict["star_absence_diff"] = safe_num(latest_h_match.get("star_absence_diff"), 0.0)
         feat_dict["elo_x_rest_diff"] = round((feat_dict["elo_diff"] / 100.0) * (feat_dict["rest_days_diff"] / 7.0), 3)
         feat_dict["attack_dominance_ratio"] = round(
             (feat_dict["home_xg_for_last_5"] + 0.1) / (feat_dict["away_xg_against_last_5"] + 0.1), 3
@@ -265,13 +268,29 @@ class FixturePredictor:
         feat_dict["home_team_id"] = h_code
         feat_dict["away_team_id"] = a_code
         feat_dict["date"] = pd.Timestamp.now().strftime("%Y-%m-%d")
-        feat_dict["season"] = "2024-2025"
+        feat_dict["season"] = "2026-2027"
         feat_dict["venue"] = FULL_TEAM_NAMES.get(h_code, h_code)
         
-        mock_row = pd.Series(feat_dict)
+        # Check if either team is relegated / historical
+        current_season = "2026-2027"
+        h_season = str(latest_h_match.get("season", current_season))
+        a_season = str(latest_a_match.get("season", current_season))
+        notes = []
+        if h_season != current_season:
+            notes.append(f"{FULL_TEAM_NAMES.get(h_code, h_code)} is not in the active 2026/27 Premier League (last played: {h_season}).")
+        if a_season != current_season:
+            notes.append(f"{FULL_TEAM_NAMES.get(a_code, a_code)} is not in the active 2026/27 Premier League (last played: {a_season}).")
+        if notes:
+            notes.append("Prediction benchmarks against historical Premier League performance.")
+            feat_dict["relegation_warning"] = " ".join(notes)
+        
+        mock_row = pd.Series(feat_dict).fillna(0.0)
+        if "relegation_warning" in feat_dict:
+            mock_row["relegation_warning"] = feat_dict["relegation_warning"]
         return self._predict_from_row(mock_row, horizon=horizon)
 
     def _predict_from_row(self, match_row: pd.Series, horizon: str = "pre_lineup") -> Dict[str, Any]:
+        match_row = match_row.fillna(0.0).copy()
         mode = "pre_lineup" if horizon == "pre_lineup" else "confirmed_lineup"
         model = self.model_m_pre if mode == "pre_lineup" else self.model_m_conf
         scaler = self.scaler_m_pre if mode == "pre_lineup" else self.scaler_m_conf
@@ -369,7 +388,8 @@ class FixturePredictor:
                 "market_odds": market_odds,
                 "edges": betting_edges
             },
-            "players": player_projections
+            "players": player_projections,
+            "relegation_warning": match_row.get("relegation_warning", None)
         }
 
     def _predict_team_players(self, team_code: str, match_id: str) -> List[Dict[str, Any]]:
@@ -377,10 +397,23 @@ class FixturePredictor:
         # Find player rows for this match, or latest available for this team
         m_players = self.pf_df[self.pf_df["match_id"] == match_id]
         if m_players.empty or len(m_players[m_players["team_id"] == team_code]) == 0:
-            m_players = self.pf_df[self.pf_df["team_id"] == team_code].sort_values(by="date").groupby("player_id").last().reset_index()
+            # Check current squad registry (players.csv) for active club assignments (handles summer/cross-season transfers)
+            current_squad = self.players_df[self.players_df["current_team_id"] == team_code] if hasattr(self, "players_df") and not self.players_df.empty else pd.DataFrame()
+            latest_pfs = self.pf_df.sort_values(by="date").groupby("player_id").last().reset_index()
+            
+            if not current_squad.empty:
+                squad_pids = set(current_squad["player_id"].astype(str))
+                # Pull latest rolling player features by player_id (personal form follows player across transfers)
+                m_players = latest_pfs[latest_pfs["player_id"].astype(str).isin(squad_pids)].copy()
+                # Augment with historical team players if fewer than 11 found
+                if len(m_players) < 11:
+                    hist_players = latest_pfs[latest_pfs["team_id"] == team_code]
+                    m_players = pd.concat([m_players, hist_players], ignore_index=True).drop_duplicates(subset=["player_id"])
+            else:
+                m_players = latest_pfs[latest_pfs["team_id"] == team_code]
         else:
             m_players = m_players[m_players["team_id"] == team_code]
-            
+
         if m_players.empty:
             return []
             

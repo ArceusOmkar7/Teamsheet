@@ -217,7 +217,7 @@ def build_schema_tables():
             )
             matches_df["home_xg"] = merged["home_xg_und"].combine_first(matches_df["home_xg"])
             matches_df["away_xg"] = merged["away_xg_und"].combine_first(matches_df["away_xg"])
-            print(f"  Enriched matches.csv with Understat xG (populated {matches_df['home_xg'].notnull().sum()}/1900 xG values)")
+            print(f"  Enriched matches.csv with Understat xG (populated {matches_df['home_xg'].notnull().sum()}/{len(matches_df)} xG values)")
         except Exception as e:
             print(f"Notice merging understat match xG: {e}")
             

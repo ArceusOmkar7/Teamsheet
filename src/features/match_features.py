@@ -172,6 +172,24 @@ def compute_match_features(
     df = pd.merge(df, agg_df, on="match_id", how="left")
     
     # 6. Fill Missing Defaults & Compute Clash Interactions
+    default_scores = {
+        "home_expected_attack_score": 1.50, "away_expected_attack_score": 1.50,
+        "home_expected_defense_score": 2.00, "away_expected_defense_score": 2.00,
+        "home_expected_creativity_score": 1.00, "away_expected_creativity_score": 1.00,
+        "home_expected_set_piece_score": 0.50, "away_expected_set_piece_score": 0.50,
+        "home_starter_availability_pct": 0.95, "away_starter_availability_pct": 0.95,
+        "home_squad_rotation_score": 0.15, "away_squad_rotation_score": 0.15,
+        "home_confirmed_attack_score": 1.50, "away_confirmed_attack_score": 1.50,
+        "home_confirmed_defense_score": 2.00, "away_confirmed_defense_score": 2.00,
+        "home_confirmed_creativity_score": 1.00, "away_confirmed_creativity_score": 1.00,
+        "home_confirmed_set_piece_score": 0.50, "away_confirmed_set_piece_score": 0.50
+    }
+    for col, def_val in default_scores.items():
+        if col in df.columns:
+            df[col] = df[col].fillna(def_val)
+        else:
+            df[col] = def_val
+
     # Pre-Lineup Interactions
     df["expected_attack_vs_defense_home_edge"] = round(df["home_expected_attack_score"] - df["away_expected_defense_score"], 2)
     df["expected_attack_vs_defense_away_edge"] = round(df["away_expected_attack_score"] - df["home_expected_defense_score"], 2)

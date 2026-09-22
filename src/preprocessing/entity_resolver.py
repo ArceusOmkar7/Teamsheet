@@ -41,12 +41,18 @@ TEAM_NAME_MAP = {
     "Burnley": "BUR",
     # Chelsea
     "Chelsea": "CHE",
+    # Coventry City
+    "Coventry": "COV",
+    "Coventry City": "COV",
     # Crystal Palace
     "Crystal Palace": "CRY",
     # Everton
     "Everton": "EVE",
     # Fulham
     "Fulham": "FUL",
+    # Hull City
+    "Hull": "HUL",
+    "Hull City": "HUL",
     # Ipswich Town
     "Ipswich": "IPS",
     "Ipswich Town": "IPS",
@@ -83,6 +89,8 @@ TEAM_NAME_MAP = {
     "Sheffield Utd": "SHU",
     # Southampton
     "Southampton": "SOU",
+    # Sunderland
+    "Sunderland": "SUN",
     # Tottenham Hotspur
     "Tottenham": "TOT",
     "Spurs": "TOT",
@@ -108,9 +116,11 @@ FULL_TEAM_NAMES = {
     "BHA": "Brighton & Hove Albion",
     "BUR": "Burnley",
     "CHE": "Chelsea",
+    "COV": "Coventry City",
     "CRY": "Crystal Palace",
     "EVE": "Everton",
     "FUL": "Fulham",
+    "HUL": "Hull City",
     "IPS": "Ipswich Town",
     "LEE": "Leeds United",
     "LEI": "Leicester City",
@@ -123,6 +133,7 @@ FULL_TEAM_NAMES = {
     "NFO": "Nottingham Forest",
     "SHU": "Sheffield United",
     "SOU": "Southampton",
+    "SUN": "Sunderland",
     "TOT": "Tottenham Hotspur",
     "WAT": "Watford",
     "WBA": "West Bromwich Albion",

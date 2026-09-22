@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { PredictionResult, PlayerProjection } from '../types';
 import { getClubBranding, deriveFormGuide } from '../utils/teamUtils';
+import { AlertTriangle } from 'lucide-react';
 
 interface PredictionCardProps {
   prediction: PredictionResult;
@@ -96,6 +97,17 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
             </div>
           </div>
         </div>
+
+        {/* Relegation / Historical Benchmark Alert */}
+        {prediction.relegation_warning && (
+          <div className="mb-5 flex items-start gap-2.5 rounded-lg bg-amber-500/10 p-3.5 border border-amber-500/30 text-xs text-amber-200">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
+            <div>
+              <span className="font-bold">Historical League Benchmark: </span>
+              <span>{prediction.relegation_warning}</span>
+            </div>
+          </div>
+        )}
 
         {/* Head-to-head teams bar */}
         <div className="grid grid-cols-1 md:grid-cols-7 items-center gap-4 py-2">

@@ -27,7 +27,7 @@ def run_full_evaluation():
     player_results = train_and_evaluate_player_models()
     
     print("\n" + "=" * 80)
-    print("           COMPREHENSIVE PHASE 4 BENCHMARKING REPORT (2024/25 TEST SET)   ")
+    print("           COMPREHENSIVE BENCHMARKING REPORT (2025/26 HOLDOUT TEST SET)   ")
     print("=" * 80)
     
     # 1. Match Outcome Table

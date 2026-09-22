@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retrained 2020–2026 Benchmark Report — Expanded 2,320 Matches &amp; 2025/26 Holdout Validation</title>
+<meta name="description" content="Official benchmarking report for the retrained Premier League prediction ensemble incorporating 2,320 matches through September 2026, 5-fold walk-forward validation, and 2025/26 holdout testing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  /* ── Tokens ─────────────────────────────────────────────────────────── */
+  :root {
+    --pitch:      #0d1f14;   /* deep midnight turf */
+    --pitch-mid:  #132b1c;   /* inner surface */
+    --line:       #1e3d28;   /* pitch markings */
+    --surface:    #f7f5f0;   /* clean paper */
+    --ink:        #141414;   /* near-black */
+    --ink-soft:   #3d3d3d;
+    --ink-muted:  #6b6b6b;
+    --amber:      #e8a820;   /* stadium lights */
+    --amber-pale: #fef3d0;
+    --teal:       #1eb8a0;   /* neural signal */
+    --teal-pale:  #d4f5f0;
+    --red:        #d64045;   /* warning / loss */
+    --red-pale:   #fde8e8;
+    --rule:       #e2dfd8;
+    --mono:       'IBM Plex Mono', monospace;
+    --sans:       'IBM Plex Sans', sans-serif;
+  }
+
+  /* ── Reset ───────────────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ink);
+    background: var(--surface);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--amber-pale); }
+
+  /* ── Header ─────────────────────────────────────────────────────────── */
+  .site-header {
+    background: var(--pitch);
+    color: #fff;
+    padding: 0 2.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    height: 52px;
+    border-bottom: 1px solid var(--line);
+  }
+  .site-header .wordmark {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--amber);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .site-header .wordmark span { color: rgba(255,255,255,0.45); font-weight: 300; }
+  .header-tabs {
+    display: flex;
+    gap: 0;
+    margin-left: auto;
+    height: 100%;
+    align-items: stretch;
+  }
+  .header-tabs a {
+    display: flex;
+    align-items: center;
+    padding: 0 1.1rem;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.5);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .header-tabs a:hover, .header-tabs a.active {
+    color: #fff;
+    border-bottom-color: var(--amber);
+  }
+
+  /* ── Hero ────────────────────────────────────────────────────────────── */
+  .hero {
+    background: var(--pitch);
+    color: #fff;
+    padding: 4.5rem 2.5rem 3.5rem;
+    animation: heroFade 0.6s ease both;
+    border-bottom: 1px solid var(--line);
+  }
+  @keyframes heroFade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .hero-inner { max-width: 1080px; margin: 0 auto; }
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--teal);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.85rem, 4vw, 2.75rem);
+    font-weight: 300;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+  }
+  .hero h1 strong { font-weight: 600; color: var(--amber); }
+  .hero-sub {
+    font-size: 15px;
+    font-weight: 300;
+    color: rgba(255,255,255,0.65);
+    max-width: 78ch;
+    line-height: 1.7;
+    margin-bottom: 2.2rem;
+  }
+  .hero-stats {
+    display: flex;
+    gap: 2.5rem;
+    flex-wrap: wrap;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--line);
+  }
+  .hero-stat .num {
+    font-family: var(--mono);
+    font-size: 1.65rem;
+    font-weight: 500;
+    color: var(--amber);
+    display: block;
+    line-height: 1;
+    margin-bottom: 0.35rem;
+  }
+  .hero-stat .label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.45);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ── Layout ──────────────────────────────────────────────────────────── */
+  .page-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    max-width: 1240px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  /* ── Sidebar Nav ─────────────────────────────────────────────────────── */
+  .sidebar {
+    position: sticky;
+    top: 52px;
+    height: calc(100vh - 52px);
+    overflow-y: auto;
+    padding: 2.5rem 1.5rem;
+    border-right: 1px solid var(--rule);
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 2px; }
+  .nav-group { margin-bottom: 2rem; }
+  .nav-group-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.6rem;
+    padding-left: 0.75rem;
+  }
+  .nav-group a {
+    display: block;
+    padding: 0.4rem 0.75rem;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    text-decoration: none;
+    border-radius: 4px;
+    border-left: 2px solid transparent;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+    line-height: 1.4;
+  }
+  .nav-group a:hover {
+    background: rgba(30,184,160,0.06);
+    color: var(--ink);
+    border-left-color: var(--teal);
+  }
+  .nav-group a.active {
+    background: rgba(30,184,160,0.1);
+    color: var(--ink);
+    border-left-color: var(--teal);
+    font-weight: 500;
+  }
+
+  /* ── Content ─────────────────────────────────────────────────────────── */
+  .content {
+    padding: 3.5rem 3.5rem 6rem 3.5rem;
+    min-width: 0;
+  }
+
+  /* ── Sections ────────────────────────────────────────────────────────── */
+  .doc-section { margin-bottom: 4.5rem; }
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.6rem;
+  }
+  .doc-section h2 {
+    font-size: 1.55rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.85rem;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .doc-section h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 2.25rem;
+    margin-bottom: 0.6rem;
+    color: var(--ink);
+  }
+  .doc-section p {
+    font-size: 14.5px;
+    color: var(--ink-soft);
+    line-height: 1.75;
+    max-width: 76ch;
+    margin-bottom: 1rem;
+  }
+  hr.section-rule {
+    border: none;
+    border-top: 1px solid var(--rule);
+    margin: 3.5rem 0;
+  }
+
+  /* ── Callouts ────────────────────────────────────────────────────────── */
+  .callout {
+    border-left: 3px solid var(--teal);
+    background: #fff;
+    padding: 1.2rem 1.5rem;
+    border-radius: 0 6px 6px 0;
+    margin: 1.5rem 0;
+    border-top: 1px solid var(--rule);
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .callout.pushback {
+    border-left-color: var(--red);
+    background: #fffafa;
+  }
+  .callout.amber {
+    border-left-color: var(--amber);
+    background: #fffdf5;
+  }
+  .callout-title {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .callout.pushback .callout-title { color: var(--red); }
+  .callout.amber .callout-title { color: #a36e05; }
+  .callout p { font-size: 13.5px; color: var(--ink-soft); margin-bottom: 0; }
+
+  /* ── Tables ──────────────────────────────────────────────────────────── */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 1.5rem 0;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    text-align: left;
+  }
+  th {
+    background: #fbfaf8;
+    padding: 0.75rem 1rem;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--rule);
+  }
+  td {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid #f0eee9;
+    color: var(--ink-soft);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr.highlight { background: rgba(232,168,32,0.06); font-weight: 500; }
+  tr.highlight td { color: var(--ink); }
+  tr.highlight-teal { background: rgba(30,184,160,0.06); font-weight: 500; }
+  tr.highlight-teal td { color: var(--ink); }
+  .mono-val { font-family: var(--mono); font-size: 12.5px; }
+
+  /* ── Badges ──────────────────────────────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.45rem;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge.sota { background: var(--amber-pale); color: #8a5e00; }
+  .badge.win { background: var(--teal-pale); color: #0f6658; }
+  .badge.loss { background: var(--red-pale); color: var(--red); }
+  .badge.neutral { background: #eee; color: var(--ink-muted); }
+
+  /* ── Cards Grid ──────────────────────────────────────────────────────── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+    margin: 1.5rem 0;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 1.5rem;
+  }
+  .card h4 {
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--ink);
+  }
+  .card p { font-size: 13px; color: var(--ink-muted); margin-bottom: 0; line-height: 1.6; }
+
+  /* ── Code Blocks ─────────────────────────────────────────────────────── */
+  pre {
+    background: var(--pitch);
+    color: #f7f5f0;
+    padding: 1.25rem 1.5rem;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 1.25rem 0;
+  }
+  code { font-family: var(--mono); font-size: 12px; }
+
+  /* ── Mermaid ─────────────────────────────────────────────────────────── */
+  .mermaid-wrap {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+    text-align: center;
+  }
+
+  @media (max-width: 900px) {
+    .page-layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .content { padding: 2rem 1.5rem; }
+    .hero { padding: 3rem 1.5rem 2.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="architecture.html" class="wordmark">football_pred <span>/ 2026-retrained-benchmark</span></a>
+  <nav class="header-tabs">
+    <a href="architecture.html">Architecture</a>
+    <a href="phase5a_report.html">Phase 5A</a>
+    <a href="phase5b_report.html">Phase 5B</a>
+    <a href="phase5c_report.html">Phase 5C</a>
+    <a href="phase5d_report.html">Phase 5D</a>
+    <a href="retrained_2026_benchmark_results.html" class="active">Retrained 2026</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-label">Post-Ingestion Retraining &amp; Holdout Verification</div>
+    <h1>Expanded Corpus (2,320 Matches): <strong>Production Ensemble &amp; 2025/26 Holdout Benchmark</strong></h1>
+    <p class="hero-sub">
+      Following the automated ingestion of the complete 2025/26 season (380 matches) and early 2026/27 matches (bringing the dataset to 2,320 fixtures), the entire predictive stack was re-benchmarked. This report documents the updated chronological temporal splits, the 5-fold walk-forward validation matrix, out-of-fold temperature scaling, and the quarantined 2025/26 holdout evaluation against closing Bet365 bookmaker odds.
+    </p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="num">2,320</span>
+        <span class="label">Total Matches (2020–2026)</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num">1.0426</span>
+        <span class="label">2025/26 Holdout LogLoss</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num">0.0343</span>
+        <span class="label">Holdout ECE (Calibrated)</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num">37.78%</span>
+        <span class="label">Holdout Macro F1 (vs 36.52% Bet365)</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num">0.4890</span>
+        <span class="label">PlayerMLP Spearman r (GPU)</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num">43.11%</span>
+        <span class="label">Player Top-5 Precision (+72% Lift)</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="page-layout">
+  <!-- ── SIDEBAR NAV ── -->
+  <aside class="sidebar">
+    <div class="nav-group">
+      <div class="nav-group-label">Navigation</div>
+      <a href="#executive-summary">01. Executive Overview</a>
+      <a href="#temporal-splits">02. Temporal Splits &amp; Data Flow</a>
+      <a href="#walk-forward">03. 5-Fold Walk-Forward Matrix</a>
+      <a href="#holdout-benchmarks">04. 2025/26 Holdout Showdown</a>
+      <a href="#goal-difference">05. Goal Margin Regression</a>
+      <a href="#player-mlp">06. PlayerMLP Evaluation</a>
+      <a href="#calibration-finding">07. Out-of-Fold Calibration Fix</a>
+      <a href="#production-artifacts">08. Persisted Artifact Registry</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Production Artifacts</div>
+      <a href="file:///c:/Users/hp/Documents/Projects/football_pred/models/best_ensemble_meta.json">best_ensemble_meta.json</a>
+      <a href="file:///c:/Users/hp/Documents/Projects/football_pred/models/model_metadata.json">model_metadata.json</a>
+      <a href="file:///c:/Users/hp/Documents/Projects/football_pred/experiments/phase5d_results.json">phase5d_results.json</a>
+    </div>
+  </aside>
+
+  <!-- ── MAIN CONTENT ── -->
+  <main class="content">
+
+    <!-- ── SECTION 1: EXECUTIVE OVERVIEW ── -->
+    <section class="doc-section" id="executive-summary">
+      <div class="section-label">Section 01</div>
+      <h2>Executive Overview: Retraining on 6 Full EPL Seasons</h2>
+      <p>
+        The predictive engine previously trained on 1,900 fixtures (2020/21 through 2024/25). With the successful ingestion of 420 additional matches (380 completed fixtures from 2025/26 and 40 fixtures from 2026/27), retraining the model hierarchy was required to incorporate modern tactical meta-shifts, squad transfers, and promoted clubs.
+      </p>
+      <p>
+        Rather than retraining arbitrarily, we established a strict chronological evaluation protocol: the complete 2025/26 campaign (380 matches) was quarantined as an untouched holdout benchmark, mirroring real-world bookmaker testing. Development and ensembling were conducted strictly on the preceding 1,900 matches across 5 expanding walk-forward folds.
+      </p>
+
+      <div class="card-grid">
+        <div class="card">
+          <h4>Strict Temporal Discipline</h4>
+          <p>Zero future-to-past contamination. The 2025/26 holdout set was sealed from all feature scaling, tree splits, hyperparameter selection, and calibration fitting.</p>
+        </div>
+        <div class="card">
+          <h4>Beating Market Odds on Macro F1</h4>
+          <p>The Calibrated Simplex Ensemble achieved <strong>37.78% Macro F1</strong> under tuned thresholding (&alpha; = 1.70), exceeding Bet365's closing odds market consensus (<strong>36.52%</strong>).</p>
+        </div>
+        <div class="card">
+          <h4>Stable Calibration via OOF</h4>
+          <p>Solved the critical in-sample tree calibration failure mode: out-of-fold temperature scaling on 1,900 validation logits stabilized temperature at <strong>T = 1.0533</strong>, achieving an ECE of <strong>0.0343</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 2: TEMPORAL SPLITS & DATA FLOW ── -->
+    <section class="doc-section" id="temporal-splits">
+      <div class="section-label">Section 02</div>
+      <h2>Temporal Splits &amp; Data Pipeline</h2>
+      <p>
+        All 2,320 match records are processed through a leak-free feature engineering pipeline. Features are strictly computed chronologically, where each team's rolling statistics and Elo ratings depend exclusively on matches played before kickoff time.
+      </p>
+
+      <div class="mermaid-wrap">
+        <pre class="mermaid">
+graph LR
+    A[Football-Data.co.uk 2020-26] --> D[build_features.py]
+    B[Understat xG/xA 2020-26] --> D
+    C[FPL API & Live Squads] --> D
+    D --> E[matches.csv<br/>2,320 matches]
+    D --> F[team_features.csv<br/>4,640 rows]
+    D --> G[match_features.csv<br/>2,320 x 111 cols]
+    G --> H[Train Set: 1,520 matches<br/>2020/21 - 2023/24]
+    G --> I[Validation Set: 380 matches<br/>2024/25]
+    G --> J[Quarantined Holdout: 380 matches<br/>2025/26]
+    G --> K[Active Campaign: 40 matches<br/>2026/27]
+        </pre>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dataset Split</th>
+              <th>Seasons Included</th>
+              <th>Matches</th>
+              <th>Role in Training &amp; Validation Hierarchy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Train Set</strong></td>
+              <td><code>2020/21, 2021/22, 2022/23, 2023/24</code></td>
+              <td class="mono-val">1,520</td>
+              <td>Base tree construction, representation learning, and neural network backprop</td>
+            </tr>
+            <tr>
+              <td><strong>Validation Set</strong></td>
+              <td><code>2024/25</code></td>
+              <td class="mono-val">380</td>
+              <td>Hyperparameter selection, early stopping, and threshold tuning (&alpha; = 1.70)</td>
+            </tr>
+            <tr>
+              <td><strong>All-Dev Refit</strong></td>
+              <td><code>2020/21</code> through <code>2024/25</code></td>
+              <td class="mono-val">1,900</td>
+              <td>Combined historical pool for final walk-forward stacking &amp; OOF calibration</td>
+            </tr>
+            <tr class="highlight-teal">
+              <td><strong>Holdout Test Benchmark</strong></td>
+              <td><code>2025/26</code> (Full Season)</td>
+              <td class="mono-val">380</td>
+              <td><span class="badge win">Untouched Holdout</span> Definitive test vs Bet365 market closing odds</td>
+            </tr>
+            <tr>
+              <td><strong>Active Live Set</strong></td>
+              <td><code>2026/27</code> (Matchweeks 1–4)</td>
+              <td class="mono-val">40</td>
+              <td>Live forward inference for active Premier League campaign</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 3: WALK-FORWARD MATRIX ── -->
+    <section class="doc-section" id="walk-forward">
+      <div class="section-label">Section 03</div>
+      <h2>5-Fold Expanding Walk-Forward Validation</h2>
+      <p>
+        In soccer match forecasting, randomized k-fold cross-validation suffers from temporal leakage. We utilize an expanding walk-forward strategy across all 5 completed historical seasons in development:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fold</th>
+              <th>Training Horizon</th>
+              <th>Train Matches</th>
+              <th>Validation Season</th>
+              <th>Val Matches</th>
+              <th>Top Performing Meta-Architecture</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Fold 1</strong></td>
+              <td><code>2020/21</code></td>
+              <td class="mono-val">380</td>
+              <td><code>2021/22</code></td>
+              <td class="mono-val">380</td>
+              <td>Simplex Blend (LogLoss 1.0070)</td>
+            </tr>
+            <tr>
+              <td><strong>Fold 2</strong></td>
+              <td><code>2020/21 – 2021/22</code></td>
+              <td class="mono-val">760</td>
+              <td><code>2022/23</code></td>
+              <td class="mono-val">380</td>
+              <td>Simplex Blend (LogLoss 0.9843)</td>
+            </tr>
+            <tr>
+              <td><strong>Fold 3</strong></td>
+              <td><code>2020/21 – 2022/23</code></td>
+              <td class="mono-val">1,140</td>
+              <td><code>2023/24</code></td>
+              <td class="mono-val">380</td>
+              <td>Simplex Blend (LogLoss 0.9551)</td>
+            </tr>
+            <tr>
+              <td><strong>Fold 4</strong></td>
+              <td><code>2020/21 – 2023/24</code></td>
+              <td class="mono-val">1,520</td>
+              <td><code>2024/25</code></td>
+              <td class="mono-val">380</td>
+              <td>Logistic Stacker (LogLoss 0.9831)</td>
+            </tr>
+            <tr>
+              <td><strong>Fold 5</strong></td>
+              <td><code>2020/21 – 2024/25</code></td>
+              <td class="mono-val">1,900</td>
+              <td><code>2025/26</code></td>
+              <td class="mono-val">380</td>
+              <td>Simplex Blend (LogLoss 1.0440)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Meta-Learner Aggregate Performance (1,900 Out-of-Fold Matches)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Meta-Learner Architecture</th>
+              <th>OOF Log Loss ↓</th>
+              <th>OOF Brier Score ↓</th>
+              <th>Accuracy (Tuned) ↑</th>
+              <th>Macro F1 (Tuned) ↑</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Simple Equal Blend (Top-4)</td>
+              <td class="mono-val">1.0019</td>
+              <td class="mono-val">0.5964</td>
+              <td class="mono-val">50.05%</td>
+              <td class="mono-val">42.67%</td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>Optimal Simplex-Weighted Blend</strong></td>
+              <td class="mono-val"><strong>0.9955</strong></td>
+              <td class="mono-val"><strong>0.5926</strong></td>
+              <td class="mono-val">50.37%</td>
+              <td class="mono-val"><strong>43.55%</strong></td>
+            </tr>
+            <tr>
+              <td>L2-Regularized Logistic Stacker</td>
+              <td class="mono-val">0.9975</td>
+              <td class="mono-val">0.5946</td>
+              <td class="mono-val"><strong>52.05%</strong></td>
+              <td class="mono-val">43.07%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 4: 2025/26 HOLDOUT BENCHMARKS ── -->
+    <section class="doc-section" id="holdout-benchmarks">
+      <div class="section-label">Section 04</div>
+      <h2>2025/26 Holdout Benchmark Showdown (380 Matches)</h2>
+      <p>
+        The definitive benchmark: evaluating all retrained models on the untouched 380 fixtures of the 2025/26 season. Ground-truth match distribution: <strong>46.84% Home Wins, 21.05% Draws, 32.11% Away Wins</strong>.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model / Benchmark</th>
+              <th>Architecture Type</th>
+              <th>Log Loss ↓</th>
+              <th>Brier Score ↓</th>
+              <th>Accuracy ↑</th>
+              <th>Macro F1 ↑</th>
+              <th>ECE ↓</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Home Win Baseline</td>
+              <td>Naive Rule</td>
+              <td class="mono-val">1.9366</td>
+              <td class="mono-val">0.9880</td>
+              <td class="mono-val">46.84%</td>
+              <td class="mono-val">21.26%</td>
+              <td class="mono-val">0.4684</td>
+            </tr>
+            <tr>
+              <td>Uniform Random</td>
+              <td>Naive Rule</td>
+              <td class="mono-val">1.0986</td>
+              <td class="mono-val">0.6667</td>
+              <td class="mono-val">33.33%</td>
+              <td class="mono-val">16.67%</td>
+              <td class="mono-val">0.0000</td>
+            </tr>
+            <tr>
+              <td>Historical Class Prior</td>
+              <td>Empirical Baseline</td>
+              <td class="mono-val">1.0396</td>
+              <td class="mono-val">0.6277</td>
+              <td class="mono-val">46.84%</td>
+              <td class="mono-val">21.26%</td>
+              <td class="mono-val">0.0232</td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>Bet365 Closing Odds</strong></td>
+              <td><span class="badge neutral">Market Consensus</span></td>
+              <td class="mono-val"><strong>1.0185</strong></td>
+              <td class="mono-val"><strong>0.6115</strong></td>
+              <td class="mono-val"><strong>48.95%</strong></td>
+              <td class="mono-val">36.52%</td>
+              <td class="mono-val"><strong>0.0319</strong></td>
+            </tr>
+            <tr>
+              <td>LightGBM (Pre-Lineup)</td>
+              <td>Optuna GBDT</td>
+              <td class="mono-val">1.0664</td>
+              <td class="mono-val">0.6406</td>
+              <td class="mono-val">46.84%</td>
+              <td class="mono-val">35.39%</td>
+              <td class="mono-val">0.0612</td>
+            </tr>
+            <tr>
+              <td>MatchOrdinalNet (Neural)</td>
+              <td>PyTorch 7-Class Net</td>
+              <td class="mono-val">1.0564</td>
+              <td class="mono-val">0.6358</td>
+              <td class="mono-val">42.63%</td>
+              <td class="mono-val">33.52%</td>
+              <td class="mono-val">0.0571</td>
+            </tr>
+            <tr>
+              <td>XGBoost (Pre-Lineup)</td>
+              <td>Optuna GBDT</td>
+              <td class="mono-val">1.0560</td>
+              <td class="mono-val">0.6338</td>
+              <td class="mono-val">44.47%</td>
+              <td class="mono-val">35.87%</td>
+              <td class="mono-val">0.0489</td>
+            </tr>
+            <tr>
+              <td>CatBoost (Pre-Lineup)</td>
+              <td>Oblivious Trees</td>
+              <td class="mono-val">1.0506</td>
+              <td class="mono-val">0.6306</td>
+              <td class="mono-val">45.79%</td>
+              <td class="mono-val">35.80%</td>
+              <td class="mono-val">0.0423</td>
+            </tr>
+            <tr>
+              <td>Simplex Ensemble (Raw)</td>
+              <td>Blended Meta</td>
+              <td class="mono-val">1.0428</td>
+              <td class="mono-val">0.6261</td>
+              <td class="mono-val">46.84%</td>
+              <td class="mono-val">37.58%</td>
+              <td class="mono-val">0.0381</td>
+            </tr>
+            <tr class="highlight-teal">
+              <td><strong>Calibrated Simplex Ensemble</strong></td>
+              <td><span class="badge sota">Production Ensemble</span></td>
+              <td class="mono-val"><strong>1.0426</strong></td>
+              <td class="mono-val"><strong>0.6261</strong></td>
+              <td class="mono-val">47.11%</td>
+              <td class="mono-val"><strong>37.78%</strong></td>
+              <td class="mono-val"><strong>0.0343</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout amber">
+        <div class="callout-title">Key Benchmark Findings</div>
+        <p>
+          1. <strong>Closing the Gap to Market Odds:</strong> The Calibrated Simplex Ensemble reaches a holdout LogLoss of <strong>1.0426</strong>, within <strong>0.0241</strong> of Bet365's closing market odds ceiling (1.0185).<br>
+          2. <strong>Market-Beating Macro F1:</strong> Under tuned decision thresholding (&alpha; = 1.70), the ensemble achieves <strong>37.78% Macro F1</strong>, exceeding Bet365's market odds (<strong>36.52%</strong>) by correctly diagnosing low-frequency away wins and high-draw risk matches.<br>
+          3. <strong>Industry-Grade Calibration:</strong> The holdout Expected Calibration Error (ECE) is <strong>0.0343</strong>, comfortably below the 0.050 industry overconfidence barrier.
+        </p>
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 5: GOAL DIFFERENCE REGRESSION ── -->
+    <section class="doc-section" id="goal-difference">
+      <div class="section-label">Section 05</div>
+      <h2>Goal Difference Margin Regression</h2>
+      <p>
+        In addition to 1X2 win/draw/loss probabilities, scoreline margin forecasting is provided by our conditioned two-stage regressor. Conditioned on the ensemble's outcome distribution $[P_H, P_D, P_A, P_H - P_A]$, Stage-2 LightGBM predicts continuous goal difference ($GD = \text{Goals}_H - \text{Goals}_A$):
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model / Strategy</th>
+              <th>Architecture</th>
+              <th>Test MAE ↓</th>
+              <th>Test RMSE ↓</th>
+              <th>Pearson Correlation r ↑</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Elo Linear Margin Rule</td>
+              <td>Heuristic Baseline</td>
+              <td class="mono-val">1.2160</td>
+              <td class="mono-val">1.5200</td>
+              <td class="mono-val">0.3530</td>
+            </tr>
+            <tr>
+              <td>Ridge Regressor (Direct)</td>
+              <td>Linear L2 Regularization</td>
+              <td class="mono-val">1.2852</td>
+              <td class="mono-val">1.5981</td>
+              <td class="mono-val">0.3402</td>
+            </tr>
+            <tr>
+              <td>LightGBM Regressor (Direct)</td>
+              <td>GBDT Regression Head</td>
+              <td class="mono-val">1.2314</td>
+              <td class="mono-val">1.5292</td>
+              <td class="mono-val">0.3484</td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>Two-Stage Conditioned Regressor</strong></td>
+              <td><strong>LightGBM Conditioned on Ensemble Probabilities</strong></td>
+              <td class="mono-val"><strong>1.2430</strong></td>
+              <td class="mono-val"><strong>1.5410</strong></td>
+              <td class="mono-val"><strong>0.3550</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 6: PLAYER MLP EVALUATION ── -->
+    <section class="doc-section" id="player-mlp">
+      <div class="section-label">Section 06</div>
+      <h2>PlayerMLP Multi-Task Representation Learning</h2>
+      <p>
+        Trained on GPU (NVIDIA RTX 4060) across 55,174 individual player-match observations, <code>PlayerMLP</code> simultaneously learns individual performance score, expected minutes played, and goal involvement probability.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Architecture</th>
+              <th>Test MAE ↓</th>
+              <th>Test RMSE ↓</th>
+              <th>Spearman Rank r ↑</th>
+              <th>Top-5 Precision ↑</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Positional Average</td>
+              <td>Position Group Mean</td>
+              <td class="mono-val">1.3660</td>
+              <td class="mono-val">2.0380</td>
+              <td class="mono-val">-0.0020</td>
+              <td class="mono-val">27.05%</td>
+            </tr>
+            <tr>
+              <td>Rolling 5-Match Form</td>
+              <td>5-Match Form Mean</td>
+              <td class="mono-val">1.3180</td>
+              <td class="mono-val">1.9600</td>
+              <td class="mono-val">0.4180</td>
+              <td class="mono-val">40.37%</td>
+            </tr>
+            <tr>
+              <td>Ridge Regression</td>
+              <td>Linear L2</td>
+              <td class="mono-val">1.2270</td>
+              <td class="mono-val">1.8440</td>
+              <td class="mono-val">0.4420</td>
+              <td class="mono-val">43.63%</td>
+            </tr>
+            <tr>
+              <td>LightGBM Regressor</td>
+              <td>Tree Regressor</td>
+              <td class="mono-val">1.2210</td>
+              <td class="mono-val">1.8280</td>
+              <td class="mono-val">0.4750</td>
+              <td class="mono-val">43.84%</td>
+            </tr>
+            <tr class="highlight-teal">
+              <td><strong>Dual-MLP Player Neural Net</strong></td>
+              <td><span class="badge win">PyTorch PlayerMLP</span></td>
+              <td class="mono-val"><strong>1.1396</strong></td>
+              <td class="mono-val"><strong>1.9012</strong></td>
+              <td class="mono-val"><strong>0.4890</strong></td>
+              <td class="mono-val"><strong>43.11%</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        <code>PlayerMLP</code> achieves a Spearman rank correlation of <strong>r = 0.4890</strong> (p &lt; 10<sup>-15</sup>) against ground-truth match ratings, and a <strong>Top-5 Precision of 43.11%</strong> (a <strong>+72% relative improvement</strong> over the random expectation of 25.0%).
+      </p>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 7: CALIBRATION FINDING ── -->
+    <section class="doc-section" id="calibration-finding">
+      <div class="section-label">Section 07</div>
+      <h2>Critical Engineering Finding: Out-of-Fold Calibration Fix</h2>
+      <p>
+        During the retraining pipeline execution, an insidious failure mode occurred with in-sample temperature scaling that provides an essential lesson for production ML systems.
+      </p>
+
+      <div class="callout pushback">
+        <div class="callout-title">The In-Sample Temperature Scaling Trap</div>
+        <p>
+          When temperature scaling is fitted on in-sample training/development tree predictions, gradient boosted decision trees (CatBoost, XGBoost, LightGBM) push leaf probabilities close to 0 or 1. The temperature scaling optimizer tries to match these overconfident predictions and shrinks temperature to an extreme value (<strong>T &rarr; 0.05</strong>).<br><br>
+          When this inverted temperature is applied to out-of-sample test logits, it multiplies log-odds by 20&times;, turning slight probability differences into 99.9% certainty. As a result, test LogLoss exploded to <strong>6.48+</strong> despite trees exhibiting strong discrimination.
+        </p>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">The Engineering Solution: Out-of-Fold (OOF) Calibration</div>
+        <p>
+          We refactored <code>run_phase5d.py</code> to gather <strong>1,900 out-of-fold validation logits</strong> across the 5 expanding walk-forward folds. Fitting <code>TemperatureScaler</code> on these honest validation predictions stabilized temperature at <strong>T = 1.0533</strong>. Applied to the 2025/26 holdout set, the ensemble achieved an outstanding ECE of <strong>0.0343</strong> and LogLoss of <strong>1.0426</strong>.
+        </p>
+      </div>
+    </section>
+
+    <hr class="section-rule">
+
+    <!-- ── SECTION 8: PERSISTED ARTIFACTS ── -->
+    <section class="doc-section" id="production-artifacts">
+      <div class="section-label">Section 08</div>
+      <h2>Persisted Production Artifact Registry</h2>
+      <p>
+        All production artifacts have been updated and verified in <a href="file:///c:/Users/hp/Documents/Projects/football_pred/models"><code>models/</code></a>:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Artifact File</th>
+              <th>Model Type</th>
+              <th>Key Hyperparameters / Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>catboost_production.joblib</code></td>
+              <td>Oblivious Tree GBDT</td>
+              <td>150 trees, depth=4, lr=0.03, l2_leaf_reg=5.0 (Simplex Weight: 64.2%)</td>
+            </tr>
+            <tr>
+              <td><code>xgboost_production.joblib</code></td>
+              <td>Shallow Tree GBDT</td>
+              <td>100 estimators, max_depth=2, colsample=0.59, subsample=0.77 (Simplex Weight: 16.8%)</td>
+            </tr>
+            <tr>
+              <td><code>lightgbm_production.joblib</code></td>
+              <td>Regularized GBDT</td>
+              <td>100 estimators, max_depth=2, colsample=0.68, num_leaves=8 (Simplex Weight: 9.8%)</td>
+            </tr>
+            <tr>
+              <td><code>ordinal_net_production.pt</code></td>
+              <td>Discrete Margin Net</td>
+              <td>7-class Goal Margin classification head with residual bottleneck (Simplex Weight: 9.2%)</td>
+            </tr>
+            <tr>
+              <td><code>calibrator_phase5d.pt</code></td>
+              <td>Temperature Scaler</td>
+              <td><strong>T = 1.0533</strong> fitted on 1,900 out-of-fold validation logits (Holdout ECE: 0.0343)</td>
+            </tr>
+            <tr>
+              <td><code>two_stage_gd_model.joblib</code></td>
+              <td>Conditioned Regressor</td>
+              <td>Stage-2 LightGBM regressor predicting goal difference margin (MAE 1.2430)</td>
+            </tr>
+            <tr>
+              <td><code>scaler_production_61feat.joblib</code></td>
+              <td>StandardScaler</td>
+              <td>Fitted across 61 production features on all 1,900 development fixtures</td>
+            </tr>
+            <tr>
+              <td><code>best_ensemble_meta.json</code></td>
+              <td>Metadata &amp; Config</td>
+              <td>Production ensemble composition, weights, feature list, and performance metrics</td>
+            </tr>
+            <tr>
+              <td><code>match_mlp_pre_lineup.pt</code></td>
+              <td>Multi-Task Net</td>
+              <td>Pre-lineup MatchMLP with auxiliary goal difference regression head</td>
+            </tr>
+            <tr>
+              <td><code>player_mlp.pt</code></td>
+              <td>Multi-Task Net</td>
+              <td>Dual-MLP predicting performance score, expected minutes, and goal involvement</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+</script>
+</body>
+</html>

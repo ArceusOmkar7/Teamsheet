@@ -305,10 +305,10 @@ def run_nn_pipeline(skip_search: bool = False):
 
     # --------------------------------------------------------------------------
     # TRAIN ON DEVELOPMENT SEASONS, CALIBRATE PROBABILITIES,
-    # EVALUATE ON 2024/25 HOLDOUT TEST SET, AND PERSIST MODELS
+    # EVALUATE ON 2025/26 HOLDOUT TEST SET, AND PERSIST MODELS
     # --------------------------------------------------------------------------
     print("\n" + "=" * 80)
-    print("     FINAL HOLDOUT TEST SET EVALUATION (2024/25 SEASON - 380 MATCHES)")
+    print("     FINAL HOLDOUT TEST SET EVALUATION (2025/26 SEASON - 380 MATCHES)")
     print("=" * 80)
     
     # 1. Pre-Lineup MatchMLP (Train -> Val for Calibration -> Test Holdout)
@@ -453,7 +453,7 @@ def run_nn_pipeline(skip_search: bool = False):
         
     test_perf_p = evaluate_player_performance(targets_p["test"]["performance"], pred_perf_te, targets_p["test"]["df"])
 
-    print("\n--- 1. MATCH OUTCOME (1X2) HOLDOUT BENCHMARK (2024/25 SEASON) ---")
+    print("\n--- 1. MATCH OUTCOME (1X2) HOLDOUT BENCHMARK (2025/26 SEASON) ---")
     match_summary = pd.DataFrame([
         {"Model": "Majority Class Baseline", "Horizon": "Pre-Match", "Log Loss": 1.0789, "Brier": 0.6539, "Accuracy": "40.79%", "ECE": "-"},
         {"Model": "Dynamic Elo Gap Baseline", "Horizon": "Pre-Match", "Log Loss": 0.9939, "Brier": 0.5934, "Accuracy": "51.32%", "ECE": "-"},

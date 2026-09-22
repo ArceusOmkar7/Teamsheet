@@ -27,15 +27,66 @@ def health_check(request: Request):
         "predictor_initialized": has_predictor
     }
 
+def _load_team_status():
+    """Helper to determine active, promoted, and relegated teams from matches database."""
+    active_teams = set()
+    promoted_teams = set()
+    latest_seasons = {}
+    current_season = "2026-2027"
+
+    if DB_PATH.exists():
+        try:
+            con = sqlite3.connect(DB_PATH)
+            cur = con.cursor()
+            max_s_row = cur.execute("SELECT MAX(season) FROM matches").fetchone()
+            if max_s_row and max_s_row[0]:
+                current_season = max_s_row[0]
+            
+            cur_rows = cur.execute("SELECT DISTINCT home_team_id FROM matches WHERE season = ?", (current_season,)).fetchall()
+            active_teams = {r[0] for r in cur_rows}
+            
+            # Previous season to detect newly promoted clubs
+            prev_s = "2025-2026"
+            prev_rows = cur.execute("SELECT DISTINCT home_team_id FROM matches WHERE season = ?", (prev_s,)).fetchall()
+            prev_teams = {r[0] for r in prev_rows}
+            promoted_teams = active_teams - prev_teams
+
+            max_rows = cur.execute("SELECT home_team_id, MAX(season) FROM matches GROUP BY home_team_id").fetchall()
+            latest_seasons = {r[0]: r[1] for r in max_rows}
+            con.close()
+        except Exception:
+            pass
+
+    teams = []
+    for code, name in FULL_TEAM_NAMES.items():
+        is_active = code in active_teams if active_teams else True
+        last_s = latest_seasons.get(code, current_season)
+        is_prom = code in promoted_teams
+        status = "Active (Premier League)" if is_active else f"Relegated (Last EPL: {last_s})"
+        if is_prom:
+            status = "Newly Promoted (Premier League)"
+
+        teams.append(
+            TeamItem(
+                code=code,
+                name=name,
+                is_active=is_active,
+                status=status,
+                last_season=last_s,
+                is_promoted=is_prom
+            )
+        )
+
+    # Sort so active clubs appear first (alphabetized), then relegated clubs
+    return sorted(teams, key=lambda t: (not t.is_active, t.name))
+
 @router.get("/teams", response_model=List[TeamItem])
-def get_teams():
-    """Returns list of Premier League clubs with 3-letter code and full name."""
-    teams = [
-        TeamItem(code=code, name=name)
-        for code, name in FULL_TEAM_NAMES.items()
-    ]
-    # Sort alphabetically by team name
-    return sorted(teams, key=lambda t: t.name)
+def get_teams(active_only: bool = Query(False, description="Filter only active Premier League clubs")):
+    """Returns list of Premier League clubs with 3-letter code, full name, and active/relegation status."""
+    all_teams = _load_team_status()
+    if active_only:
+        return [t for t in all_teams if t.is_active]
+    return all_teams
 
 @router.get("/fixtures", response_model=List[FixtureSummary])
 def get_fixtures(
@@ -210,8 +261,7 @@ def get_system_overview():
         except Exception:
             pass
 
-    teams = [TeamItem(code=c, name=n) for c, n in FULL_TEAM_NAMES.items()]
-    teams.sort(key=lambda t: t.name)
+    teams = _load_team_status()
 
     features_count = {
         "pre_lineup_features": len(meta.get("pre_lineup_features", [])),
