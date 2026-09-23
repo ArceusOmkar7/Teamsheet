@@ -81,3 +81,56 @@ def test_get_models_overview(client):
     assert data["total_matches"] > 0
     assert len(data["model_benchmarks"]) > 0
     assert "pre_lineup_features" in data["features_count"]
+
+def test_get_freeze_frames(client):
+    response = client.get("/api/data/freeze-frames")
+    assert response.status_code == 200
+    ffs = response.json()
+    assert len(ffs) >= 4
+    first = ffs[0]
+    assert "id" in first
+    assert "shooter" in first
+    assert "goalkeeper" in first
+    assert "defenders" in first
+    assert "teammates" in first
+    assert "tactical_analysis" in first
+
+def test_get_features_summary(client):
+    response = client.get("/api/data/features/summary")
+    assert response.status_code == 200
+    summary = response.json()
+    assert "elo_diff" in summary
+    assert "tactical_transition_pace_diff" in summary
+    assert "defensive_compactness_home" in summary
+    assert "high_speed_running_diff" in summary
+    assert summary["elo_diff"]["count"] > 0
+
+def test_query_features(client):
+    response = client.get("/api/data/features/query?limit=10&min_matchweek=1&max_matchweek=10")
+    assert response.status_code == 200
+    data = response.json()
+    assert "records" in data
+    assert len(data["records"]) <= 10
+    if len(data["records"]) > 0:
+        first = data["records"][0]
+        assert "match_id" in first
+        assert "home_team_id" in first
+        assert "elo_diff" in first
+
+def test_get_team_tactical_profile(client):
+    response = client.get("/api/data/teams/tactical-profile?team_code=ARS")
+    assert response.status_code == 200
+    prof = response.json()
+    assert prof["team_code"] == "ARS"
+    assert "transition_tempo" in prof
+    assert "compactness" in prof
+    assert "sprint_load" in prof
+    assert 0 <= prof["attack"] <= 100
+    assert 0 <= prof["defense"] <= 100
+
+def test_get_upcoming_predictions(client):
+    response = client.get("/api/predictions/upcoming")
+    assert response.status_code == 200
+    data = response.json()
+    assert "predictions" in data
+    assert len(data["predictions"]) > 0

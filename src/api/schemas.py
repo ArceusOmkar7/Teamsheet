@@ -107,3 +107,32 @@ class SystemOverviewResponse(BaseModel):
     teams: List[TeamItem]
     model_benchmarks: List[BenchmarkMetric]
     features_count: Dict[str, int]
+
+class FreezeFrameItem(BaseModel):
+    id: str
+    title: str
+    match: str
+    minute: int
+    shooter: Dict[str, Any]
+    goalkeeper: Dict[str, Any]
+    distance_m: float
+    angle_deg: float
+    xg_tabular: float
+    xg_freeze_frame: float
+    pressure_defenders_count_3m: int
+    defenders: List[Dict[str, Any]]
+    teammates: List[Dict[str, Any]]
+    tactical_analysis: str
+
+class TacticalProfileResponse(BaseModel):
+    team_code: str
+    team_name: str
+    attack: float
+    defense: float
+    transition_tempo: float
+    compactness: float
+    sprint_load: float
+    set_piece_threat: float
+
+class PipelineRunRequest(BaseModel):
+    horizon: str = Field("pre_lineup", description="'pre_lineup' (T-24h) or 'confirmed_lineup' (T-60min)")

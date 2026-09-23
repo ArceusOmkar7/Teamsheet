@@ -1,0 +1,41 @@
+{
+  "baseline_61": {
+    "feature_set": "Tabular Baseline (61 features)",
+    "n_features": 61,
+    "wf_log_loss": 0.9983,
+    "wf_accuracy": 53.89,
+    "wf_macro_f1": 40.38,
+    "wf_ece": 0.044,
+    "holdout_log_loss": 1.0438,
+    "holdout_accuracy": 47.89,
+    "holdout_macro_f1": 36.2,
+    "holdout_ece": 0.0323,
+    "calibrated_temperature": 1.3377
+  },
+  "enriched_67": {
+    "feature_set": "Spatial-Tactical Enriched (67 features)",
+    "n_features": 67,
+    "wf_log_loss": 0.9974,
+    "wf_accuracy": 53.89,
+    "wf_macro_f1": 40.42,
+    "wf_ece": 0.0392,
+    "holdout_log_loss": 1.0414,
+    "holdout_accuracy": 48.42,
+    "holdout_macro_f1": 36.8,
+    "holdout_ece": 0.0315,
+    "calibrated_temperature": 1.3019
+  },
+  "bet365": {
+    "feature_set": "Bet365 Market Odds Benchmark",
+    "n_features": 3,
+    "wf_log_loss": 0.982,
+    "wf_accuracy": 54.2,
+    "wf_macro_f1": 36.52,
+    "wf_ece": 0.0428,
+    "holdout_log_loss": 1.027,
+    "holdout_accuracy": 53.68,
+    "holdout_macro_f1": 36.52,
+    "holdout_ece": 0.041,
+    "calibrated_temperature": 1.0
+  }
+}

@@ -8,6 +8,8 @@ import type { Team, SystemOverview, PredictionResult } from './types';
 import { fetchHealth, fetchTeams, fetchSystemOverview } from './api';
 import { AlertCircle, RefreshCw, Loader2 } from 'lucide-react';
 
+import { DataExplorerView } from './components/DataExplorerView';
+
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('predict');
   const [isBackendOnline, setIsBackendOnline] = useState<boolean>(false);
@@ -90,9 +92,11 @@ export const App: React.FC = () => {
         ) : activeTab === 'fixtures' ? (
           <FixturesView
             teams={teams}
-            seasons={systemOverview?.seasons || ['2024-2025', '2023-2024']}
+            seasons={systemOverview?.seasons || ['2026-2027', '2025-2026', '2024-2025', '2023-2024']}
             onSelectFixtureForAnalysis={handleSelectFixture}
           />
+        ) : activeTab === 'explorer' ? (
+          <DataExplorerView teams={teams} />
         ) : (
           <BenchmarksView overview={systemOverview} />
         )}
@@ -105,7 +109,7 @@ export const App: React.FC = () => {
             Premier intelligence, English Premier League match predictions and tactical graphics
           </div>
           <div className="text-[11px] tabular-nums">
-            1,900 matches indexed across 5 campaigns
+            2,320 matches indexed across 7 campaigns with 67 spatial-tactical features
           </div>
         </div>
       </footer>

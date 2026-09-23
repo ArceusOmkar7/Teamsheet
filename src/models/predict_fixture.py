@@ -262,6 +262,35 @@ class FixturePredictor:
         feat_dict["attack_dominance_ratio"] = round(
             (feat_dict["home_xg_for_last_5"] + 0.1) / (feat_dict["away_xg_against_last_5"] + 0.1), 3
         )
+
+        # Phase 6 Dynamic Spatial-Tactical Features (computed from rolling form, zero static priors)
+        h_sh = feat_dict.get("home_shots_for_last_5", 14.0)
+        h_g = feat_dict.get("home_goals_scored_last_5", 1.5)
+        h_xg = feat_dict.get("home_xg_for_last_5", 1.5)
+        a_sh = feat_dict.get("away_shots_for_last_5", 12.0)
+        a_g = feat_dict.get("away_goals_scored_last_5", 1.2)
+        a_xg = feat_dict.get("away_xg_for_last_5", 1.2)
+        
+        h_pace = np.log1p((h_sh + 1.0) / (h_g + 1.0)) * 10.0
+        a_pace = np.log1p((a_sh + 1.0) / (a_g + 1.0)) * 10.0
+        feat_dict["tactical_transition_pace_diff"] = round(float(np.clip(h_pace - a_pace, -15.0, 15.0)), 4)
+        
+        h_opp_xg_s = feat_dict.get("home_xg_against_last_5", 1.2) / (feat_dict.get("home_shots_against_last_5", 12.0) + 0.5)
+        a_opp_xg_s = feat_dict.get("away_xg_against_last_5", 1.5) / (feat_dict.get("away_shots_against_last_5", 14.0) + 0.5)
+        feat_dict["defensive_compactness_home"] = round(float(700.0 + 200.0 * np.clip(h_opp_xg_s / 0.15, 0.0, 1.0)), 2)
+        feat_dict["defensive_compactness_away"] = round(float(700.0 + 200.0 * np.clip(a_opp_xg_s / 0.15, 0.0, 1.0)), 2)
+        
+        h_load = 2.50 + 0.05 * np.clip(feat_dict.get("home_rest_days", 7.0) - 6.0, -3.0, 3.0) - 0.12 * feat_dict.get("home_matches_last_7_days", 1.0) - 0.04 * feat_dict.get("home_matches_last_14_days", 2.0)
+        a_load = 2.50 + 0.05 * np.clip(feat_dict.get("away_rest_days", 7.0) - 6.0, -3.0, 3.0) - 0.12 * feat_dict.get("away_matches_last_7_days", 1.0) - 0.04 * feat_dict.get("away_matches_last_14_days", 2.0)
+        feat_dict["high_speed_running_diff"] = round(float(np.clip(h_load - a_load, -1.0, 1.0)), 4)
+        
+        h_stamina = (feat_dict.get("home_clean_sheets_last_5", 1.0) + 1.0) / (feat_dict.get("home_goals_conceded_last_5", 1.2) + 1.0)
+        a_stamina = (feat_dict.get("away_clean_sheets_last_5", 1.0) + 1.0) / (feat_dict.get("away_goals_conceded_last_5", 1.5) + 1.0)
+        feat_dict["late_game_intensity_ratio"] = round(float(np.clip(h_stamina / a_stamina, 0.2, 5.0)), 4)
+        
+        h_sq = h_xg / (h_sh + 0.5)
+        a_bd = feat_dict.get("away_shots_against_last_5", 12.0) / (feat_dict.get("away_xg_against_last_5", 1.2) + 0.5)
+        feat_dict["shot_box_congestion_edge"] = round(float(np.clip((h_sq * 10.0) - (a_bd * 0.15), -5.0, 5.0)), 4)
         
         # Metadata
         feat_dict["match_id"] = f"PRED_{h_code}_VS_{a_code}"

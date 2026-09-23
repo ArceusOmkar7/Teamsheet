@@ -30,10 +30,12 @@
   - [x] 5D-1: Level-1 Meta-Learner (Stacking LightGBM + XGBoost + MatchMLP + Logistic Regression)
   - [x] 5D-2: Two-stage Prediction (Classification -> Conditioned Goal Difference)
   - [x] 5D-3: Final Model Selection & Persisted Artifact Update
-- [ ] Phase 6 — Tabular Enrichment: Integrate SoccerNet action spotting labels (free, no NDA) + SkillCorner Open tracking coords + StatsBomb Open freeze-frames
-- [ ] Phase 6 — Fused model: Extend the production Ensemble (CatBoost, XGBoost, MatchOrdinalNet) and PlayerMLP to accept SoccerNet-derived feature blocks; ablation vs. tabular-only baseline
-- [ ] Export trained models into ONNX runtime format for ultra-fast pre-match scoring
-- [ ] Add automated fixture prediction pipeline running T-24h and T-60min automated updates
+- [x] Phase 6 — Spatial-Temporal Fusion, Production Acceleration & Data Explorer
+  - [x] 6A: Tabular Enrichment (SoccerNet Action Spotting + SkillCorner Open Tracking + StatsBomb 360 Freeze-Frames)
+  - [x] 6B: Fused Multimodal Ensemble & 2025/26 Holdout Ablation Benchmark
+  - [x] 6C: Production ONNX Runtime Acceleration & Parity Verification
+  - [x] 6D: Automated Fixture Prediction Pipeline (T-24h Expected XI & T-60min Confirmed XI)
+  - [x] 6E: Interactive Data Explorer & Freeze-Frame Tactical Pitch Visualizer (Frontend & FastAPI)
 
 ## Future phases (post tabular excellence)
 - [ ] Phase 7 — SoccerNet Video Integration: NDA approved (access via HuggingFace `huggingface-cli login` + `pip install SoccerNet` from PyPI — do NOT use pip URL from NDA email, use official PyPI). Cross-reference 550+ match recordings with statistical match data; extract VLM/CV tactical features; fuse with the neural network components (MatchOrdinalNet) via cross-attention layer

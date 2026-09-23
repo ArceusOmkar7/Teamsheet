@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type NavTab = 'predict' | 'fixtures' | 'benchmarks';
+export type NavTab = 'predict' | 'fixtures' | 'explorer' | 'benchmarks';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -58,6 +58,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             Fixtures and expected goals
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTabChange('explorer')}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              activeTab === 'explorer'
+                ? 'bg-[#1B4332] text-[#FAFAF7]'
+                : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7] hover:bg-[#19312c]'
+            }`}
+          >
+            Data explorer
           </button>
 
           <button

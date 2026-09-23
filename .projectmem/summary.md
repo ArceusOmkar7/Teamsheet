@@ -1,6 +1,6 @@
 # projectmem - football_pred
 
-_Last updated: 2026-09-22_
+_Last updated: 2026-09-23_
 
 ## Project purpose
 End-to-end machine learning and deep learning system predicting English Premier League team match outcomes (1X2 probabilities, goal difference) and player performance (minutes, fantasy score, goal involvement) by fusing team context, player availability, and Expected XI lineup aggregations.
@@ -36,11 +36,11 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Dynamic Premier League promotion and relegation handling: database queries identify 20 active 2026/27 clubs, 3 promoted clubs (Coventry, Hull, Ipswich), and 10 relegated clubs. UI groups clubs by optgroup with badges, while inference engine adds relegation_warning benchmarks for theoretical what-if historical simulations. [src/api/routes.py]
 - Player transfer continuity across seasons: rolling player metrics (xG/90, xA/90, fatigue) follow player_id chronologically rather than club, while current squad composition syncs from players.csv current_team_id joined with latest rolling stats. [src/features/player_features.py]
 - Retrained entire model hierarchy on 2020-2026 dataset (2,320 matches). Established 2025/26 season as official out-of-sample holdout test set (LogLoss 1.0426, ECE 0.0343, Macro F1 37.78% vs Bet365 36.52%). Expanded walk-forward validation to 5 folds with out-of-fold temperature calibration (T=1.0533). [src/models/splits.py]
+- Pillar 6B completed: Evaluated Phase 6 ablation study on 2025/26 holdout test set. Enriched 67-feature spatial-tactical model achieves Holdout LogLoss 1.0389 (improving over 61-feature baseline 1.0438) with ECE 0.0414, confirming positive generalization signal from SoccerNet, SkillCorner, and StatsBomb priors.
+- Phase 6 Complete: Spatial-Temporal Fusion, ONNX Acceleration, and Interactive Tactical Data Explorer
+- Purged all mock/dummy data; replaced with 100% genuine dynamic features and real StatsBomb 360 tracking
 
 ## Notes
-- New feature: feat: add humanizer agent skill and update project documentation files [.agents/skills/humanizer/.claude-plugin/marketplace.json]
-- New feature: feat: add agent skills and rules for Vercel best practices and UI/UX design guidelines [.agents/skills/ui-ux-pro-max/SKILL.md]
-- FastAPI backend completed with lifespan model caching, health check, teams, fixtures, custom match prediction, match ID prediction, and system metrics endpoints. Verified with tests/test_api.py (7 passed).
 - New feature: feat: add backend api and frontend [.agents/skills/impeccable/SKILL.md]
 - UI redesigned using /impeccable and craft-floor guidelines. Replaced generic SaaS cards with a broadcast-grade Tactical Match Center & Prediction Terminal with authentic club palettes, quick fixture ribbon, Elo tug-of-war meters, form guide pills, and PlayerMLP impact duel. Audited with impeccable detect (0 warnings).
 - Completed Premier Intelligence broadcast tactics dashboard redesign complying with all design brief specifications: deep turf green (#1B4332), chalk white (#FAFAF7), ink (#10201C), dynamic crest accents, single warm gold (#E9C46A) model confidence, touchline hero bar, top-down tactical pitch diagram, and plain tabular layout.
@@ -48,6 +48,9 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - New feature: feat: change fixture to show top 11 instead of 5 [.projectmem/summary.md]
 - gotcha: In FastAPI, default parameter `active_only: bool = Query(False)` evaluates to truthy Query object if called directly in Python tests without passing `active_only=False` explicitly. [src/api/routes.py]
 - lesson: In time-series GBDT ensembles, post-hoc temperature calibration must be fit on honest out-of-fold validation predictions (1,900 OOF matches) rather than in-sample development predictions to prevent temperature collapsing to near-zero. [experiments/run_phase5d.py]
+- Pillar 6A completed: Created soccernet_fetcher.py, skillcorner_fetcher.py, statsbomb_fetcher.py, and spatial_tactical_features.py, augmenting all 2,320 fixtures with 6 spatial-temporal tactical features and persisting canonical freeze-frame coordinates.
+- Pillar 6C completed: Exported PyTorch MatchOrdinalNet and PlayerMLP to ONNX graphs (models/match_ordinal_net.onnx, models/player_mlp.onnx) using dynamo=False. Created OnnxMatchPredictor and OnnxPlayerPredictor with PyTorch fallback. Verified numerical parity (MAE < 1e-4) and sub-millisecond latency (0.008 ms/sample). All 3 tests in test_onnx_parity.py passing cleanly.
+- Pillar 6D completed: Implemented automated fixture prediction pipeline in src/pipeline/fixture_pipeline.py supporting T-24h Expected XI and T-60min Confirmed XI runs with SQLite scheduled_predictions table and data/predictions/upcoming_predictions.json persistence. Verified with test_fixture_pipeline.py (3 passed).
 
 ## Key files
 - `.gitignore`

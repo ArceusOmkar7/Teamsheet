@@ -114,3 +114,92 @@ export interface SystemOverview {
     phase5d_features: number;
   };
 }
+
+export interface FreezeFramePlayer {
+  name: string;
+  team: string;
+  role: string;
+  x: number;
+  y: number;
+  dist_to_ball?: number;
+}
+
+export interface FreezeFrameItem {
+  id: string;
+  title: string;
+  match: string;
+  minute: number;
+  shooter: FreezeFramePlayer;
+  goalkeeper: FreezeFramePlayer;
+  distance_m: number;
+  angle_deg: number;
+  xg_tabular: number;
+  xg_freeze_frame: number;
+  pressure_defenders_count_3m: number;
+  defenders: FreezeFramePlayer[];
+  teammates: FreezeFramePlayer[];
+  tactical_analysis: string;
+}
+
+export interface TacticalProfile {
+  team_code: string;
+  team_name: string;
+  attack: number;
+  defense: number;
+  transition_tempo: number;
+  compactness: number;
+  sprint_load: number;
+  set_piece_threat: number;
+}
+
+export interface FeatureSummaryStat {
+  name: string;
+  count: number;
+  mean: number;
+  std: number;
+  min: number;
+  q25: number;
+  median: number;
+  q75: number;
+  max: number;
+}
+
+export type FeatureSummaryMap = Record<string, FeatureSummaryStat>;
+
+export interface FeatureRecord {
+  match_id: string;
+  season: string;
+  matchweek: number;
+  date: string;
+  home_team_id: string;
+  away_team_id: string;
+  home_goals?: number | null;
+  away_goals?: number | null;
+  result_label?: string | null;
+  home_team_elo?: number | null;
+  away_team_elo?: number | null;
+  elo_diff?: number | null;
+  xg_diff_form_last_5?: number | null;
+  points_diff_last_5?: number | null;
+  rest_days_diff?: number | null;
+  tactical_transition_pace_diff?: number | null;
+  defensive_compactness_home?: number | null;
+  defensive_compactness_away?: number | null;
+  high_speed_running_diff?: number | null;
+  late_game_intensity_ratio?: number | null;
+  shot_box_congestion_edge?: number | null;
+}
+
+export interface FeatureQueryResult {
+  count: number;
+  total_matched: number;
+  records: FeatureRecord[];
+}
+
+export interface ScheduledPredictionSlate {
+  run_id: string;
+  timestamp: string;
+  horizon: string;
+  total_fixtures: number;
+  predictions: PredictionResult[];
+}

@@ -146,6 +146,9 @@ def resolve_team_id(team_name: str) -> str:
     if not team_name or not isinstance(team_name, str):
         return "UNKNOWN"
     clean_name = team_name.strip()
+    upper = clean_name.upper()
+    if upper in FULL_TEAM_NAMES:
+        return upper
     if clean_name in TEAM_NAME_MAP:
         return TEAM_NAME_MAP[clean_name]
     

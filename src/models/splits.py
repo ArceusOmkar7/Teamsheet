@@ -86,8 +86,19 @@ TACTICAL_DEPTH_FEATURES = [
     "attack_dominance_ratio"
 ]
 
+SPATIAL_TACTICAL_FEATURES = [
+    "tactical_transition_pace_diff",
+    "defensive_compactness_home",
+    "defensive_compactness_away",
+    "high_speed_running_diff",
+    "late_game_intensity_ratio",
+    "shot_box_congestion_edge"
+]
+
 PRE_LINEUP_MATCH_FEATURES = TEAM_ONLY_FEATURES + PRE_LINEUP_LINEUP_FEATURES + TACTICAL_DEPTH_FEATURES
 CONFIRMED_LINEUP_MATCH_FEATURES = TEAM_ONLY_FEATURES + CONFIRMED_LINEUP_LINEUP_FEATURES + TACTICAL_DEPTH_FEATURES
+ENRICHED_PRE_LINEUP_MATCH_FEATURES = PRE_LINEUP_MATCH_FEATURES + SPATIAL_TACTICAL_FEATURES
+ENRICHED_CONFIRMED_LINEUP_MATCH_FEATURES = CONFIRMED_LINEUP_MATCH_FEATURES + SPATIAL_TACTICAL_FEATURES
 COMBINED_MATCH_FEATURES = PRE_LINEUP_MATCH_FEATURES # default is pre-lineup T-24h
 
 PLAYER_NUMERICAL_FEATURES = [
@@ -159,7 +170,11 @@ def load_match_splits(feature_set: str = "pre_lineup"):
     """
     mf = pd.read_csv(PROCESSED_DIR / "match_features.csv")
     
-    if feature_set == "pre_lineup" or feature_set == "combined":
+    if feature_set == "enriched_pre_lineup":
+        features = ENRICHED_PRE_LINEUP_MATCH_FEATURES
+    elif feature_set == "enriched_confirmed_lineup":
+        features = ENRICHED_CONFIRMED_LINEUP_MATCH_FEATURES
+    elif feature_set == "pre_lineup" or feature_set == "combined":
         features = PRE_LINEUP_MATCH_FEATURES
     elif feature_set == "confirmed_lineup":
         features = CONFIRMED_LINEUP_MATCH_FEATURES
