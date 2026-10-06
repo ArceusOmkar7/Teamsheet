@@ -37,10 +37,24 @@
   - [x] 6D: Automated Fixture Prediction Pipeline (T-24h Expected XI & T-60min Confirmed XI)
   - [x] 6E: Interactive Data Explorer & Freeze-Frame Tactical Pitch Visualizer (Frontend & FastAPI)
 
-## Future phases (post tabular excellence)
-- [ ] Phase 7 — SoccerNet Video Integration: NDA approved (access via HuggingFace `huggingface-cli login` + `pip install SoccerNet` from PyPI — do NOT use pip URL from NDA email, use official PyPI). Cross-reference 550+ match recordings with statistical match data; extract VLM/CV tactical features; fuse with the neural network components (MatchOrdinalNet) via cross-attention layer
-- [ ] Phase 8 — Unified Dashboard Enhancements: The React+FastAPI MVP is complete. Next: Add in-match live stats overlay, post-match analysis view, player heatmaps from tracking data, pitch simulation from SoccerNet coordinates
-- [ ] Phase 8 — Live pipeline: Automated T-24h and T-60min fixture prediction scheduler with WebSocket event push to dashboard
+## Active roadmap (audit 2026-10-06; see issues #0004-#0008 and the audit note)
+Working rules: one branch per phase; code commits and data commits are separate (`feat/fix/test:` vs `data:`); a commit at the end of every numbered step; never commit videos, NDA material or credentials (the SoccerNet password lives only in the user's environment, never in the repo or projectmem).
+
+- [ ] Phase A - Data integrity & trustworthy evaluation (branch `phase-a-data-integrity`)
+  - [ ] A0: Hygiene - .gitignore for data/raw/soccernet_video, *.mkv, model/HF caches; document the data-vs-code commit convention; snapshot current data/ as the last "pre-refresh" commit so any change in numbers can be traced
+  - [ ] A1: Constant-feature guard test (fail if any model feature has std==0 within a season) + fix silent `except` in `update_pipeline.sync_understat_delta` (player-log failures must raise/report, not print a Notice) (#0005)
+  - [ ] A2: Refresh player logs for 2025/26 and 2026/27 into a NEW raw file/dir, validate row counts per match (~14-16 per team) before merging; rebuild player_features/match_features; re-run tests (#0005)
+  - [ ] A3: Player ID crosswalk (FPL_n <-> UND_n, name+team+season fuzzy match with manual-review file) and a `squad_membership(player_id, team_id, from_date, to_date)` table (#0004)
+  - [ ] A4: Expected XI without post-hoc pool: candidate pool = squad membership as of T-24h minus known unavailable; position-constrained XI (1 GK + formation); retrain features (#0006, #0004)
+  - [ ] A5: Benchmark fix - relabel; add B365 open/close, Pinnacle close (flag partial coverage), market-average open/close, ClubElo, simple LR(elo_diff), Dixon-Coles; report log loss + RPS + paired-bootstrap CIs vs market; fit temperature inside folds (#0007)
+  - [ ] A6: Docs/plan cleanup - correct stale numbers (0.9416/56.58% line below is the OLD 2024/25 holdout), rename or remove the Phase 6 'SoccerNet/SkillCorner' claims, record results (#0008)
+- [ ] Phase B - Better models (only after A): more history (pre-2020 results/odds/xG), Dixon-Coles / bivariate Poisson with time decay, tuned Elo, opponent-adjusted xG ratings, ordinal logit on ~10 features, market-aware stacking (model the residual on market logits); keep NN/GBDT only if they beat the simple models in a paired test
+- [ ] Phase C - Real tactical data: replace the hand-typed priors with sourced per-match stats (e.g. PPDA, progressive passes) where a verified source exists; otherwise report Phase 6 as a negative result
+- [ ] Phase D - Production hardening: model registry + versioned metadata, leak/drift monitors in the daily pipeline, calibration monitoring on live 2026/27 matches, API fields hide anything not sourced
+- [ ] Phase E - Video/VLM interface prep (design before any video work): per-match feature-source interface with `as_of` timestamp + missingness mask; embedding slot in the fusion model; no same-match video as a pre-match feature (it contains the result)
+- [ ] Phase F - SoccerNet / VLM (was Phase 7). Verified facts: SoccerNet_raw_HQ = 500 full matches, six leagues incl. Premier League, seasons 2014-2017 only, ~764 h, HQ video ~2.19 TB (720p ~995 GB, 224p ~182 GB), gated, research/non-commercial. It does NOT overlap the 2020-2026 tabular data, so (1) start from 224p/720p subsets or Action-Spotting/caption labels, not HQ; (2) learn team/tactical embeddings on 2014-17, evaluate via past-match descriptors only; (3) 2014-17 results/odds need to be backfilled to train/evaluate anything; (4) fusion via cross-attention only after a baseline shows video descriptors add signal
+- [ ] Phase G - Dashboard (was Phase 8): post-match analysis view, player heatmaps from tracking data, live stats overlay
+- [ ] Phase H - Live pipeline: automated T-24h and T-60min scheduler with WebSocket push
 
 ## Someday / maybe
 - [ ] Multi-league expansion beyond English Premier League (La Liga, Bundesliga, Serie A, Champions League)
