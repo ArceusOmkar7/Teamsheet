@@ -1,0 +1,3 @@
+# #0007 Bet365 benchmark labelled 'closing' but built from B365H/D/A (pre-closing, collected Fri/Tue per football-data notes); closing B365C*, Pinnacle PSC*, AvgC* columns are in raw data but unused; docs disagree (phase6 report 1.0270/53.68% vs computed 1.0185/48.95%; plan.md 0.9416/56.58% stale)
+
+- 2026-10-06T06:05:11Z `issue`: Bet365 benchmark labelled 'closing' but built from B365H/D/A (pre-closing, collected Fri/Tue per football-data notes); closing B365C*, Pinnacle PSC*, AvgC* columns are in raw data but unused; docs disagree (phase6 report 1.0270/53.68% vs computed 1.0185/48.95%; plan.md 0.9416/56.58% stale) [src/preprocessing/build_schema.py:170]

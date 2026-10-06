@@ -1,0 +1,3 @@
+# #0008 Phase 6 'SoccerNet/SkillCorner/StatsBomb' features are not sourced from that data: fetchers hold hand-typed CANONICAL_*_PRIORS dicts and the 6 spatial-tactical features are formulas over rolling shots/goals/rest days (mislabelled e.g. high_speed_running, compactness m2); ablation claim of real signal unsupported (+0.0024 LL on 380 matches)
+
+- 2026-10-06T06:05:14Z `issue`: Phase 6 'SoccerNet/SkillCorner/StatsBomb' features are not sourced from that data: fetchers hold hand-typed CANONICAL_*_PRIORS dicts and the 6 spatial-tactical features are formulas over rolling shots/goals/rest days (mislabelled e.g. high_speed_running, compactness m2); ablation claim of real signal unsupported (+0.0024 LL on 380 matches) [src/features/spatial_tactical_features.py]

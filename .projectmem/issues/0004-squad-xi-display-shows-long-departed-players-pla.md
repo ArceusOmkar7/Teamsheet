@@ -1,0 +1,3 @@
+# #0004 Squad/XI display shows long-departed players: players.csv ids (FPL_n) never match player_features ids (UND_n), so current-squad join is empty and fallback uses each player's last-ever team; no expiry, no GK/position constraints (NCA shows 4 GKs, CHE shows Rudiger/Lukaku/Alonso last seen 2022)
+
+- 2026-10-06T06:05:02Z `issue`: Squad/XI display shows long-departed players: players.csv ids (FPL_n) never match player_features ids (UND_n), so current-squad join is empty and fallback uses each player's last-ever team; no expiry, no GK/position constraints (NCA shows 4 GKs, CHE shows Rudiger/Lukaku/Alonso last seen 2022) [src/models/predict_fixture.py:424]

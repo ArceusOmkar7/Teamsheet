@@ -1,0 +1,3 @@
+# #0005 player_match_stats/player_features end 2025-05-25: 21 of 67 match features (all Expected XI, fatigue, bench, star-absence) are constant defaults in 2025/26 holdout and 2026/27; holdout and live predictions run with player pipeline dead; no test guards constant features
+
+- 2026-10-06T06:05:05Z `issue`: player_match_stats/player_features end 2025-05-25: 21 of 67 match features (all Expected XI, fatigue, bench, star-absence) are constant defaults in 2025/26 holdout and 2026/27; holdout and live predictions run with player pipeline dead; no test guards constant features [src/features/match_features.py:175]
