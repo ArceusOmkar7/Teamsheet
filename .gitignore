@@ -25,6 +25,9 @@ downloaded_files/
 scratch/
 *.log
 
+# LaTeX build byproducts
+*.aux
+
 # SQLite temp files
 *.sqlite-journal
 *.db-journal
