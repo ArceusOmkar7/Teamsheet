@@ -53,6 +53,7 @@ from src.data_collection.weather_fetcher import fetch_weather_fast
 from src.data_collection.availability_fetcher import fetch_fpl_bootstrap
 from src.preprocessing.build_schema import build_schema_tables
 from src.features.build_features import build_all_features
+from src.features.spatial_tactical_features import augment_match_features_file
 from src.data_collection.understat_player_fetcher import fetch_player_logs, merge_into_raw
 
 def get_latest_db_info() -> Dict[str, Any]:
@@ -252,6 +253,7 @@ def run_ingestion_pipeline(force: bool = False) -> Dict[str, Any]:
     # 6. Rebuild Feature Store & SQLite Database
     print("\n[Ingestion Pipeline] Recomputing Rolling Features & Elo Ratings...")
     build_all_features()
+    augment_match_features_file()  # build_all_features does not emit the 6 spatial-tactical columns; without this a rebuild silently drops them
 
     new_info = get_latest_db_info()
     elapsed = round(time.time() - start_time, 2)

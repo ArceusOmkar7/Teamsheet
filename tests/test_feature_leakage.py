@@ -24,7 +24,8 @@ def test_dataset_shapes_and_completeness(datasets):
     tf = datasets["team_features"]
     
     assert len(mf) == 2320, f"Expected 2320 match features, got {len(mf)}"
-    assert len(pf) == 55174, f"Expected 55174 player features, got {len(pf)}"
+    n_player_rows = len(pd.read_csv(PROCESSED_DIR / "player_match_stats.csv", usecols=["player_match_id"]))
+    assert len(pf) == n_player_rows, f"Expected {n_player_rows} player features (one per player-match), got {len(pf)}"
     assert len(tf) == 4640, f"Expected 4640 team features, got {len(tf)}"
 
 def test_positional_taxonomy_coverage(datasets):
