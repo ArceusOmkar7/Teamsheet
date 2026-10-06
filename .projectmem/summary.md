@@ -46,7 +46,6 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Frontend visual system is Teamsheet 'Claim and Proof' (see DESIGN.md and .impeccable/design.json): near-white neutral scale, hairline rules, self-hosted Satoshi with tabular figures, lime ring as the only accent, club kit colours as the only team colour. Replaces the turf-green/chalk/gold broadcast aesthetic. [frontend/]
 
 ## Notes
-- gotcha: In FastAPI, default parameter `active_only: bool = Query(False)` evaluates to truthy Query object if called directly in Python tests without passing `active_only=False` explicitly. [src/api/routes.py]
 - lesson: In time-series GBDT ensembles, post-hoc temperature calibration must be fit on honest out-of-fold validation predictions (1,900 OOF matches) rather than in-sample development predictions to prevent temperature collapsing to near-zero. [experiments/run_phase5d.py]
 - Pillar 6A completed: Created soccernet_fetcher.py, skillcorner_fetcher.py, statsbomb_fetcher.py, and spatial_tactical_features.py, augmenting all 2,320 fixtures with 6 spatial-temporal tactical features and persisting canonical freeze-frame coordinates.
 - Pillar 6C completed: Exported PyTorch MatchOrdinalNet and PlayerMLP to ONNX graphs (models/match_ordinal_net.onnx, models/player_mlp.onnx) using dynamo=False. Created OnnxMatchPredictor and OnnxPlayerPredictor with PyTorch fallback. Verified numerical parity (MAE < 1e-4) and sub-millisecond latency (0.008 ms/sample). All 3 tests in test_onnx_parity.py passing cleanly.
@@ -56,6 +55,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Club codes in the DB include NCA (Newcastle, branding had NEW), BUR, COV, HUL, LEE, LUT, NOR, SHU, SUN, WAT, WBA; frontend/src/utils/teamUtils.ts now brands them. /data/features/query total_matched equals the returned (limited) count, not the full match total, so do not show it as a dataset size. [frontend/src/utils/teamUtils.ts]
 - Backend placeholders in custom-fixture inference: src/models/predict_fixture.py hardcodes matchweek=28 and fixed weather (15C, no rain, 15 km/h wind), and attack/defence scores fall back to 1.50/2.00 so attack_vs_defense edges are always -0.50 for custom fixtures; venue is sent as the home club name. Frontend therefore hides matchweek, venue and the attack-vs-defence row. [src/models/predict_fixture.py]
 - New feature: feat(frontend): Teamsheet redesign with every figure sourced from the API [.impeccable/design.json]
+- Merge: chore(projectmem): retire broadcast aesthetic decision in favour of Teamsheet system
 
 ## Key files
 - `.gitignore`
