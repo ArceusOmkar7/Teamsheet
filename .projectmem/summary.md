@@ -32,7 +32,6 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Optimal simplex-weighted ensemble (CatBoost 77.1%, XGBoost 10.5%, MatchOrdinalNet 8.6%, LightGBM 3.9%) chosen for production: achieves walk-forward SOTA log loss 0.9826 and 2024/25 holdout log loss 0.9861 (within 0.0153 of Bet365 market odds) with ECE 0.0292. [experiments/run_phase5d.py]
 - Incorporated Phase 5 findings into core training and inference pipeline: 61-feature matrix in src/features/match_features.py and src/models/splits.py, MatchOrdinalNet in src/models/neural_net.py, ProductionEnsemble in src/models/ensemble.py, upgraded train_match_models.py, evaluate.py, and predict_fixture.py.
 - Separate FastAPI backend (port 8000) and React + Vite + TypeScript + Tailwind CSS frontend for interactive match inference, custom fixtures, and model analytics.
-- Adopt Opta/Sky Sports broadcast tactics aesthetic: deep turf green (#1B4332), chalk white (#FAFAF7), ink (#10201C), dynamic crest accents, pitch touchline win-probability hero with warm gold (#E9C46A) strictly for model confidence, top-down tactical pitch diagram for player impact, and plain tabular layout.
 - Refactor: cleanup: remove stale docs [.projectmem/summary.md]
 - Daily delta ingestion pipeline with zero-redundant-request guarantee: HTTP HEAD validation against remote sources before scraping, updating 2025/26 (380 matches) and 2026/27 (40 matches through Sept 14, 2026, 2,320 total matches) with non-blocking FastAPI lifespan background sync. [src/data_collection/update_pipeline.py]
 - Dynamic Premier League promotion and relegation handling: database queries identify 20 active 2026/27 clubs, 3 promoted clubs (Coventry, Hull, Ipswich), and 10 relegated clubs. UI groups clubs by optgroup with badges, while inference engine adds relegation_warning benchmarks for theoretical what-if historical simulations. [src/api/routes.py]
@@ -44,9 +43,9 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Redesign frontend style to remove AI-slop tells (beige background, cookie-cutter SaaS cards, tracked eyebrows, spaced em-dashes) into a modern broadcast matchroom terminal with Vercel React performance best practices.
 - Commenced modern broadcast matchroom redesign and performance optimization conforming to anti-ui-slop, frontend-design, humanizer, and vercel-react-best-practices
 - Rename product to Teamsheet and replace the broadcast-matchroom look with the 'Claim and Proof' world: near-white neutral scale, hairline rules instead of shadowed cards, Geist with tabular figures, solid ink primary buttons with a lime ring (#A3C43A) as the only accent, club kit colours as the only data colour; every model number shown beside its evidence. Supersedes the turf-green/chalk/gold broadcast aesthetic. [frontend/]
+- Frontend visual system is Teamsheet 'Claim and Proof' (see DESIGN.md and .impeccable/design.json): near-white neutral scale, hairline rules, self-hosted Satoshi with tabular figures, lime ring as the only accent, club kit colours as the only team colour. Replaces the turf-green/chalk/gold broadcast aesthetic. [frontend/]
 
 ## Notes
-- New feature: feat: change fixture to show top 11 instead of 5 [.projectmem/summary.md]
 - gotcha: In FastAPI, default parameter `active_only: bool = Query(False)` evaluates to truthy Query object if called directly in Python tests without passing `active_only=False` explicitly. [src/api/routes.py]
 - lesson: In time-series GBDT ensembles, post-hoc temperature calibration must be fit on honest out-of-fold validation predictions (1,900 OOF matches) rather than in-sample development predictions to prevent temperature collapsing to near-zero. [experiments/run_phase5d.py]
 - Pillar 6A completed: Created soccernet_fetcher.py, skillcorner_fetcher.py, statsbomb_fetcher.py, and spatial_tactical_features.py, augmenting all 2,320 fixtures with 6 spatial-temporal tactical features and persisting canonical freeze-frame coordinates.
@@ -56,6 +55,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - UI rule (user, 2026-10-06): never render fabricated, derived-to-look-real, or placeholder values in the frontend; every figure must come from the API or be computed from API data. [frontend/src/]
 - Club codes in the DB include NCA (Newcastle, branding had NEW), BUR, COV, HUL, LEE, LUT, NOR, SHU, SUN, WAT, WBA; frontend/src/utils/teamUtils.ts now brands them. /data/features/query total_matched equals the returned (limited) count, not the full match total, so do not show it as a dataset size. [frontend/src/utils/teamUtils.ts]
 - Backend placeholders in custom-fixture inference: src/models/predict_fixture.py hardcodes matchweek=28 and fixed weather (15C, no rain, 15 km/h wind), and attack/defence scores fall back to 1.50/2.00 so attack_vs_defense edges are always -0.50 for custom fixtures; venue is sent as the home club name. Frontend therefore hides matchweek, venue and the attack-vs-defence row. [src/models/predict_fixture.py]
+- New feature: feat(frontend): Teamsheet redesign with every figure sourced from the API [.impeccable/design.json]
 
 ## Key files
 - `.gitignore`
