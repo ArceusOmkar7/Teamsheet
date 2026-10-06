@@ -1,0 +1,174 @@
+\documentclass[tikz,border=25pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, backgrounds}
+\usepackage{amsmath, amssymb}
+
+\definecolor{skyFill}{HTML}{E0F2FE}
+\definecolor{skyStroke}{HTML}{0284C7}
+\definecolor{greenFill}{HTML}{DCFCE7}
+\definecolor{greenStroke}{HTML}{16A34A}
+\definecolor{amberFill}{HTML}{FEF3C7}
+\definecolor{amberStroke}{HTML}{D97706}
+\definecolor{peachFill}{HTML}{FFEDD5}
+\definecolor{peachStroke}{HTML}{EA580C}
+\definecolor{purpleFill}{HTML}{EDE9FE}
+\definecolor{purpleStroke}{HTML}{7C3AED}
+\definecolor{containerFill}{HTML}{F8FAFC}
+\definecolor{containerStroke}{HTML}{0284C7}
+\definecolor{textDark}{HTML}{0F172A}
+\definecolor{textMuted}{HTML}{64748B}
+\definecolor{edgeColor}{HTML}{CBD5E1}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily,
+    >=Stealth,
+    inNeuron/.style={circle, draw=textMuted, fill=white, line width=1.1pt, minimum size=18pt, inner sep=0pt, font=\scriptsize\bfseries},
+    h1Neuron/.style={circle, draw=skyStroke, fill=skyFill, line width=1.1pt, minimum size=18pt, inner sep=0pt, font=\scriptsize\bfseries},
+    h2Neuron/.style={circle, draw=skyStroke, fill=skyFill, line width=1.1pt, minimum size=18pt, inner sep=0pt, font=\scriptsize\bfseries},
+    out1Neuron/.style={circle, draw=greenStroke, fill=greenFill, line width=1.2pt, minimum size=20pt, inner sep=0pt, font=\scriptsize\bfseries},
+    out2Neuron/.style={circle, draw=peachStroke, fill=peachFill, line width=1.1pt, minimum size=17pt, inner sep=0pt, font=\scriptsize\bfseries},
+    drawNeuron/.style={circle, draw=amberStroke, fill=amberFill, line width=1.5pt, minimum size=19pt, inner sep=0pt, font=\scriptsize\bfseries},
+    boxBlock/.style 2 args={draw=#1, fill=#2, line width=1.1pt, rounded corners=6pt, text=textDark, align=center, inner sep=7pt},
+    annotBadge/.style={draw=skyStroke, fill=white, line width=0.8pt, rounded corners=4pt, font=\scriptsize, align=center, inner sep=4.5pt}
+]
+
+  % ==========================================
+  % LAYER 0: INPUT LAYER (x in R^61)
+  % ==========================================
+  \node[inNeuron] (in1) at (0, 2.0) {$x_1$};
+  \node[inNeuron] (in2) at (0, 1.1) {$x_2$};
+  \node[inNeuron] (in3) at (0, 0.2) {$x_3$};
+  \node at (0, -0.55) {\large$\vdots$};
+  \node[inNeuron] (inD) at (0, -1.3) {$x_{61}$};
+
+  \node[font=\bfseries\small, align=center] at (0, 3.4) {Input Layer\\$\mathbf{x} \in \mathbb{R}^{61}$};
+  \node[font=\scriptsize, text=textMuted, align=center] at (0, -2.2) {StandardScaled\\Elo $\cdot$ Form $\cdot$ Rest $\cdot$ XI};
+
+  % ==========================================
+  % SHARED BOTTLENECK BACKBONE CONTAINER
+  % ==========================================
+  \draw[draw=containerStroke, line width=1.2pt, fill=containerFill, rounded corners=8pt] (1.8, -2.8) rectangle (7.8, 3.6);
+  \node[fill=skyStroke, text=white, font=\scriptsize\bfseries, rounded corners=3.5pt, inner sep=3.5pt, align=center] at (4.8, 3.6) {Shared Bottleneck Backbone\\{\tiny (Regularized Anti-Overfitting)}};
+
+  % ==========================================
+  % LAYER 1: HIDDEN LAYER 1 (64 units)
+  % ==========================================
+  \node[font=\bfseries\small, align=center] at (3.3, 2.95) {Bottleneck $L_1$\\($64$ units)};
+
+  \node[h1Neuron] (h1_1) at (3.3, 2.1) {$h_1^{(1)}$};
+  \node[h1Neuron] (h1_2) at (3.3, 1.2) {$h_2^{(1)}$};
+  \node[h1Neuron] (h1_3) at (3.3, 0.3) {$h_3^{(1)}$};
+  \node at (3.3, -0.45) {\large$\vdots$};
+  \node[h1Neuron] (h1_k) at (3.3, -1.2) {$h_{64}^{(1)}$};
+
+  % Activation 1 Badge
+  \node[annotBadge] (act1) at (3.3, -2.1) {
+    \textbf{LayerNorm + GELU}\\
+    \textit{Dropout (0.25)}
+  };
+
+  % Connect Input to Hidden 1 (dense mesh)
+  \foreach \i in {in1, in2, in3, inD} {
+    \foreach \j in {h1_1, h1_2, h1_3, h1_k} {
+      \draw[edgeColor, line width=0.5pt] (\i) -- (\j);
+    }
+  }
+
+  % ==========================================
+  % LAYER 2: HIDDEN LAYER 2 (32 units)
+  % ==========================================
+  \node[font=\bfseries\small, align=center] at (6.3, 2.95) {Bottleneck $L_2$\\($32$ units)};
+
+  \node[h2Neuron] (h2_1) at (6.3, 1.7) {$h_1^{(2)}$};
+  \node[h2Neuron] (h2_2) at (6.3, 0.7) {$h_2^{(2)}$};
+  \node at (6.3, -0.1) {\large$\vdots$};
+  \node[h2Neuron] (h2_k) at (6.3, -0.9) {$h_{32}^{(2)}$};
+
+  % Activation 2 Badge
+  \node[annotBadge] (act2) at (6.3, -2.1) {
+    \textbf{LayerNorm + GELU}\\
+    \textit{Dropout (0.25)}
+  };
+
+  % Connect Hidden 1 to Hidden 2
+  \foreach \i in {h1_1, h1_2, h1_3, h1_k} {
+    \foreach \j in {h2_1, h2_2, h2_k} {
+      \draw[edgeColor, line width=0.5pt] (\i) -- (\j);
+    }
+  }
+
+  % ==========================================
+  % HEAD 1: OUTCOME HEAD (1X2)
+  % ==========================================
+  \node[font=\bfseries\small, text=greenStroke, align=center] at (10.0, 3.4) {Head 1: Outcome (1X2)};
+
+  \node[out1Neuron] (outH) at (10.0, 2.5) {$z_H$};
+  \node[out1Neuron] (outD) at (10.0, 1.5) {$z_D$};
+  \node[out1Neuron] (outA) at (10.0, 0.5) {$z_A$};
+
+  % Connect Hidden 2 to Head 1
+  \foreach \i in {h2_1, h2_2, h2_k} {
+    \foreach \j in {outH, outD, outA} {
+      \draw[greenStroke!50, line width=0.6pt] (\i) -- (\j);
+    }
+  }
+
+  % Softmax 1 & Smooth Loss
+  \node[boxBlock={greenStroke}{white}, right=0.8cm of outD, text width=3.8cm] (loss1) {
+    \textbf{Softmax} $\to [P_H, P_D, P_A]$\\[3pt]
+    \textbf{Smooth Cross-Entropy:}\\[1pt]
+    $\mathcal{L}_{\text{1X2}} = -\sum_c q_c \log P_c$\\[2pt]
+    {\scriptsize Label smoothing $\epsilon = 0.05$}
+  };
+
+  \draw[->, line width=1.3pt, greenStroke] (outD) -- (loss1);
+
+  % ==========================================
+  % HEAD 2: DISCRETE GOAL MARGIN HEAD ({-3..+3})
+  % ==========================================
+  \node[font=\bfseries\small, text=peachStroke, align=center] at (10.0, -0.2) {Head 2: Margin $\Delta G$};
+
+  \node[out2Neuron] (m_neg3) at (10.0, -0.9) {$-3$};
+  \node[out2Neuron] (m_neg2) at (10.0, -1.5) {$-2$};
+  \node[out2Neuron] (m_neg1) at (10.0, -2.1) {$-1$};
+  \node[drawNeuron] (m_zero) at (10.0, -2.7) {$0$};
+  \node[out2Neuron] (m_pos1) at (10.0, -3.3) {$+1$};
+  \node[out2Neuron] (m_pos2) at (10.0, -3.9) {$+2$};
+  \node[out2Neuron] (m_pos3) at (10.0, -4.5) {$+3$};
+
+  % Connect Hidden 2 to Head 2
+  \foreach \i in {h2_1, h2_2, h2_k} {
+    \foreach \j in {m_neg3, m_neg2, m_neg1, m_zero, m_pos1, m_pos2, m_pos3} {
+      \draw[peachStroke!45, line width=0.5pt] (\i) -- (\j);
+    }
+  }
+
+  % Softmax 2 & Margin Loss
+  \node[boxBlock={peachStroke}{white}, right=0.8cm of m_zero, text width=3.8cm] (loss2) {
+    \textbf{Softmax} $\to P(\Delta G = k)$\\[3pt]
+    \textbf{Weighted Margin Loss:}\\[1pt]
+    $\lambda \cdot \mathcal{L}_{\text{margin}} = 0.35 \cdot \text{CE}$\\[2pt]
+    {\scriptsize \textbf{Margin 0} directly aligns with draws}
+  };
+
+  \draw[->, line width=1.3pt, peachStroke] (m_zero) -- (loss2);
+
+  % ==========================================
+  % JOINT LOSS RECONVERGENCE
+  % ==========================================
+  \node[circle, draw=purpleStroke, fill=purpleFill, line width=1.3pt, inner sep=3.5pt, font=\large\bfseries] (plus) at (16.4, -0.6) {$\oplus$};
+
+  \draw[->, line width=1.3pt, color=textDark] (loss1.east) -- ++(0.6,0) |- (plus.north);
+  \draw[->, line width=1.3pt, color=textDark] (loss2.east) -- ++(0.6,0) |- (plus.south);
+
+  \node[boxBlock={purpleStroke}{purpleFill}, right=0.8cm of plus, text width=4.3cm] (joint) {
+    \textbf{Joint Training Objective}\\[4pt]
+    $\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{1X2}} + 0.35 \cdot \mathcal{L}_{\text{margin}}$\\[4pt]
+    {\scriptsize Multi-task gradient flow regularizes both heads simultaneously}
+  };
+
+  \draw[->, line width=1.3pt, color=purpleStroke] (plus) -- (joint);
+
+\end{tikzpicture}
+\end{document}

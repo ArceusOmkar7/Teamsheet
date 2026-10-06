@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teamsheet — Quantitative Football Intelligence & Prediction Engine</title>
+
+  <!-- High-End Harmonious Typography: Space Grotesk + Plus Jakarta Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;450;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet">
+
+  <!-- KaTeX Local + CDN Fallback for pristine mathematical rendering -->
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="vendor/katex/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      --teal: #00a896;
+      --teal-light: #e0f2fe;
+      --yellow: #ffde00;
+      --pink: #ff2a85;
+      --pink-light: #ffe4e6;
+      --green: #10b981;
+      --green-light: #dcfce7;
+      --black: #000000;
+      --white: #ffffff;
+      --bg-page: #0b0f17;
+      --card-bg: #ffffff;
+      --text-title: #0f172a;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --border-width: 2.5px;
+      --shadow-main: 5px 5px 0px #000000;
+      --shadow-sm: 3px 3px 0px #000000;
+      --shadow-lg: 8px 8px 0px #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-body);
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 1.25rem;
+      overflow-x: hidden;
+    }
+
+    /* Presentation Frame (16:9 Aspect Ratio) */
+    .deck-container {
+      position: relative;
+      width: 100%;
+      max-width: 1240px;
+      aspect-ratio: 16 / 9;
+      background: var(--white);
+      border: var(--border-width) solid var(--black);
+      box-shadow: var(--shadow-lg);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Slide Visibility Engine */
+    .slide {
+      display: none !important;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      position: relative;
+      background: var(--white);
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex !important;
+    }
+
+    /* Top Banner Strip */
+    .top-banner {
+      height: 58px;
+      background: var(--yellow);
+      border-bottom: var(--border-width) solid var(--black);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 1.75rem;
+      flex-shrink: 0;
+      z-index: 10;
+      position: relative;
+    }
+
+    .brand-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--black);
+      text-transform: uppercase;
+    }
+
+    /* 12-Point Starburst Slide Counter Stamp */
+    .starburst-badge {
+      width: 40px;
+      height: 40px;
+      background: var(--white);
+      border: 2px solid var(--black);
+      clip-path: polygon(50% 0%, 63% 15%, 80% 10%, 82% 28%, 98% 35%, 89% 50%, 98% 65%, 82% 72%, 80% 90%, 63% 85%, 50% 100%, 37% 85%, 20% 90%, 18% 72%, 2% 65%, 11% 50%, 2% 35%, 18% 28%, 20% 10%, 37% 15%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--black);
+      box-shadow: 1px 1px 0px #000;
+    }
+
+    /* Slide Content Body */
+    .slide-body {
+      flex: 1;
+      padding: 1rem 1.85rem 1.15rem 1.85rem;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .slide-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .slide-body::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    /* Harmonious Typographic Scale */
+    .slide-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-title);
+      line-height: 1.2;
+      margin-bottom: 0.75rem;
+    }
+
+    .kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.15rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* Neo-Brutalist Cards */
+    .nb-card {
+      background: var(--white);
+      border: var(--border-width) solid var(--black);
+      border-radius: 10px;
+      box-shadow: var(--shadow-main);
+      padding: 1.15rem;
+      position: relative;
+    }
+
+    .nb-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      border: 2px solid var(--black);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Floating Pop Patterns & Doodles */
+    .doodle {
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+      transition: transform 0.2s ease;
+    }
+
+    /* KaTeX formula sizing and spacing */
+    .katex {
+      font-size: 1.05em;
+    }
+
+    /* ========================================================================= */
+    /* SLIDE 1: COVER SLIDE (TEAL BACKGROUND WITH VIBRANT POP DOODLES)           */
+    /* ========================================================================= */
+    .slide-cover {
+      background: var(--teal);
+      height: 100%;
+      position: relative;
+      padding: 2rem;
+    }
+
+    .slide-cover.active {
+      display: flex !important;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cover-card {
+      background: var(--white);
+      border: 3.5px solid var(--black);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      width: 90%;
+      max-width: 840px;
+      padding: 3rem 2.25rem;
+      text-align: center;
+      position: relative;
+      z-index: 5;
+    }
+
+    .cover-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 76px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.0;
+      color: var(--black);
+      margin-bottom: 0.75rem;
+    }
+
+    .cover-sub {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--pink);
+      margin-bottom: 1.6rem;
+      letter-spacing: -0.01em;
+    }
+
+    .cover-divider {
+      width: 140px;
+      height: 3.5px;
+      background: var(--black);
+      margin: 0 auto 1.6rem auto;
+      border-radius: 2px;
+    }
+
+    .cover-author-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+
+    .cover-author-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 27px;
+      font-weight: 700;
+      color: var(--black);
+      letter-spacing: -0.015em;
+    }
+
+    /* SLIDE 2: DOMAIN UNDERSTANDING */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.35rem;
+      flex: 1;
+      z-index: 2;
+    }
+
+    .card-h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-title);
+      margin: 0.1rem 0 0.6rem 0;
+    }
+
+    /* Story Flow Steps */
+    .flow-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .flow-step {
+      background: #f8fafc;
+      border: 1.5px solid var(--black);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      position: relative;
+      box-shadow: 2px 2px 0px #000;
+    }
+
+    .flow-step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.2rem;
+    }
+
+    .flow-step-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      border: 1px solid var(--black);
+    }
+
+    .flow-step-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-title);
+      letter-spacing: -0.01em;
+    }
+
+    .flow-step-desc {
+      font-size: 11px;
+      line-height: 1.42;
+      color: var(--text-body);
+    }
+
+    .flow-connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 12px;
+      font-weight: 800;
+      font-size: 11px;
+      color: var(--black);
+      user-select: none;
+    }
+
+    .paradigm-banner {
+      background: var(--black);
+      color: var(--white);
+      border-radius: 8px;
+      padding: 0.45rem 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.65rem;
+      flex-shrink: 0;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .bullet-list li {
+      font-size: 13.5px;
+      line-height: 1.58;
+      color: var(--text-body);
+      position: relative;
+      padding-left: 1.35rem;
+    }
+
+    .bullet-list li::before {
+      content: "■";
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-size: 10px;
+      color: var(--black);
+    }
+
+    .bullet-list strong {
+      color: var(--text-title);
+      font-weight: 700;
+    }
+
+    /* SLIDE 3: DATA ECOSYSTEM */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .stat-badge {
+      border: 2px solid var(--black);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sm);
+      padding: 0.45rem 0.75rem;
+    }
+
+    .stat-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--black);
+      line-height: 1.2;
+      margin-top: 0.1rem;
+    }
+
+    .data-spec-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.95fr 1fr;
+      gap: 0.65rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .spec-card {
+      background: var(--white);
+      border: 2px solid var(--black);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sm);
+      padding: 0.45rem 0.75rem;
+    }
+
+    .spec-card-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.15rem;
+    }
+
+    .spec-card-body {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-body);
+    }
+
+    .schema-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    .schema-table th {
+      background: var(--black);
+      color: var(--white);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      padding: 0.4rem 0.75rem;
+      text-align: left;
+    }
+
+    .schema-table td {
+      padding: 0.35rem 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      color: var(--text-body);
+      vertical-align: middle;
+      line-height: 1.35;
+    }
+
+    .schema-table tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    .col-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      color: #0369a1;
+      font-size: 11.5px;
+    }
+
+    .col-cat {
+      display: inline-block;
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+      border: 1px solid var(--black);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 600;
+    }
+
+    /* SLIDES 4 & 5: HERO ARCHITECTURE DIAGRAMS (MAXIMIZED SCALE & FIT) */
+    .hero-diagram-card {
+      flex: 1;
+      min-height: 400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--white);
+      border: var(--border-width) solid var(--black);
+      border-radius: 10px;
+      box-shadow: var(--shadow-main);
+      padding: 0.25rem 0.5rem;
+      margin-bottom: 0.65rem;
+      overflow: hidden;
+    }
+
+    .hero-diagram-card img {
+      width: 100%;
+      height: 100%;
+      max-height: 440px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .diagram-legend-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65rem;
+      flex-shrink: 0;
+    }
+
+    .legend-chip {
+      background: var(--white);
+      border: 2px solid var(--black);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sm);
+      padding: 0.4rem 0.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .legend-chip::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .legend-chip.teal::before {
+      background: var(--teal);
+    }
+
+    .legend-chip.yellow::before {
+      background: var(--yellow);
+    }
+
+    .legend-chip.pink::before {
+      background: var(--pink);
+    }
+
+    .legend-chip-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-title);
+      margin-bottom: 0.1rem;
+    }
+
+    .legend-chip-desc {
+      font-size: 11px;
+      line-height: 1.38;
+      color: var(--text-body);
+    }
+
+    /* SLIDE 6: BENCHMARKS */
+    .benchmark-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1.35rem;
+      flex: 1;
+    }
+
+    .benchmark-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      border: 2px solid var(--black);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .benchmark-table th {
+      background: var(--black);
+      color: var(--white);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0.65rem 0.9rem;
+      text-align: left;
+    }
+
+    .benchmark-table td {
+      padding: 0.65rem 0.9rem;
+      border-bottom: 1px solid #e2e8f0;
+      color: var(--text-body);
+    }
+
+    .benchmark-table tr.highlight td {
+      background: var(--green-light);
+      font-weight: 700;
+      color: #15803d;
+    }
+
+    /* Presentation Controls Bar */
+    .deck-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 1240px;
+      margin-top: 1rem;
+      padding: 0 0.5rem;
+      color: #94a3b8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    .btn-nav {
+      background: var(--yellow);
+      border: 2px solid var(--black);
+      color: var(--black);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 0.45rem 1.1rem;
+      border-radius: 6px;
+      box-shadow: 2px 2px 0px #000;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .btn-nav:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px #000;
+    }
+
+    .btn-nav:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px #000;
+    }
+
+    .slide-indicator {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      color: #f1f5f9;
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="deck-container" id="deck">
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 1: COVER SLIDE                                                  -->
+    <!-- ===================================================================== -->
+    <div class="slide slide-cover active" id="slide-1">
+
+      <!-- Pop Vector Doodles & Fractals (Reference Style) -->
+      <!-- Cloud 1 (Top Left) -->
+      <svg class="doodle" style="top: 30px; left: 40px; transform: rotate(-8deg);" width="110" height="65"
+        viewBox="0 0 100 60">
+        <path
+          d="M 20 45 C 10 45, 5 35, 15 25 C 10 15, 25 5, 40 12 C 50 2, 70 5, 75 18 C 90 15, 95 30, 88 42 C 95 50, 85 58, 75 55 C 65 60, 30 60, 20 45 Z"
+          fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round" />
+      </svg>
+
+      <!-- Cloud 2 (Bottom Right) -->
+      <svg class="doodle" style="bottom: 35px; right: 50px; transform: rotate(6deg);" width="120" height="70"
+        viewBox="0 0 100 60">
+        <path
+          d="M 20 45 C 10 45, 5 35, 15 25 C 10 15, 25 5, 40 12 C 50 2, 70 5, 75 18 C 90 15, 95 30, 88 42 C 95 50, 85 58, 75 55 C 65 60, 30 60, 20 45 Z"
+          fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round" />
+      </svg>
+
+      <!-- Coin Stack (Top Right) -->
+      <svg class="doodle" style="top: 45px; right: 80px; transform: rotate(14deg);" width="65" height="65"
+        viewBox="0 0 60 60">
+        <ellipse cx="30" cy="46" rx="20" ry="8" fill="#ffde00" stroke="#000000" stroke-width="2.5" />
+        <ellipse cx="30" cy="36" rx="20" ry="8" fill="#ffde00" stroke="#000000" stroke-width="2.5" />
+        <ellipse cx="30" cy="26" rx="20" ry="8" fill="#ffde00" stroke="#000000" stroke-width="2.5" />
+        <ellipse cx="30" cy="26" rx="13" ry="5" fill="none" stroke="#000000" stroke-width="1.5"
+          stroke-dasharray="2 2" />
+      </svg>
+
+      <!-- Sparkle Star 1 (Left) -->
+      <svg class="doodle" style="top: 180px; left: 80px; transform: rotate(12deg);" width="48" height="48"
+        viewBox="0 0 50 50">
+        <path d="M 25 0 Q 25 25 0 25 Q 25 25 25 50 Q 25 25 50 25 Q 25 25 25 0 Z" fill="#ffde00" stroke="#000000"
+          stroke-width="2.5" />
+      </svg>
+
+      <!-- Sparkle Star 2 (Right) -->
+      <svg class="doodle" style="bottom: 160px; right: 70px; transform: rotate(-15deg);" width="44" height="44"
+        viewBox="0 0 50 50">
+        <path d="M 25 0 Q 25 25 0 25 Q 25 25 25 50 Q 25 25 50 25 Q 25 25 25 0 Z" fill="#ff2a85" stroke="#000000"
+          stroke-width="2.5" />
+      </svg>
+
+      <!-- Fractal Asterisk (Bottom Left) -->
+      <svg class="doodle" style="bottom: 40px; left: 70px; transform: rotate(-10deg);" width="55" height="55"
+        viewBox="0 0 60 60">
+        <line x1="30" y1="5" x2="30" y2="55" stroke="#000000" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="5" y1="30" x2="55" y2="30" stroke="#000000" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="12" y1="12" x2="48" y2="48" stroke="#000000" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="12" y1="48" x2="48" y2="12" stroke="#000000" stroke-width="3.5" stroke-linecap="round" />
+        <circle cx="30" cy="30" r="5" fill="#ffde00" stroke="#000000" stroke-width="2" />
+      </svg>
+
+      <!-- Halftone Dot Grid (Top Center) -->
+      <svg class="doodle" style="top: 25px; left: 46%; opacity: 0.75;" width="70" height="40" viewBox="0 0 70 40">
+        <circle cx="10" cy="10" r="2.5" fill="#000000" />
+        <circle cx="25" cy="10" r="2.5" fill="#000000" />
+        <circle cx="40" cy="10" r="2.5" fill="#000000" />
+        <circle cx="55" cy="10" r="2.5" fill="#000000" />
+        <circle cx="10" cy="25" r="2.5" fill="#000000" />
+        <circle cx="25" cy="25" r="2.5" fill="#000000" />
+        <circle cx="40" cy="25" r="2.5" fill="#000000" />
+        <circle cx="55" cy="25" r="2.5" fill="#000000" />
+      </svg>
+
+      <!-- Center Hero Card: Pure & Clean -->
+      <div class="cover-card">
+        <h1 class="cover-title">TEAMSHEET</h1>
+        <div class="cover-sub">Quantitative Football Intelligence &amp; Multi-Modal Match Prediction</div>
+        <div class="cover-divider"></div>
+
+        <div class="cover-author-lbl">Created By</div>
+        <div class="cover-author-name">Omkar Anil Mahindrakar (23000233)</div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 2: DOMAIN UNDERSTANDING                                         -->
+    <!-- ===================================================================== -->
+    <!-- ===================================================================== -->
+    <!-- SLIDE 2: DOMAIN UNDERSTANDING                                         -->
+    <!-- ===================================================================== -->
+    <div class="slide" id="slide-2">
+      <div class="top-banner">
+        <div class="brand-logo">TEAMSHEET</div>
+        <div class="starburst-badge">2</div>
+      </div>
+      <div class="slide-body">
+        <!-- Background Pop Doodles -->
+        <svg class="doodle" style="top: 14px; right: 26px; transform: rotate(12deg);" width="38" height="38"
+          viewBox="0 0 50 50">
+          <path d="M 25 0 Q 25 25 0 25 Q 25 25 25 50 Q 25 25 50 25 Q 25 25 25 0 Z" fill="#ff2a85" stroke="#000000"
+            stroke-width="2.5" />
+        </svg>
+        <svg class="doodle" style="bottom: 12px; left: 16px; opacity: 0.65;" width="55" height="28" viewBox="0 0 60 30">
+          <circle cx="10" cy="10" r="2" fill="#000" />
+          <circle cx="25" cy="10" r="2" fill="#000" />
+          <circle cx="40" cy="10" r="2" fill="#000" />
+          <circle cx="10" cy="22" r="2" fill="#000" />
+          <circle cx="25" cy="22" r="2" fill="#000" />
+          <circle cx="40" cy="22" r="2" fill="#000" />
+        </svg>
+
+        <div class="kicker" style="color: var(--black);">Project Motivation &bull; Domain Paradox &amp; Problem Framing
+        </div>
+        <h2 class="slide-title">The Modeling Paradox: Why Football Defies Standard Analytics</h2>
+
+        <!-- High-Impact Framing / Pitch Opener -->
+        <div class="nb-card"
+          style="padding: 0.55rem 0.85rem; margin-bottom: 0.65rem; border-left: 4px solid var(--black); background: #f8fafc; box-shadow: 2px 2px 0px #000; flex-shrink: 0;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.15rem;">
+            <span class="kicker" style="color: var(--black); font-size: 9.5px; margin: 0;">The Analytical Paradox &bull;
+              Beyond Historical Box Scores</span>
+            <span class="nb-pill"
+              style="background: var(--yellow); font-size: 8.5px; padding: 0.1rem 0.45rem; border-width: 1.5px;">DOMAIN
+              REALITY</span>
+          </div>
+          <div style="font-size: 11px; line-height: 1.42; color: var(--text-title);">
+            Football is the world's most watched sport, but mathematically the hardest to model. While cricket or
+            basketball offer hundreds of discrete scoring events per game, football averages under three goals: 90
+            minutes of territorial dominance can be erased by a single deflection. Most predictive models rely solely on
+            historical match results, remaining blind to how teams control pitch space, how schedule congestion drains
+            players, and who actually steps onto the pitch at kickoff.
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <!-- Left Card: The Problem Story (3 Progressive Breakdowns) -->
+          <div class="nb-card" style="box-shadow: 4px 4px 0px #000; display: flex; flex-direction: column;">
+            <div class="kicker" style="color: var(--pink);">The Challenge &bull; 3 Modeling Roadblocks</div>
+            <h3 class="card-h3" style="font-size: 15px; margin-bottom: 0.35rem;">Limits of Traditional Models</h3>
+
+            <div class="flow-container">
+              <!-- Stage 1 -->
+              <div class="flow-step" style="border-left: 3.5px solid var(--pink);">
+                <div class="flow-step-header">
+                  <span class="flow-step-title">1. Low-Scoring Noise</span>
+                  <span class="flow-step-tag" style="background: #ffe4e6; color: #be123c;">Domain Reality</span>
+                </div>
+                <div class="flow-step-desc">
+                  Football matches average ~2.7 goals. Singular referee calls, deflections, and finishing variance
+                  frequently decouple final scores from underlying chance creation ($\text{xG}$).
+                </div>
+              </div>
+
+              <div class="flow-connector">&darr;</div>
+
+              <!-- Stage 2 -->
+              <div class="flow-step" style="border-left: 3.5px solid var(--pink);">
+                <div class="flow-step-header">
+                  <span class="flow-step-title">2. The Draw Dilemma</span>
+                  <span class="flow-step-tag" style="background: #ffe4e6; color: #be123c;">Class Imbalance</span>
+                </div>
+                <div class="flow-step-desc">
+                  Draws account for ~23% of matches but carry high entropy. Standard symmetric $\arg\max$ decision rules
+                  collapse to 0% draw recall, missing ~87 fixtures per season.
+                </div>
+              </div>
+
+              <div class="flow-connector">&darr;</div>
+
+              <!-- Stage 3 -->
+              <div class="flow-step" style="border-left: 3.5px solid var(--pink);">
+                <div class="flow-step-header">
+                  <span class="flow-step-title">3. Spatial &amp; Temporal Blindness</span>
+                  <span class="flow-step-tag" style="background: #ffe4e6; color: #be123c;">Data Leakage</span>
+                </div>
+                <div class="flow-step-desc">
+                  Box scores omit defensive shape and counter-attack pace. Naive cross-validation leaks future transfers
+                  and manager changes into past matches.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Card: The Solution Story (3 Direct Architectural Fixes) -->
+          <div class="nb-card" style="box-shadow: 4px 4px 0px #000; display: flex; flex-direction: column;">
+            <div class="kicker" style="color: var(--teal);">The Approach &bull; Teamsheet Engine</div>
+            <h3 class="card-h3" style="font-size: 15px; margin-bottom: 0.35rem;">Unified Multi-Modal Architecture</h3>
+
+            <div class="flow-container">
+              <!-- Fix 1 -->
+              <div class="flow-step" style="border-left: 3.5px solid var(--teal);">
+                <div class="flow-step-header">
+                  <span class="flow-step-title">1. 61 Pre-Kickoff Signals</span>
+                  <span class="flow-step-tag" style="background: #e0f2fe; color: #0369a1;">Data Foundation</span>
+                </div>
+                <div class="flow-step-desc">
+                  Ingests 2,320 fixtures into a 12-table relational DB with strict temporal cutoffs ($t < T$) across
+                    pre-lineup ($T - 24\text{h}$) and confirmed lineup ($T - 60\text{min}$) horizons. </div>
+                </div>
+
+                <div class="flow-connector">&darr;</div>
+
+                <!-- Fix 2 -->
+                <div class="flow-step" style="border-left: 3.5px solid var(--teal);">
+                  <div class="flow-step-header">
+                    <span class="flow-step-title">2. Pitch Geometry from Broadcast</span>
+                    <span class="flow-step-tag" style="background: #e0f2fe; color: #0369a1;">Spatial Tracking</span>
+                  </div>
+                  <div class="flow-step-desc">
+                    Planar homography and tracking map camera pixels to meter coordinates, measuring block compactness
+                    ($582\,\text{m}^2$) and transition pace ($6.8\,\text{m/s}$).
+                  </div>
+                </div>
+
+                <div class="flow-connector">&darr;</div>
+
+                <!-- Fix 3 -->
+                <div class="flow-step" style="border-left: 3.5px solid var(--teal);">
+                  <div class="flow-step-header">
+                    <span class="flow-step-title">3. MatchOrdinalNet &amp; Calibration</span>
+                    <span class="flow-step-tag" style="background: #e0f2fe; color: #0369a1;">Ordinal Modeling</span>
+                  </div>
+                  <div class="flow-step-desc">
+                    Regularized bottleneck ($61 \to 64 \to 32$) with dual heads: 1X2 outcomes and discrete margins where
+                    margin 0 reinforces draws. Temperature scaling calibrates probabilities ($\text{ECE} = 0.0343$).
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Narrative Bridge Banner -->
+          <div class="paradigm-banner"
+            style="background: var(--black); color: var(--white); border-radius: 8px; padding: 0.45rem 0.85rem; display: flex; align-items: center; justify-content: space-between; margin-top: 0.55rem; flex-shrink: 0;">
+            <div style="font-size: 11px;">
+              <span
+                style="color: var(--yellow); font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 9.5px; letter-spacing: 0.05em; text-transform: uppercase;">Core
+                Objective:</span>
+              <span style="margin-left: 0.35rem;">Integrate player availability, spatial tracking, and calibrated
+                ordinal modeling into a leak-free matchday prediction system.</span>
+            </div>
+            <span class="nb-pill"
+              style="background: var(--teal); color: var(--white); border-color: var(--white); padding: 0.15rem 0.55rem; font-size: 9px; border-width: 1.5px;">SYSTEM
+              ARCHITECTURE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- SLIDE 3: DATA ECOSYSTEM & FEATURE SCHEMA                              -->
+      <!-- ===================================================================== -->
+      <div class="slide" id="slide-3">
+        <div class="top-banner">
+          <div class="brand-logo">TEAMSHEET</div>
+          <div class="starburst-badge">3</div>
+        </div>
+        <div class="slide-body">
+          <!-- Background Pop Doodles -->
+          <svg class="doodle" style="top: 14px; right: 28px; transform: rotate(-8deg);" width="36" height="36"
+            viewBox="0 0 50 50">
+            <path d="M 25 0 Q 25 25 0 25 Q 25 25 25 50 Q 25 25 50 25 Q 25 25 25 0 Z" fill="#ffde00" stroke="#000000"
+              stroke-width="2.5" />
+          </svg>
+          <svg class="doodle" style="bottom: 12px; right: 25px; opacity: 0.65;" width="55" height="28"
+            viewBox="0 0 60 30">
+            <circle cx="10" cy="10" r="2" fill="#000" />
+            <circle cx="25" cy="10" r="2" fill="#000" />
+            <circle cx="40" cy="10" r="2" fill="#000" />
+            <circle cx="10" cy="22" r="2" fill="#000" />
+            <circle cx="25" cy="22" r="2" fill="#000" />
+            <circle cx="40" cy="22" r="2" fill="#000" />
+          </svg>
+
+          <div class="kicker" style="color: var(--teal);">Data Ecosystem &bull; Feature Pipeline</div>
+          <h2 class="slide-title">2,320 Completed Fixtures, 55,174 Records &amp; 61 Signals</h2>
+
+          <!-- Stat Badges Bar -->
+          <div class="stats-bar">
+            <div class="stat-badge" style="background: var(--yellow);">
+              <div class="stat-lbl">Completed Matches</div>
+              <div class="stat-num">2,320 Fixtures</div>
+            </div>
+            <div class="stat-badge" style="background: var(--teal); color: white;">
+              <div class="stat-lbl" style="color: white;">Seasons Ingested</div>
+              <div class="stat-num">6 Seasons (20-26)</div>
+            </div>
+            <div class="stat-badge" style="background: var(--pink); color: white;">
+              <div class="stat-lbl" style="color: white;">Player Match Logs</div>
+              <div class="stat-num">55,174 Records</div>
+            </div>
+            <div class="stat-badge" style="background: var(--green); color: white;">
+              <div class="stat-lbl" style="color: white;">Engineered Features</div>
+              <div class="stat-num">61 Signals</div>
+            </div>
+          </div>
+
+          <!-- Data Architecture & Protocol Grid -->
+          <div class="data-spec-grid">
+            <div class="spec-card">
+              <div class="spec-card-kicker" style="color: var(--teal);">Data Sources &bull; 12-Table SQLite</div>
+              <div class="spec-card-body">
+                <strong>Sources:</strong> Football-Data.co.uk (results/odds), Understat (shot $xG$), FPL API
+                (lineups/injuries). Ingested into 12 relational SQLite tables with strict $t < T$ cutoffs. </div>
+              </div>
+
+              <div class="spec-card">
+                <div class="spec-card-kicker" style="color: var(--pink);">Class Balance &bull; Target Outcomes</div>
+                <div class="spec-card-body">
+                  <strong>Home:</strong> 43.2% (1,003) &bull; <strong>Draw:</strong> 22.8% (529) &bull;
+                  <strong>Away:</strong> 34.0% (788)<br>
+                  Draw entropy is addressed via margin auxiliary loss and asymmetric decision rules.
+                </div>
+              </div>
+
+              <div class="spec-card">
+                <div class="spec-card-kicker" style="color: var(--green);">Validation Protocol &bull; Walk-Forward</div>
+                <div class="spec-card-body">
+                  <strong>Temporal Split:</strong> 5-fold expanding chronological walk-forward splits (2020–2025).
+                  2025/26 season held out as unseen out-of-sample benchmark test.
+                </div>
+              </div>
+            </div>
+
+            <!-- Schema Table Card (Properly Balanced with Full Signal Coverage) -->
+            <div class="nb-card" style="padding: 0; overflow: hidden; flex: 1;">
+              <table class="schema-table">
+                <thead>
+                  <tr>
+                    <th style="width: 21%;">Column Name</th>
+                    <th style="width: 14%;">Category</th>
+                    <th style="width: 9%;">Type</th>
+                    <th>Tactical &amp; Mathematical Rationale</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="col-code">elo_diff</td>
+                    <td><span class="col-cat" style="background: #e0f2fe;">Strength</span></td>
+                    <td>Float</td>
+                    <td>Home Elo minus Away Elo (dynamic rating updated sequentially post-match with $+65$ home
+                      advantage)</td>
+                  </tr>
+                  <tr>
+                    <td class="col-code">home_xg_diff_last_5</td>
+                    <td><span class="col-cat" style="background: #fef3c7;">Form / Quality</span></td>
+                    <td>Float</td>
+                    <td>Recency-weighted expected goal differential ($\mathbf{w} = [0.10, 0.15, 0.20, 0.25, 0.30]$) over
+                      last 5 matches</td>
+                  </tr>
+                  <tr>
+                    <td class="col-code">rest_days_diff</td>
+                    <td><span class="col-cat" style="background: #ede9fe;">Fatigue</span></td>
+                    <td>Integer</td>
+                    <td>Home rest days minus Away rest days (positive value quantifies physical recovery advantage)</td>
+                  </tr>
+                  <tr>
+                    <td class="col-code">starter_fatigue_diff_14d</td>
+                    <td><span class="col-cat" style="background: #ede9fe;">Congestion</span></td>
+                    <td>Float</td>
+                    <td>Cumulative minutes played by starting XI over last 14 days across domestic and European fixtures
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="col-code">home_starter_avail_pct</td>
+                    <td><span class="col-cat" style="background: #dcfce7;">Squad Depth</span></td>
+                    <td>Float</td>
+                    <td>Percentage of regular starter minutes available (accounts for verified injuries and suspensions)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="col-code">shot_box_congestion_edge</td>
+                    <td><span class="col-cat" style="background: #ffedd5;">Spatial Vision</span></td>
+                    <td>Float</td>
+                    <td>Differential in defensive bodies packing the direct shooting cone extracted from broadcast video
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="col-code">def_block_compactness_m2</td>
+                    <td><span class="col-cat" style="background: #ffedd5;">Spatial Vision</span></td>
+                    <td>Float</td>
+                    <td>Defensive convex hull area ($582\,\text{m}^2$) mapped via planar homography to quantify
+                      low-block density</td>
+                  </tr>
+                  <tr>
+                    <td class="col-code">transition_pace_mps</td>
+                    <td><span class="col-cat" style="background: #ffedd5;">Spatial Vision</span></td>
+                    <td>Float</td>
+                    <td>ByteTrack Kalman-smoothed transition velocity ($6.8\,\text{m/s}$) measuring counter-attack
+                      acceleration</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 4: COMPUTER VISION PIPELINE (MAXIMIZED HERO DIAGRAM FIT)        -->
+        <!-- ===================================================================== -->
+        <div class="slide" id="slide-4">
+          <div class="top-banner">
+            <div class="brand-logo">TEAMSHEET</div>
+            <div class="starburst-badge">4</div>
+          </div>
+          <div class="slide-body">
+            <!-- Background Pop Doodle -->
+            <svg class="doodle" style="top: 14px; right: 28px; transform: rotate(15deg);" width="36" height="36"
+              viewBox="0 0 50 50">
+              <path d="M 25 0 Q 25 25 0 25 Q 25 25 25 50 Q 25 25 50 25 Q 25 25 25 0 Z" fill="#00a896" stroke="#000000"
+                stroke-width="2.5" />
+            </svg>
+
+            <div class="kicker" style="color: var(--teal);">Computer Vision &bull; Spatial-Tactical Tracking</div>
+            <h2 class="slide-title">Stacked CNN Slabs, ByteTrack &amp; Planar Pitch Homography</h2>
+
+            <!-- Maximized Hero Diagram Container (Edge-to-Edge Fit, No Letterboxing) -->
+            <div class="hero-diagram-card">
+              <img src="../diagrams/vision_pipeline.png" alt="Computer Vision Tracking Pipeline">
+            </div>
+
+            <!-- Concise Legend Strip (Proper Hierarchy, No Crowding) -->
+            <div class="diagram-legend-strip">
+              <div class="legend-chip teal">
+                <div class="legend-chip-title">1. Multi-Scale Feature Pyramid</div>
+                <div class="legend-chip-desc">Backbone feature slabs $P_3$ ($80\times80$), $P_4$ ($40\times40$), and
+                  $P_5$ ($20\times20$) detect ball, players, and shape.</div>
+              </div>
+              <div class="legend-chip yellow">
+                <div class="legend-chip-title">2. ByteTrack Motion Smoothing</div>
+                <div class="legend-chip-desc">Kalman filter state tracking $[x, y, a, h, \dot{x}, \dot{y}, \dot{a},
+                  \dot{h}]^T$ preserves persistent IDs past heavy occlusions.</div>
+              </div>
+              <div class="legend-chip pink">
+                <div class="legend-chip-title">3. Homography &amp; Spacing Signals</div>
+                <div class="legend-chip-desc">Planar matrix $\mathbf{H}$ maps broadcast pixels to $105\,\text{m} \times
+                  68\,\text{m}$ pitch coordinates to extract hull area and pace ($6.8\,\text{m/s}$).</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 5: MODEL ARCHITECTURE (MAXIMIZED HERO DIAGRAM FIT)              -->
+        <!-- ===================================================================== -->
+        <div class="slide" id="slide-5">
+          <div class="top-banner">
+            <div class="brand-logo">TEAMSHEET</div>
+            <div class="starburst-badge">5</div>
+          </div>
+          <div class="slide-body">
+            <!-- Background Pop Doodle -->
+            <svg class="doodle" style="top: 14px; right: 28px; transform: rotate(-10deg);" width="36" height="36"
+              viewBox="0 0 50 50">
+              <path d="M 25 0 Q 25 25 0 25 Q 25 25 25 50 Q 25 25 50 25 Q 25 25 25 0 Z" fill="#ff2a85" stroke="#000000"
+                stroke-width="2.5" />
+            </svg>
+
+            <div class="kicker" style="color: var(--pink);">Model Architecture &bull; Multi-Task Design</div>
+            <h2 class="slide-title">MatchOrdinalNet: Regularized Bottleneck &amp; Dual Output Heads</h2>
+
+            <!-- Maximized Hero Diagram Container (Edge-to-Edge Fit, No Letterboxing) -->
+            <div class="hero-diagram-card">
+              <img src="../diagrams/model_architecture.png" alt="MatchOrdinalNet Neural Network Architecture">
+            </div>
+
+            <!-- Concise Legend Strip (Proper Hierarchy, No Crowding) -->
+            <div class="diagram-legend-strip">
+              <div class="legend-chip teal">
+                <div class="legend-chip-title">1. Shared Regularized Bottleneck</div>
+                <div class="legend-chip-desc">$\mathbf{x} \in \mathbb{R}^{61} \to 64 \to 32$ bottleneck with LayerNorm,
+                  GELU, and Dropout ($0.25$) acts as an inductive bias against tabular noise.</div>
+              </div>
+              <div class="legend-chip pink">
+                <div class="legend-chip-title">2. Dual Concurrent Output Heads</div>
+                <div class="legend-chip-desc">Head 1 outputs 1X2 logits with Smooth Cross-Entropy ($\epsilon=0.05$).
+                  Head 2 predicts discrete margins from $-3$ to $+3$. Margin 0 reinforces draws.</div>
+              </div>
+              <div class="legend-chip yellow">
+                <div class="legend-chip-title">3. Joint Training Objective</div>
+                <div class="legend-chip-desc">$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{1X2}} + 0.35 \cdot
+                  \mathcal{L}_{\text{margin}}$. Multi-task gradient flow regularizes both heads simultaneously.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 6: BENCHMARKS & VALIDATION                                      -->
+        <!-- ===================================================================== -->
+        <div class="slide" id="slide-6">
+          <div class="top-banner">
+            <div class="brand-logo">TEAMSHEET</div>
+            <div class="starburst-badge">6</div>
+          </div>
+          <div class="slide-body">
+            <!-- Background Pop Doodles -->
+            <svg class="doodle" style="top: 14px; right: 28px; transform: rotate(14deg);" width="36" height="36"
+              viewBox="0 0 50 50">
+              <path d="M 25 0 Q 25 25 0 25 Q 25 25 25 50 Q 25 25 50 25 Q 25 25 25 0 Z" fill="#ffde00" stroke="#000000"
+                stroke-width="2.5" />
+            </svg>
+
+            <div class="kicker" style="color: var(--green);">Proof-of-Concept &bull; Benchmark Validation</div>
+            <h2 class="slide-title">Empirical Validation vs. Commercial Market Odds</h2>
+
+            <div class="benchmark-grid">
+              <!-- Left: Benchmark Table Card -->
+              <div class="nb-card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
+                <div
+                  style="background: var(--black); color: var(--white); padding: 0.65rem 1rem; font-family: 'Space Grotesk'; font-size: 13.5px; font-weight: 700; letter-spacing: 0.02em;">
+                  OUT-OF-SAMPLE TEST PERFORMANCE (2025/26 HOLD-OUT SEASON)
+                </div>
+                <table class="benchmark-table" style="flex: 1; border: none;">
+                  <thead>
+                    <tr>
+                      <th>Evaluation Metric</th>
+                      <th>Form Baseline</th>
+                      <th>Production Ensemble</th>
+                      <th>Bet365 Closing Odds</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Probability Log Loss</strong></td>
+                      <td>1.1122</td>
+                      <td style="color: #15803d; font-weight: 700;">1.0426</td>
+                      <td>1.0185</td>
+                    </tr>
+                    <tr class="highlight">
+                      <td><strong>Calibration Error ($\text{ECE}$)</strong></td>
+                      <td>0.0821 (Raw Net)</td>
+                      <td>0.0343 ★</td>
+                      <td>0.0490</td>
+                    </tr>
+                    <tr class="highlight">
+                      <td><strong>Macro F1 (Balanced)</strong></td>
+                      <td>34.66%</td>
+                      <td>37.78% ★</td>
+                      <td>36.52%</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Inference Latency</strong></td>
+                      <td>—</td>
+                      <td style="color: #15803d; font-weight: 700;">&lt; 50 ms</td>
+                      <td>Live Feed</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Right: Deliverables Card -->
+              <div class="nb-card"
+                style="background: var(--yellow); display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                  <div class="kicker" style="color: var(--black);">Core Takeaways &bull; Deliverables</div>
+                  <h3 class="card-h3" style="font-size: 19.5px; margin-bottom: 0.85rem;">Validation Findings</h3>
+
+                  <div style="margin-bottom: 0.85rem;">
+                    <div
+                      style="font-family: 'Space Grotesk'; font-size: 13.5px; font-weight: 700; color: var(--black);">1.
+                      Calibration Quality ($\text{ECE} = 0.0343$)</div>
+                    <div style="font-size: 12.5px; color: var(--text-title); line-height: 1.45;">Post-hoc temperature
+                      scaling ($T^* = 1.0533$) softens overconfidence, reducing expected calibration error below
+                      bookmaker closing odds ($0.0343$ vs. $0.0490$).</div>
+                  </div>
+
+                  <div style="margin-bottom: 0.85rem;">
+                    <div
+                      style="font-family: 'Space Grotesk'; font-size: 13.5px; font-weight: 700; color: var(--black);">2.
+                      Asymmetric Draw Policy ($\alpha = 1.70$)</div>
+                    <div style="font-size: 12.5px; color: var(--text-title); line-height: 1.45;">An asymmetric decision
+                      multiplier lifts draw recall from 0% to 18.2%, reaching a balanced Macro F1 of 37.78% (compared to
+                      36.52% for closing odds).</div>
+                  </div>
+
+                  <div>
+                    <div
+                      style="font-family: 'Space Grotesk'; font-size: 13.5px; font-weight: 700; color: var(--black);">3.
+                      Deployed Serving Pipeline</div>
+                    <div style="font-size: 12.5px; color: var(--text-title); line-height: 1.45;">A 12-table relational
+                      feature store and FastAPI inference endpoint serve match predictions in under 50 milliseconds.
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 0.5rem; margin-top: 0.9rem;">
+                  <div class="nb-pill" style="background: var(--white); font-size: 10px;">12-TABLE DB</div>
+                  <div class="nb-pill" style="background: var(--pink); color: white; font-size: 10px;">ZERO LEAKAGE
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Presentation Navigation Controls -->
+      <div class="deck-controls">
+        <div>
+          <button class="btn-nav" id="prevBtn" onclick="prevSlide()">◀ PREV</button>
+          <button class="btn-nav" id="nextBtn" onclick="nextSlide()" style="margin-left: 0.5rem;">NEXT ▶</button>
+        </div>
+        <div class="slide-indicator" id="indicator">SLIDE 1 OF 6</div>
+        <div>
+          <span style="font-size: 11px; color: #94a3b8;">Use &larr; / &rarr; keys or Spacebar &bull; Press [F] for
+            Fullscreen</span>
+        </div>
+      </div>
+
+      <script>
+        let currentSlide = 1;
+        const totalSlides = 6;
+
+        function showSlide(n) {
+          if (n < 1) n = 1;
+          if (n > totalSlides) n = totalSlides;
+          currentSlide = n;
+
+          document.querySelectorAll('.slide').forEach((s, idx) => {
+            s.classList.toggle('active', (idx + 1) === currentSlide);
+          });
+
+          document.getElementById('indicator').textContent = `SLIDE ${currentSlide} OF ${totalSlides}`;
+        }
+
+        function nextSlide() {
+          if (currentSlide < totalSlides) {
+            showSlide(currentSlide + 1);
+          }
+        }
+
+        function prevSlide() {
+          if (currentSlide > 1) {
+            showSlide(currentSlide - 1);
+          }
+        }
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+            nextSlide();
+          } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+            prevSlide();
+          } else if (e.key === 'Home') {
+            showSlide(1);
+          } else if (e.key === 'End') {
+            showSlide(totalSlides);
+          } else if (e.key === 'f' || e.key === 'F') {
+            const deck = document.getElementById('deck');
+            if (!document.fullscreenElement) {
+              deck.requestFullscreen().catch(err => console.log(err));
+            } else {
+              document.exitFullscreen();
+            }
+          }
+        });
+
+        // Robust KaTeX initialization that handles local vendor files and fallbacks
+        function triggerMathRender() {
+          if (window.renderMathInElement) {
+            renderMathInElement(document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+              ],
+              throwOnError: false
+            });
+          }
+        }
+
+        window.addEventListener('DOMContentLoaded', triggerMathRender);
+        window.addEventListener('load', triggerMathRender);
+        setTimeout(triggerMathRender, 200);
+        setTimeout(triggerMathRender, 600);
+      </script>
+
+</body>
+
+</html>

@@ -1,0 +1,265 @@
+\documentclass[tikz,border=25pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, backgrounds}
+\usepackage{amsmath, amssymb}
+
+\definecolor{skyFill}{HTML}{E0F2FE}
+\definecolor{skyStroke}{HTML}{0284C7}
+\definecolor{greenFill}{HTML}{DCFCE7}
+\definecolor{greenStroke}{HTML}{16A34A}
+\definecolor{amberFill}{HTML}{FEF3C7}
+\definecolor{amberStroke}{HTML}{D97706}
+\definecolor{peachFill}{HTML}{FFEDD5}
+\definecolor{peachStroke}{HTML}{EA580C}
+\definecolor{purpleFill}{HTML}{EDE9FE}
+\definecolor{purpleStroke}{HTML}{7C3AED}
+\definecolor{containerFill}{HTML}{F8FAFC}
+\definecolor{containerStroke}{HTML}{94A3B8}
+\definecolor{textDark}{HTML}{0F172A}
+\definecolor{textMuted}{HTML}{64748B}
+\definecolor{pitchGreen}{HTML}{1B6B2E}
+\definecolor{pitchLight}{HTML}{28A745}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily,
+    >=Stealth
+]
+
+  % -------------------------------------------------------------
+  % 5 UNIFORM PANELS: All defined with identical bounds [X0, Y=-3.7 to Y=3.7]
+  % Panel Width = 4.8 cm, Gap = 0.8 cm
+  % -------------------------------------------------------------
+
+  % ==========================================
+  % PANEL 1: BROADCAST VIDEO INGESTION (X: 0 to 4.8)
+  % ==========================================
+  \draw[draw=containerStroke, fill=white, line width=1.1pt, rounded corners=8pt] (0, -3.7) rectangle (4.8, 3.7);
+  
+  \node[font=\bfseries\normalsize, text=textDark] at (2.4, 3.2) {1. Broadcast Video};
+  \node[font=\scriptsize, text=textMuted] at (2.4, 2.75) {Single Main Camera Angle};
+
+  % Visual Cue: Stadium Broadcast Frame
+  \begin{scope}[shift={(0.65, 0.45)}]
+    \draw[draw=textDark, fill=pitchGreen, line width=1pt, rounded corners=3pt] (0, 0) rectangle (3.5, 2.0);
+    % Perspective pitch lines
+    \draw[white, line width=0.8pt] (0.25, 0.2) -- (0.9, 1.8) -- (2.6, 1.8) -- (3.25, 0.2) -- cycle;
+    \draw[white, line width=0.7pt] (1.75, 0.2) -- (1.75, 1.8);
+    \draw[white, line width=0.7pt] (1.75, 1.0) circle (0.35);
+    % Players (Home Sky Blue, Away Peach)
+    \fill[skyStroke] (1.0, 0.75) circle (2.5pt);
+    \draw[skyStroke, line width=0.7pt] (0.85, 0.55) rectangle (1.15, 0.95);
+    \fill[peachStroke] (1.4, 1.2) circle (2.5pt);
+    \draw[peachStroke, line width=0.7pt] (1.25, 1.0) rectangle (1.55, 1.4);
+    \fill[skyStroke] (2.4, 0.85) circle (2.5pt);
+    \draw[skyStroke, line width=0.7pt] (2.25, 0.65) rectangle (2.55, 1.05);
+    % Ball
+    \fill[white] (1.85, 0.8) circle (1.8pt);
+    \draw[textDark, line width=0.4pt] (1.85, 0.8) circle (1.8pt);
+  \end{scope}
+
+  % Metadata tag
+  \node[draw=skyStroke, fill=skyFill, rounded corners=3pt, font=\tiny\bfseries, text=skyStroke, inner sep=2.8pt] at (2.4, -0.05) {1080p @ 50 fps $\cdot$ RGB Stream};
+  
+  \node[text width=4.2cm, font=\scriptsize, align=left] at (2.4, -1.8) {
+    $\bullet$ Standard match broadcast video\\
+    $\bullet$ Dynamic camera pan, tilt and zoom\\
+    $\bullet$ Strong perspective distortion\\
+    $\bullet$ Native resolution: 1080p @ 50 fps
+  };
+
+  % Connector 1 -> 2
+  \draw[->, line width=1.3pt, color=textDark] (4.8, 0) -- (5.6, 0);
+
+  % ==========================================
+  % PANEL 2: STACKED CNN FEATURE PYRAMID (X: 5.6 to 10.4)
+  % ==========================================
+  \draw[draw=containerStroke, fill=white, line width=1.1pt, rounded corners=8pt] (5.6, -3.7) rectangle (10.4, 3.7);
+  
+  \node[font=\bfseries\normalsize, text=textDark] at (8.0, 3.2) {2. Stacked CNN Slabs};
+  \node[font=\scriptsize, text=textMuted] at (8.0, 2.75) {YOLO Backbone / Feature Pyramid};
+
+  % Visual Cue: 3D Stacked Isometric Feature Map Slabs with Clean Callouts
+  \begin{scope}[shift={(6.0, 0.45)}]
+    % P3: Shallow, High-Res (Sky Blue)
+    \draw[draw=skyStroke, fill=skyFill, line width=1pt] (0, 0) -- (0.5, 0.65) -- (2.4, 0.65) -- (1.9, 0) -- cycle;
+    \node[right, font=\tiny\bfseries, text=skyStroke] at (2.45, 0.32) {$P_3$: $80 \times 80$};
+    
+    % Receptive projection cone P3 -> P4
+    \draw[dashed, skyStroke!80, line width=0.7pt] (0.8, 0.32) -- (1.1, 0.85);
+    \draw[dashed, skyStroke!80, line width=0.7pt] (1.5, 0.32) -- (1.8, 0.85);
+
+    % P4: Mid-Level (Green)
+    \draw[draw=greenStroke, fill=greenFill, line width=1pt] (0.3, 0.55) -- (0.75, 1.15) -- (2.2, 1.15) -- (1.75, 0.55) -- cycle;
+    \node[right, font=\tiny\bfseries, text=greenStroke] at (2.25, 0.85) {$P_4$: $40 \times 40$};
+
+    % Receptive projection cone P4 -> P5
+    \draw[dashed, greenStroke!80, line width=0.7pt] (0.9, 0.85) -- (1.2, 1.35);
+    \draw[dashed, greenStroke!80, line width=0.7pt] (1.6, 0.85) -- (1.9, 1.35);
+
+    % P5: Deep Semantic (Peach/Orange)
+    \draw[draw=peachStroke, fill=peachFill, line width=1pt] (0.6, 1.1) -- (0.95, 1.6) -- (1.9, 1.6) -- (1.55, 1.1) -- cycle;
+    \node[right, font=\tiny\bfseries, text=peachStroke] at (1.95, 1.35) {$P_5$: $20 \times 20$};
+  \end{scope}
+
+  % Detection output badge
+  \node[draw=greenStroke, fill=greenFill, rounded corners=3pt, font=\tiny\bfseries, text=greenStroke, inner sep=2.8pt] at (8.0, -0.05) {Anchor-Free Bounding Box Head};
+
+  \node[text width=4.2cm, font=\scriptsize, align=left] at (8.0, -1.8) {
+    $\bullet$ $P_3$: High-res for small ball \& boots\\
+    $\bullet$ $P_4$: Mid-scale for outfield players\\
+    $\bullet$ $P_5$: Deep context for team shape\\
+    $\bullet$ Detects 22 players, referee \& ball
+  };
+
+  % Connector 2 -> 3
+  \draw[->, line width=1.3pt, color=textDark] (10.4, 0) -- (11.2, 0);
+
+  % ==========================================
+  % PANEL 3: MULTI-OBJECT TRACKING (X: 11.2 to 16.0)
+  % ==========================================
+  \draw[draw=containerStroke, fill=white, line width=1.1pt, rounded corners=8pt] (11.2, -3.7) rectangle (16.0, 3.7);
+  
+  \node[font=\bfseries\normalsize, text=textDark] at (13.6, 3.2) {3. Multi-Obj Tracking};
+  \node[font=\scriptsize, text=textMuted] at (13.6, 2.75) {ByteTrack + Kalman Filter};
+
+  % Visual Cue: Temporal Tracklet Trajectories with Persistent IDs
+  \begin{scope}[shift={(11.8, 0.5)}]
+    \draw[draw=containerStroke, fill=containerFill, rounded corners=4pt] (0, 0) rectangle (3.6, 1.9);
+    % Grid lines for time steps
+    \draw[dashed, textMuted!40, line width=0.5pt] (1.2, 0) -- (1.2, 1.9);
+    \draw[dashed, textMuted!40, line width=0.5pt] (2.4, 0) -- (2.4, 1.9);
+    \node[font=\tiny, text=textMuted] at (0.6, 0.2) {$t - 1$};
+    \node[font=\tiny, text=textMuted] at (1.8, 0.2) {$t_0$};
+    \node[font=\tiny, text=textMuted] at (3.0, 0.2) {$t + 1$};
+
+    % Track 1 (Home CF)
+    \draw[->, line width=1.5pt, skyStroke] (0.3, 0.5) .. controls (1.3, 1.5) and (2.1, 0.7) .. (3.3, 1.4);
+    \node[draw=skyStroke, fill=white, rounded corners=2pt, inner sep=1.8pt, font=\tiny\bfseries, text=skyStroke] at (1.3, 1.25) {ID: 7};
+
+    % Track 2 (Away CB) - crossing trajectory without ID switch
+    \draw[->, line width=1.5pt, peachStroke] (0.3, 1.5) .. controls (1.2, 0.6) and (2.2, 1.3) .. (3.3, 0.5);
+    \node[draw=peachStroke, fill=white, rounded corners=2pt, inner sep=1.8pt, font=\tiny\bfseries, text=peachStroke] at (2.4, 1.15) {ID: 10};
+  \end{scope}
+
+  % Tracking status badge
+  \node[draw=skyStroke, fill=skyFill, rounded corners=3pt, font=\tiny\bfseries, text=skyStroke, inner sep=2.8pt] at (13.6, -0.05) {Kalman State: $[x, y, a, h, \dot{x}, \dot{y}, \dot{a}, \dot{h}]^T$};
+
+  \node[text width=4.2cm, font=\scriptsize, align=left] at (13.6, -1.8) {
+    $\bullet$ Kalman filter motion prediction\\
+    $\bullet$ Two-stage detection matching\\
+    $\bullet$ Recovers tracks past occlusion\\
+    $\bullet$ Consistent unique player IDs
+  };
+
+  % Connector 3 -> 4
+  \draw[->, line width=1.3pt, color=textDark] (16.0, 0) -- (16.8, 0);
+
+  % ==========================================
+  % PANEL 4: PLANAR PITCH HOMOGRAPHY (X: 16.8 to 21.6)
+  % ==========================================
+  \draw[draw=containerStroke, fill=white, line width=1.1pt, rounded corners=8pt] (16.8, -3.7) rectangle (21.6, 3.7);
+  
+  \node[font=\bfseries\normalsize, text=textDark] at (19.2, 3.2) {4. Pitch Homography};
+  \node[font=\scriptsize, text=textMuted] at (19.2, 2.75) {Planar Matrix $\mathbf{H}$ Transform};
+
+  % Visual Cue: Camera Frame to Metric Pitch Warp
+  \begin{scope}[shift={(17.2, 0.55)}]
+    % Perspective camera trapezoid (u, v)
+    \draw[draw=amberStroke, fill=amberFill, line width=0.9pt] (0, 0.1) -- (0.35, 1.6) -- (1.15, 1.6) -- (1.4, 0.1) -- cycle;
+    \fill[amberStroke] (0.2, 0.3) circle (1.8pt);
+    \fill[amberStroke] (0.45, 1.4) circle (1.8pt);
+    \fill[amberStroke] (1.05, 1.4) circle (1.8pt);
+    \fill[amberStroke] (1.2, 0.3) circle (1.8pt);
+    \node[font=\tiny\bfseries, text=amberStroke] at (0.7, 0.85) {$(u, v)$};
+
+    % Warp arrow with H matrix
+    \draw[->, line width=1.4pt, textDark] (1.55, 0.85) -- (2.25, 0.85);
+    \node[above, font=\small\bfseries, text=textDark] at (1.9, 0.85) {$\mathbf{H}$};
+
+    % 2D Metric Pitch (X, Y)
+    \draw[draw=pitchGreen, fill=pitchLight, line width=0.9pt, rounded corners=2pt] (2.4, 0.1) rectangle (3.8, 1.6);
+    \draw[white, line width=0.6pt] (3.1, 0.1) -- (3.1, 1.6);
+    \draw[white, line width=0.6pt] (3.1, 0.85) circle (0.28);
+    \fill[white] (2.6, 0.3) circle (1.8pt);
+    \fill[white] (2.6, 1.4) circle (1.8pt);
+    \fill[white] (3.6, 1.4) circle (1.8pt);
+    \fill[white] (3.6, 0.3) circle (1.8pt);
+    \node[font=\tiny\bfseries, text=white] at (3.1, 0.38) {$(X, Y)$};
+  \end{scope}
+
+  % Math equation badge
+  \node[draw=purpleStroke, fill=purpleFill, rounded corners=3pt, font=\scriptsize\bfseries, text=purpleStroke, inner sep=3pt] at (19.2, -0.05) {
+    $\begin{bmatrix} X \\ Y \\ 1 \end{bmatrix} \sim \mathbf{H}_{3 \times 3} \begin{bmatrix} u \\ v \\ 1 \end{bmatrix}$
+  };
+
+  \node[text width=4.2cm, font=\scriptsize, align=left] at (19.2, -1.8) {
+    $\bullet$ 4+ pitch intersection points\\
+    $\bullet$ Maps camera pixels to meters\\
+    $\bullet$ Metric pitch: $105\text{m} \times 68\text{m}$\\
+    $\bullet$ Calibrated speed \& acceleration
+  };
+
+  % Connector 4 -> 5
+  \draw[->, line width=1.3pt, color=textDark] (21.6, 0) -- (22.4, 0);
+
+  % ==========================================
+  % PANEL 5: SPATIAL-TACTICAL METRICS (X: 22.4 to 27.2)
+  % ==========================================
+  \draw[draw=peachStroke, fill=peachFill!25, line width=1.3pt, rounded corners=8pt] (22.4, -3.7) rectangle (27.2, 3.7);
+  
+  \node[font=\bfseries\normalsize, text=peachStroke] at (24.8, 3.2) {5. Spatial-Tactical Cues};
+  \node[font=\scriptsize, text=textMuted] at (24.8, 2.75) {Extracted Tactical Features};
+
+  % Visual Cue: 2D Pitch with Explicit Tactical Visual Cues
+  \begin{scope}[shift={(22.8, 0.45)}]
+    \draw[draw=pitchGreen, fill=pitchGreen, line width=1pt, rounded corners=3pt] (0, 0) rectangle (4.0, 2.0);
+    % Pitch markings
+    \draw[white!70, line width=0.6pt] (2.0, 0) -- (2.0, 2.0);
+    \draw[white!70, line width=0.6pt] (2.0, 1.0) circle (0.36);
+    \draw[white!70, line width=0.6pt] (0, 0.5) rectangle (0.6, 1.5);
+    \draw[white!70, line width=0.6pt] (3.4, 0.5) rectangle (4.0, 1.5);
+
+    % CUE 1: Defensive Block Convex Hull (Orange Shaded Area)
+    \fill[orange, fill opacity=0.45] (0.7, 0.6) -- (1.0, 1.6) -- (1.7, 1.4) -- (1.6, 0.5) -- cycle;
+    \draw[orange, line width=1.1pt, dashed] (0.7, 0.6) -- (1.0, 1.6) -- (1.7, 1.4) -- (1.6, 0.5) -- cycle;
+    \fill[white] (0.7, 0.6) circle (1.6pt);
+    \fill[white] (1.0, 1.6) circle (1.6pt);
+    \fill[white] (1.7, 1.4) circle (1.6pt);
+    \fill[white] (1.6, 0.5) circle (1.6pt);
+    \node[font=\tiny\bfseries, orange] at (1.25, 1.0) {$A_{\text{block}}$};
+
+    % CUE 2: Transition Velocity Vector (Yellow arrow)
+    \draw[->, line width=1.6pt, color=yellow] (2.1, 0.8) -- (3.2, 1.35);
+    \node[font=\tiny\bfseries, yellow] at (2.65, 1.35) {$\vec{v}_{\text{trans}}$};
+
+    % CUE 3: Box Congestion Cone (Red triangle)
+    \fill[red, fill opacity=0.45] (4.0, 1.0) -- (2.9, 0.55) -- (2.9, 1.45) -- cycle;
+    \fill[red] (3.3, 0.9) circle (1.6pt);
+    \fill[red] (3.2, 1.15) circle (1.6pt);
+    \fill[red] (3.6, 0.8) circle (1.6pt);
+  \end{scope}
+
+  % Tactical badge
+  \node[draw=peachStroke, fill=peachFill, rounded corners=3pt, font=\tiny\bfseries, text=peachStroke, inner sep=2.8pt] at (24.8, -0.05) {Quantified Spacing Signals};
+
+  \node[text width=4.3cm, font=\scriptsize, align=left] at (24.8, -1.8) {
+    $\bullet$ \textbf{Block Compactness:} Hull $582\,\text{m}^2$\\
+    $\bullet$ \textbf{Transition Pace:} $6.8\,\text{m/s}$ vector\\
+    $\bullet$ \textbf{Box Congestion:} $4$ defenders\\
+    $\bullet$ \textbf{Line Spacing:} $16.4\,\text{m}$ gap
+  };
+
+  % ==========================================
+  % BOTTOM FEATURE FUSION BANNER
+  % ==========================================
+  \draw[draw=greenStroke, fill=greenFill, line width=1.2pt, rounded corners=7pt] (2.4, -5.2) rectangle (24.8, -4.3);
+  
+  \node[font=\small\bfseries, text=textDark] at (13.6, -4.75) {
+    Spatial-Tactical Feature Vector $\mathbf{x}_{\text{spatial}} \in \mathbb{R}^9 \quad\Longrightarrow\quad$ Fused Directly into 61-Feature Match Matrix
+  };
+
+  \draw[->, line width=1.4pt, color=textDark] (24.8, -3.7) |- (21.0, -4.3);
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 380" width="100%" height="100%">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+      text { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+      .title { font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .sub { font-size: 11px; font-weight: 500; fill: #334155; }
+      .desc { font-size: 9.5px; font-weight: 400; fill: #64748b; }
+      .math { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic; font-size: 11.5px; fill: #0f172a; }
+      .panel-rect { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.2px; rx: 8px; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0f172a" />
+    </marker>
+  </defs>
+
+  <!-- ========================================== -->
+  <!-- 1. BROADCAST VIDEO INPUT                   -->
+  <!-- ========================================== -->
+  <g transform="translate(15, 20)">
+    <rect width="180" height="260" class="panel-rect" />
+    <text x="90" y="32" text-anchor="middle" class="title">1. Broadcast Feed</text>
+    
+    <!-- Video Frame Miniature -->
+    <g transform="translate(20, 50)">
+      <rect width="140" height="90" rx="4" fill="#1e7e34" stroke="#0f172a" stroke-width="1.2" />
+      <!-- Perspective Pitch Lines -->
+      <polygon points="15,80 40,15 100,15 125,80" fill="none" stroke="#ffffff" stroke-width="0.9" opacity="0.85" />
+      <line x1="70" y1="15" x2="70" y2="80" stroke="#ffffff" stroke-width="0.8" opacity="0.85" />
+      <ellipse cx="70" cy="48" rx="16" ry="8" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.85" />
+      <!-- Detected Player Dots & BBoxes -->
+      <rect x="36" y="38" width="10" height="18" fill="#ea580c" fill-opacity="0.3" stroke="#ea580c" stroke-width="1" />
+      <circle cx="41" cy="38" r="2" fill="#ea580c" />
+      <rect x="85" y="44" width="10" height="18" fill="#0284c7" fill-opacity="0.3" stroke="#0284c7" stroke-width="1" />
+      <circle cx="90" cy="44" r="2" fill="#0284c7" />
+    </g>
+    
+    <text x="90" y="170" text-anchor="middle" class="sub">Single Camera Feed</text>
+    <text x="90" y="190" text-anchor="middle" class="desc">1080p @ 25/50 fps</text>
+    <text x="90" y="210" text-anchor="middle" class="desc">Raw broadcast video stream</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="195" y1="150" x2="225" y2="150" stroke="#0f172a" stroke-width="1.4" marker-end="url(#arr)" />
+
+  <!-- ========================================== -->
+  <!-- 2. STACKED CNN FEATURE HIERARCHY (YOLO)    -->
+  <!-- ========================================== -->
+  <g transform="translate(230, 20)">
+    <rect width="250" height="260" class="panel-rect" />
+    <text x="125" y="32" text-anchor="middle" class="title">2. Stacked CNN Backbone</text>
+    <text x="125" y="48" text-anchor="middle" class="desc">Multi-Scale Feature Pyramid (YOLOv8/11)</text>
+
+    <!-- 3D Stacked Feature Maps -->
+    <g transform="translate(25, 70)">
+      <!-- Slab P3: 80x80 (Sky Blue) -->
+      <polygon points="0,0 25,35 90,35 65,0" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2" />
+      <text x="45" y="20" font-size="8.5px" font-weight="700" fill="#0369a1">P₃: 80×80</text>
+
+      <!-- Receptive field dashed projection cone -->
+      <line x1="45" y1="15" x2="105" y2="45" stroke="#0284c7" stroke-width="0.8" stroke-dasharray="3 2" />
+      <line x1="60" y1="15" x2="120" y2="45" stroke="#0284c7" stroke-width="0.8" stroke-dasharray="3 2" />
+
+      <!-- Slab P4: 40x40 (Green) -->
+      <polygon points="85,30 105,60 160,60 140,30" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+      <text x="122" y="47" font-size="8.5px" font-weight="700" fill="#15803d">P₄: 40×40</text>
+
+      <!-- Receptive field dashed projection cone -->
+      <line x1="125" y1="45" x2="165" y2="75" stroke="#16a34a" stroke-width="0.8" stroke-dasharray="3 2" />
+
+      <!-- Slab P5: 20x20 (Deep Orange) -->
+      <polygon points="150,60 165,85 205,85 190,60" fill="#ffedd5" stroke="#ea580c" stroke-width="1.2" />
+      <text x="177" y="74" font-size="8.5px" font-weight="700" fill="#c2410c">P₅: 20×20</text>
+    </g>
+
+    <text x="125" y="195" text-anchor="middle" class="sub">Anchor-Free Detection</text>
+    <text x="125" y="215" text-anchor="middle" class="desc">• Receptive field dilation</text>
+    <text x="125" y="230" text-anchor="middle" class="desc">• BBoxes for 22 players, ref &amp; ball</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="480" y1="150" x2="510" y2="150" stroke="#0f172a" stroke-width="1.4" marker-end="url(#arr)" />
+
+  <!-- ========================================== -->
+  <!-- 3. MULTI-OBJECT TRACKING (ByteTrack)       -->
+  <!-- ========================================== -->
+  <g transform="translate(515, 20)">
+    <rect width="215" height="260" class="panel-rect" />
+    <text x="107.5" y="32" text-anchor="middle" class="title">3. Multi-Obj Track</text>
+    <text x="107.5" y="48" text-anchor="middle" class="desc">ByteTrack (Kalman + Re-ID)</text>
+
+    <!-- Multi-Frame Trajectory Strip -->
+    <g transform="translate(15, 65)">
+      <rect width="185" height="100" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+      <!-- Trajectory curves -->
+      <path d="M 20 25 C 50 60, 100 40, 165 70" fill="none" stroke="#0284c7" stroke-width="1.8" />
+      <path d="M 25 80 C 70 65, 110 80, 160 30" fill="none" stroke="#ea580c" stroke-width="1.8" />
+      <!-- Persistent ID Badges -->
+      <rect x="75" y="32" width="36" height="16" rx="3" fill="#ffffff" stroke="#0284c7" stroke-width="1" />
+      <text x="93" y="43" text-anchor="middle" font-size="8.5px" font-weight="700" fill="#0284c7">ID: 7</text>
+      <rect x="85" y="78" width="40" height="16" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1" />
+      <text x="105" y="89" text-anchor="middle" font-size="8.5px" font-weight="700" fill="#ea580c">ID: 10</text>
+    </g>
+
+    <text x="107.5" y="195" text-anchor="middle" class="sub">Temporal Consistency</text>
+    <text x="107.5" y="215" text-anchor="middle" class="desc">• Persists IDs over camera pans</text>
+    <text x="107.5" y="230" text-anchor="middle" class="desc">• Resolves physical player occlusions</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="730" y1="150" x2="760" y2="150" stroke="#0f172a" stroke-width="1.4" marker-end="url(#arr)" />
+
+  <!-- ========================================== -->
+  <!-- 4. PLANAR PITCH HOMOGRAPHY (H: Image -> 2D) -->
+  <!-- ========================================== -->
+  <g transform="translate(765, 20)">
+    <rect width="215" height="260" class="panel-rect" />
+    <text x="107.5" y="32" text-anchor="middle" class="title">4. Pitch Homography</text>
+    <text x="107.5" y="48" text-anchor="middle" class="desc">Perspective Matrix Warp</text>
+
+    <!-- Warp Visual -->
+    <g transform="translate(15, 65)">
+      <!-- Perspective Screen Quadrilateral -->
+      <polygon points="5,60 25,15 75,15 85,60" fill="#fef3c7" stroke="#d97706" stroke-width="1.1" />
+      <text x="45" y="42" text-anchor="middle" class="desc" fill="#b45309">(u, v)</text>
+
+      <!-- Matrix H Arrow -->
+      <line x1="90" y1="38" x2="118" y2="38" stroke="#0f172a" stroke-width="1.4" marker-end="url(#arr)" />
+      <text x="104" y="32" text-anchor="middle" font-size="11px" font-weight="700">H</text>
+
+      <!-- Metric Top-Down Pitch -->
+      <rect x="124" y="15" width="55" height="48" rx="2" fill="#28a745" stroke="#16a34a" stroke-width="1" />
+      <line x1="151.5" y1="15" x2="151.5" y2="63" stroke="#ffffff" stroke-width="0.7" opacity="0.8" />
+      <ellipse cx="151.5" cy="39" rx="8" ry="8" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.8" />
+      <text x="151.5" y="56" text-anchor="middle" font-size="7.5px" fill="#ffffff" font-weight="600">(X, Y)</text>
+    </g>
+
+    <text x="107.5" y="180" text-anchor="middle" class="math">[X, Y, 1]ᵀ = H · [u, v, 1]ᵀ</text>
+    <text x="107.5" y="205" text-anchor="middle" class="sub">105m × 68m Top-Down</text>
+    <text x="107.5" y="225" text-anchor="middle" class="desc">Transforms pixels to exact meters</text>
+  </g>
+
+  <!-- Arrow 4 -> 5 -->
+  <line x1="980" y1="150" x2="1010" y2="150" stroke="#0f172a" stroke-width="1.4" marker-end="url(#arr)" />
+
+  <!-- ========================================== -->
+  <!-- 5. TACTICAL SPATIAL METRICS (2D PITCH)     -->
+  <!-- ========================================== -->
+  <g transform="translate(1015, 20)">
+    <rect width="230" height="260" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.3" />
+    <text x="115" y="30" text-anchor="middle" font-size="12.5px" font-weight="700" fill="#ea580c">5. Spatial Metrics</text>
+    <text x="115" y="46" text-anchor="middle" class="desc">Direct Pitch Space Cues</text>
+
+    <!-- Top-Down Tactical Pitch with Cues -->
+    <g transform="translate(15, 60)">
+      <rect width="200" height="100" rx="3" fill="#1e7e34" stroke="#14532d" stroke-width="1.2" />
+      <!-- Center Pitch Lines -->
+      <line x1="100" y1="0" x2="100" y2="100" stroke="#ffffff" stroke-width="0.8" opacity="0.7" />
+      <ellipse cx="100" cy="50" rx="18" ry="18" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.7" />
+      <!-- Penalty Boxes -->
+      <rect x="0" y="25" width="30" height="50" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.7" />
+      <rect x="170" y="25" width="30" height="50" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.7" />
+
+      <!-- CUE 1: Defensive Block Compactness (Convex Hull) -->
+      <polygon points="35,30 55,75 90,70 85,25" fill="#f97316" fill-opacity="0.35" stroke="#f97316" stroke-width="1.2" stroke-dasharray="3 2" />
+      <circle cx="35" cy="30" r="2.2" fill="#ffffff" />
+      <circle cx="55" cy="75" r="2.2" fill="#ffffff" />
+      <circle cx="90" cy="70" r="2.2" fill="#ffffff" />
+      <circle cx="85" cy="25" r="2.2" fill="#ffffff" />
+
+      <!-- CUE 2: Transition Velocity Vector -->
+      <line x1="105" y1="45" x2="160" y2="70" stroke="#facc15" stroke-width="2" marker-end="url(#arr)" />
+      <text x="135" y="48" font-size="8.5px" font-weight="700" fill="#fef08a">v_trans</text>
+
+      <!-- CUE 3: Box Congestion Cone -->
+      <polygon points="200,50 150,30 150,70" fill="#ef4444" fill-opacity="0.35" />
+      <circle cx="165" cy="45" r="2" fill="#ef4444" />
+      <circle cx="160" cy="58" r="2" fill="#ef4444" />
+    </g>
+
+    <text x="115" y="185" text-anchor="middle" font-size="10px" font-weight="600" fill="#0f172a">• Compactness: Convex hull (m²)</text>
+    <text x="115" y="205" text-anchor="middle" font-size="10px" font-weight="600" fill="#0f172a">• Transition Pace: Velocity (m/s)</text>
+    <text x="115" y="225" text-anchor="middle" font-size="10px" font-weight="600" fill="#0f172a">• Box Congestion: Defenders in cone</text>
+  </g>
+
+  <!-- ========================================== -->
+  <!-- OUTPUT BANNER (Appended Feature Vector)    -->
+  <!-- ========================================== -->
+  <g transform="translate(320, 310)">
+    <rect width="620" height="42" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.3" />
+    <text x="310" y="26" text-anchor="middle" font-size="12px" font-weight="700" fill="#166534">
+      Output: Spatial-Tactical Feature Vector x_spatial appended directly into 61-feature match matrix
+    </text>
+  </g>
+  <path d="M 1130 280 V 331 H 940" fill="none" stroke="#0f172a" stroke-width="1.4" marker-end="url(#arr)" />
+</svg>

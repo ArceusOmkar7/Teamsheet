@@ -1,0 +1,392 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 620" width="100%" height="100%">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap');
+      text { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+      .serif { font-family: 'Crimson Pro', 'Times New Roman', serif; }
+      .mono { font-family: 'JetBrains Mono', monospace; }
+      .title { font-size: 16px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: 'Crimson Pro', serif; font-size: 13px; font-weight: 400; fill: #475569; font-style: italic; }
+      .stage-title { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; fill: #475569; }
+      .block-title { font-size: 11.5px; font-weight: 600; fill: #0f172a; }
+      .math-lbl { font-family: 'Crimson Pro', serif; font-style: italic; font-size: 13px; fill: #0f172a; }
+    </style>
+
+    <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#475569" />
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#16a34a" />
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#d97706" />
+    </marker>
+  </defs>
+
+  <!-- Clean Academic White Canvas -->
+  <rect width="1320" height="620" fill="#ffffff" />
+  
+  <!-- Outer Canvas Border -->
+  <rect x="14" y="14" width="1292" height="592" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+
+  <!-- Top Title Header -->
+  <text x="35" y="42" class="title">Figure 1: Spatial-Tactical Computer Vision Pipeline &amp; Metric Pitch Homography</text>
+  <text x="35" y="60" class="subtitle">End-to-end transformation of single-camera broadcast video into metric 2D tracking coordinates and tactical spatial priors.</text>
+  <line x1="35" y1="72" x2="1285" y2="72" stroke="#e2e8f0" stroke-width="1.2" />
+
+  <!-- ========================================================================= -->
+  <!-- 1. BROADCAST VIDEO INPUT                                                  -->
+  <!-- ========================================================================= -->
+  <g transform="translate(35, 95)">
+    <text x="0" y="0" class="stage-title">1. Broadcast Stream</text>
+    
+    <!-- Video Frame Thumbnail -->
+    <g transform="translate(0, 15)">
+      <rect width="155" height="100" rx="3" fill="#15803d" stroke="#166534" stroke-width="1.2" />
+      
+      <!-- Grass bands -->
+      <rect x="0" y="0" width="31" height="100" fill="#166534" opacity="0.3" />
+      <rect x="62" y="0" width="31" height="100" fill="#166534" opacity="0.3" />
+      <rect x="124" y="0" width="31" height="100" fill="#166534" opacity="0.3" />
+
+      <!-- Perspective pitch lines -->
+      <path d="M 12 90 L 32 18 L 123 18 L 143 90 Z" fill="none" stroke="#ffffff" stroke-width="0.9" opacity="0.75" />
+      <line x1="77" y1="18" x2="77" y2="90" stroke="#ffffff" stroke-width="0.8" opacity="0.75" />
+      <ellipse cx="77" cy="52" rx="15" ry="8" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.75" />
+
+      <!-- Player bounding boxes -->
+      <!-- Red Defenders -->
+      <rect x="40" y="36" width="9" height="18" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-width="1" />
+      <circle cx="44.5" cy="36" r="1.5" fill="#ef4444" />
+      <rect x="54" y="48" width="9" height="18" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-width="1" />
+      <circle cx="58.5" cy="48" r="1.5" fill="#ef4444" />
+      <!-- Blue Attackers -->
+      <rect x="90" y="40" width="9" height="18" fill="#3b82f6" fill-opacity="0.3" stroke="#3b82f6" stroke-width="1" />
+      <circle cx="94.5" cy="40" r="1.5" fill="#3b82f6" />
+      <rect x="110" y="55" width="9" height="18" fill="#3b82f6" fill-opacity="0.3" stroke="#3b82f6" stroke-width="1" />
+      <circle cx="114.5" cy="55" r="1.5" fill="#3b82f6" />
+      <!-- Ball -->
+      <circle cx="80" cy="58" r="2.8" fill="#facc15" stroke="#000" stroke-width="0.6" />
+
+      <!-- Frame badge -->
+      <rect x="4" y="4" width="74" height="14" rx="2" fill="#000000" fill-opacity="0.7" />
+      <text x="8" y="14" font-size="8.5" font-weight="600" fill="#ffffff">1080p @ 25 fps</text>
+    </g>
+
+    <text x="77" y="132" text-anchor="middle" font-size="10.5" font-weight="500" fill="#334155">Input Frame I_t</text>
+    <text x="77" y="146" text-anchor="middle" class="mono" font-size="9" fill="#64748b">1920 × 1080 × 3</text>
+  </g>
+
+  <!-- Arrow to Feature Extraction -->
+  <line x1="200" y1="160" x2="225" y2="160" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)" />
+
+  <!-- ========================================================================= -->
+  <!-- 2. HIERARCHICAL FEATURE EXTRACTION (TRAPEZOID + ISOMETRIC SLICES)         -->
+  <!-- ========================================================================= -->
+  <g transform="translate(230, 95)">
+    <text x="25" y="0" class="stage-title">2. Feature Extraction &amp; Detection</text>
+
+    <!-- Trapezoidal Feature Funnel (like Reference 1 Image Encoder) -->
+    <g transform="translate(0, 18)">
+      <polygon points="0,12 60,26 60,80 0,94" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+      <text x="28" y="50" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">YOLOv8</text>
+      <text x="28" y="62" text-anchor="middle" font-size="8" font-weight="500" fill="#166534">Backbone</text>
+    </g>
+
+    <!-- Small Arrow to Slices -->
+    <line x1="64" y1="71" x2="80" y2="71" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)" />
+
+    <!-- 2.5D Isometric Feature Slices (like Reference 2 Middle Panel) -->
+    <g transform="translate(84, 8)">
+      <!-- Slice 1: P3 (Blue parallelogram) -->
+      <polygon points="5,28 26,12 26,84 5,100" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2" />
+      <text x="15" y="112" text-anchor="middle" class="mono" font-size="8" fill="#1d4ed8">P3</text>
+
+      <!-- Receptive Field Box on Slice 1 -->
+      <rect x="11" y="40" width="6" height="6" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-width="0.8" />
+      <!-- Projection Lines to Slice 2 -->
+      <line x1="17" y1="40" x2="44" y2="35" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="2 2" />
+      <line x1="17" y1="46" x2="44" y2="41" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="2 2" />
+
+      <!-- Slice 2: P4 (Green parallelogram) -->
+      <polygon points="38,22 56,8 56,68 38,82" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+      <text x="47" y="94" text-anchor="middle" class="mono" font-size="8" fill="#15803d">P4</text>
+
+      <!-- Receptive Field Box on Slice 2 -->
+      <rect x="44" y="35" width="5" height="5" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-width="0.8" />
+      <!-- Projection Lines to Slice 3 -->
+      <line x1="49" y1="35" x2="74" y2="30" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="2 2" />
+      <line x1="49" y1="40" x2="74" y2="35" stroke="#ef4444" stroke-width="0.8" stroke-dasharray="2 2" />
+
+      <!-- Slice 3: P5 (Orange parallelogram) -->
+      <polygon points="68,16 84,4 84,52 68,64" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2" />
+      <text x="76" y="75" text-anchor="middle" class="mono" font-size="8" fill="#c2410c">P5</text>
+    </g>
+
+    <!-- Downward Arrow from Feature Maps to Detection Tokens -->
+    <path d="M 132 130 L 132 152" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)" />
+
+    <!-- Detection Tokens Grid (like Reference 2 Top Panel) -->
+    <g transform="translate(0, 160)">
+      <text x="0" y="10" font-size="10" font-weight="600" fill="#1e293b">Detection Tokens (Bounding Boxes):</text>
+      
+      <!-- Token Row: 22 players + ball -->
+      <g transform="translate(0, 18)">
+        <!-- Box token 1 -->
+        <rect width="36" height="20" rx="2" fill="#fee2e2" stroke="#ef4444" stroke-width="1" />
+        <text x="18" y="13" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="#b91c1c">b₁</text>
+        <!-- Box token 2 -->
+        <rect x="40" width="36" height="20" rx="2" fill="#fee2e2" stroke="#ef4444" stroke-width="1" />
+        <text x="58" y="13" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="#b91c1c">b₂</text>
+        <!-- Dots -->
+        <rect x="80" width="20" height="20" rx="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8" />
+        <text x="90" y="13" text-anchor="middle" class="mono" font-size="8.5" fill="#64748b">...</text>
+        <!-- Box token 22 -->
+        <rect x="104" width="38" height="20" rx="2" fill="#fee2e2" stroke="#ef4444" stroke-width="1" />
+        <text x="123" y="13" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="#b91c1c">b₂₂</text>
+        <!-- Ball token -->
+        <rect x="146" width="44" height="20" rx="2" fill="#fef9c3" stroke="#ca8a04" stroke-width="1" />
+        <text x="168" y="13" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="#854d0e">b_ball</text>
+      </g>
+
+      <text x="0" y="52" class="mono" font-size="8.5" fill="#64748b">B_i = [u_i, v_i, w_i, h_i, conf]</text>
+    </g>
+  </g>
+
+  <!-- Arrow to Tracking & Homography -->
+  <line x1="432" y1="160" x2="458" y2="160" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)" />
+
+  <!-- ========================================================================= -->
+  <!-- 3. MOT (BYTETRACK) & PLANAR HOMOGRAPHY WARP                               -->
+  <!-- ========================================================================= -->
+  <g transform="translate(465, 95)">
+    <text x="20" y="0" class="stage-title">3. Tracking &amp; Planar Homography</text>
+
+    <!-- ByteTrack Association Block -->
+    <g transform="translate(0, 15)">
+      <rect width="210" height="105" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" />
+      <text x="10" y="18" class="block-title">ByteTrack Motion Association</text>
+
+      <!-- Two score thresholds visual -->
+      <g transform="translate(10, 26)">
+        <rect width="90" height="22" rx="2" fill="#eff6ff" stroke="#bfdbfe" />
+        <text x="45" y="14" text-anchor="middle" font-size="8.5" font-weight="600" fill="#1e40af">High Conf (D_high)</text>
+
+        <rect x="96" width="90" height="22" rx="2" fill="#f8fafc" stroke="#e2e8f0" />
+        <text x="141" y="14" text-anchor="middle" font-size="8.5" fill="#475569">Low Conf (D_low)</text>
+      </g>
+
+      <!-- Kalman update line -->
+      <g transform="translate(10, 52)">
+        <rect width="186" height="22" rx="2" fill="#f0fdf4" stroke="#86efac" />
+        <text x="93" y="14" text-anchor="middle" class="mono" font-size="8.5" fill="#166534">x_t = F x_{t-1} + K(z_t - H F x_{t-1})</text>
+      </g>
+
+      <text x="10" y="92" font-size="8.5" fill="#475569">Continuous Tracks: { T₁, ..., T₂₂ } with Re-ID</text>
+    </g>
+
+    <!-- Downward Arrow to Homography -->
+    <path d="M 105 125 L 105 142" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)" />
+
+    <!-- Planar Homography Warp (H Matrix) -->
+    <g transform="translate(0, 146)">
+      <rect width="210" height="115" rx="3" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.2" />
+      <text x="10" y="18" class="block-title" fill="#92400e">Planar Homography Calibration (H)</text>
+
+      <!-- Math Equation -->
+      <g transform="translate(10, 24)">
+        <rect width="190" height="30" rx="2" fill="#ffffff" stroke="#fef08a" />
+        <text x="95" y="16" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#713f12">
+          s · [X, Y, 1]ᵀ = H · [u, v, 1]ᵀ
+        </text>
+        <text x="95" y="26" text-anchor="middle" font-size="8" fill="#a16207">H ∈ ℝ³ˣ³ (RANSAC pitch keypoints)</text>
+      </g>
+
+      <!-- Geometric Perspective Warp Diagram -->
+      <g transform="translate(10, 60)">
+        <!-- Image trapezoid (camera) -->
+        <polygon points="8,24 26,6 68,6 86,24" fill="#fee2e2" stroke="#ef4444" stroke-width="1" stroke-dasharray="2 2" />
+        <text x="47" y="17" text-anchor="middle" font-size="7.5" fill="#991b1b">Image (u,v)</text>
+
+        <!-- Warp Curved Arrow -->
+        <path d="M 94 15 C 106 15, 106 32, 96 35" fill="none" stroke="#ca8a04" stroke-width="1.2" marker-end="url(#arr-amber)" />
+        <text x="108" y="26" class="mono" font-size="8.5" font-weight="700" fill="#b45309">H</text>
+
+        <!-- Metric Rectangle (pitch) -->
+        <rect x="120" y="8" width="58" height="28" fill="#dcfce7" stroke="#16a34a" stroke-width="1" />
+        <text x="149" y="24" text-anchor="middle" font-size="7.5" font-weight="600" fill="#15803d">Metric (X,Y)</text>
+      </g>
+
+      <text x="10" y="106" class="mono" font-size="8" fill="#047857">P_i(t) = (X_i, Y_i) ∈ [0,105]×[0,68] [m]</text>
+    </g>
+  </g>
+
+  <!-- Arrow to 2D Pitch -->
+  <line x1="680" y1="205" x2="706" y2="205" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arr-green)" />
+
+  <!-- ========================================================================= -->
+  <!-- 4. TOP-DOWN METRIC PITCH SPACE & TACTICAL SPATIAL PRIORS                  -->
+  <!-- ========================================================================= -->
+  <g transform="translate(712, 95)">
+    <text x="50" y="0" class="stage-title">4. Metric 2D Pitch Space &amp; Spatial Priors</text>
+
+    <!-- Pitch Field Visualization (High Quality Vector Pitch) -->
+    <g transform="translate(0, 15)">
+      <!-- Green Pitch Surface -->
+      <rect width="360" height="225" rx="3" fill="#15803d" stroke="#166534" stroke-width="1.3" />
+
+      <!-- White Pitch Markings -->
+      <rect x="14" y="14" width="332" height="197" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+      <line x1="180" y1="14" x2="180" y2="211" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+      <circle cx="180" cy="112" r="30" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+      <circle cx="180" cy="112" r="1.8" fill="#ffffff" />
+      <!-- Penalty Box Left -->
+      <rect x="14" y="58" width="52" height="108" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+      <rect x="14" y="82" width="16" height="60" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.9" />
+      <!-- Penalty Box Right -->
+      <rect x="294" y="58" width="52" height="108" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+      <rect x="330" y="82" width="16" height="60" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.9" />
+
+      <!-- FEATURE 1: DEFENSIVE CONVEX HULL (COMPACTNESS) -->
+      <polygon points="72,68 115,60 140,96 130,150 88,165 62,125" fill="#ef4444" fill-opacity="0.25" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 2" />
+      <!-- Defenders on vertices -->
+      <circle cx="72" cy="68" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+      <circle cx="115" cy="60" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+      <circle cx="140" cy="96" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+      <circle cx="130" cy="150" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+      <circle cx="88" cy="165" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+      <circle cx="62" cy="125" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+      <!-- Interior defenders -->
+      <circle cx="92" cy="102" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+      <circle cx="106" cy="130" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+
+      <!-- Convex Hull Area Annotation -->
+      <rect x="72" y="108" width="62" height="16" rx="2" fill="#000000" fill-opacity="0.7" />
+      <text x="103" y="119" text-anchor="middle" font-size="8" font-weight="600" fill="#ffffff">A_hull = 684 m²</text>
+
+      <!-- FEATURE 2: ATTACKING TRANSITION PACE VECTOR -->
+      <circle cx="165" cy="138" r="3.8" fill="#3b82f6" stroke="#ffffff" stroke-width="1" />
+      <circle cx="170" cy="134" r="2" fill="#facc15" stroke="#000" stroke-width="0.6" />
+      <circle cx="258" cy="94" r="3.8" fill="#3b82f6" stroke="#ffffff" stroke-width="1" />
+      <path d="M 172 134 C 202 124, 228 111, 252 98" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="3 2" marker-end="url(#arr-amber)" />
+      
+      <rect x="184" y="96" width="62" height="16" rx="2" fill="#000000" fill-opacity="0.7" />
+      <text x="215" y="107" text-anchor="middle" class="mono" font-size="8" font-weight="600" fill="#fde047">v = 7.8 m/s</text>
+
+      <!-- FEATURE 3: PENALTY BOX CONGESTION CONE -->
+      <circle cx="268" cy="132" r="3.8" fill="#3b82f6" stroke="#ffffff" stroke-width="1" />
+      <polygon points="268,132 344,92 344,132" fill="#f59e0b" fill-opacity="0.25" stroke="#f59e0b" stroke-width="0.8" stroke-dasharray="2 2" />
+      <!-- Defenders in cone -->
+      <circle cx="302" cy="122" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+      <circle cx="318" cy="112" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+      <circle cx="328" cy="125" r="3.2" fill="#ef4444" stroke="#ffffff" stroke-width="0.8" />
+
+      <rect x="274" y="66" width="68" height="16" rx="2" fill="#000000" fill-opacity="0.7" />
+      <text x="308" y="77" text-anchor="middle" font-size="8" font-weight="600" fill="#fef3c7">ρ_box = 3 defs</text>
+    </g>
+
+    <!-- Pitch Dimensions Footer -->
+    <text x="180" y="254" text-anchor="middle" font-size="8.5" fill="#64748b">Metric Dimensions: Standard Premier League Pitch (105m × 68m)</text>
+  </g>
+
+  <!-- Arrow to Emitted Feature Tensor -->
+  <line x1="1078" y1="205" x2="1104" y2="205" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)" />
+
+  <!-- ========================================================================= -->
+  <!-- 5. EMITTED SPATIAL-TACTICAL TENSOR (OUTPUT TOKENS)                        -->
+  <!-- ========================================================================= -->
+  <g transform="translate(1110, 95)">
+    <text x="0" y="0" class="stage-title">5. Spatial Vector</text>
+
+    <!-- Array of Green Output Tokens (like Reference 2) -->
+    <g transform="translate(0, 18)">
+      <text x="0" y="0" class="mono" font-size="11" font-weight="600" fill="#15803d">x_vis ∈ ℝ⁶</text>
+
+      <g transform="translate(0, 10)">
+        <!-- Cell 1: Compactness -->
+        <rect width="68" height="22" rx="2" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+        <text x="34" y="14" text-anchor="middle" class="mono" font-size="9" font-weight="600" fill="#15803d">A_hull</text>
+
+        <!-- Cell 2: Transition Pace -->
+        <rect y="26" width="68" height="22" rx="2" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+        <text x="34" y="40" text-anchor="middle" class="mono" font-size="9" font-weight="600" fill="#15803d">v_trans</text>
+
+        <!-- Cell 3: Congestion -->
+        <rect y="52" width="68" height="22" rx="2" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+        <text x="34" y="66" text-anchor="middle" class="mono" font-size="9" font-weight="600" fill="#15803d">ρ_box</text>
+
+        <!-- Cell 4: High Speed Distance -->
+        <rect y="78" width="68" height="22" rx="2" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+        <text x="34" y="92" text-anchor="middle" class="mono" font-size="9" font-weight="600" fill="#15803d">d_HSR</text>
+
+        <!-- Cell 5: Width Spread -->
+        <rect y="104" width="68" height="22" rx="2" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+        <text x="34" y="118" text-anchor="middle" class="mono" font-size="9" font-weight="600" fill="#15803d">σ_width</text>
+
+        <!-- Cell 6: Depth Stretch -->
+        <rect y="130" width="68" height="22" rx="2" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2" />
+        <text x="34" y="144" text-anchor="middle" class="mono" font-size="9" font-weight="600" fill="#15803d">τ_depth</text>
+      </g>
+
+      <text x="34" y="180" text-anchor="middle" font-size="8" fill="#64748b">Appended to</text>
+      <text x="34" y="192" text-anchor="middle" font-size="8" font-weight="600" fill="#0f172a">Prediction Model</text>
+    </g>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- BOTTOM PANEL: FORMAL MATHEMATICAL FORMULATIONS                            -->
+  <!-- ========================================================================= -->
+  <g transform="translate(35, 375)">
+    <line x1="0" y1="0" x2="1250" y2="0" stroke="#e2e8f0" stroke-width="1.2" />
+    <text x="0" y="24" class="stage-title">Mathematical Tactical Formulations &amp; Spatial Constraints</text>
+
+    <!-- Formula 1: Defensive Block Compactness -->
+    <g transform="translate(0, 36)">
+      <rect width="380" height="160" rx="3" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1" />
+      <text x="14" y="22" font-size="11" font-weight="700" fill="#6b21a8">1. Defensive Block Compactness (Convex Hull)</text>
+      
+      <text x="14" y="48" class="mono" font-size="10" font-weight="600" fill="#581c87">
+        A_hull(P_def) = 0.5 · | ∑ (X_i Y_{i+1} − X_{i+1} Y_i) |
+      </text>
+      
+      <text x="14" y="74" font-size="9.5" fill="#4a044e">• Quantifies tactical spatial compression of 10 outfield defenders.</text>
+      <text x="14" y="90" font-size="9.5" fill="#4a044e">• Low area (350–550 m²) reflects low-block defensive organization.</text>
+      <text x="14" y="106" font-size="9.5" fill="#4a044e">• High area (750+ m²) signals open channels, fatigue, or counter-risk.</text>
+      <line x1="14" y1="120" x2="366" y2="120" stroke="#e9d5ff" stroke-width="0.8" />
+      <text x="14" y="136" font-size="8.5" font-weight="600" fill="#6b21a8">Metric: Square meters (m²) | Sampling: 5 Hz temporal window</text>
+    </g>
+
+    <!-- Formula 2: Attacking Transition Pace -->
+    <g transform="translate(415, 36)">
+      <rect width="380" height="160" rx="3" fill="#fff7ed" stroke="#fed7aa" stroke-width="1" />
+      <text x="14" y="22" font-size="11" font-weight="700" fill="#c2410c">2. Transition Pace Differential (Counter Speed)</text>
+      
+      <text x="14" y="48" class="mono" font-size="10" font-weight="600" fill="#9a3412">
+        v_trans = ΔX_pitch / Δt,  where ΔX crosses pitch thirds
+      </text>
+      
+      <text x="14" y="74" font-size="9.5" fill="#7c2d12">• Measures ball progression speed during transition from defensive to attacking third.</text>
+      <text x="14" y="90" font-size="9.5" fill="#7c2d12">• Separates slow positional build-up (2–4 m/s) from rapid counters (7–11 m/s).</text>
+      <text x="14" y="106" font-size="9.5" fill="#7c2d12">• Directly correlates with high-quality big chances (high xG per shot).</text>
+      <line x1="14" y1="120" x2="366" y2="120" stroke="#fed7aa" stroke-width="0.8" />
+      <text x="14" y="136" font-size="8.5" font-weight="600" fill="#c2410c">Metric: Meters per second (m/s) | Threshold: > 6.5 m/s (Fast Break)</text>
+    </g>
+
+    <!-- Formula 3: Penalty Box Congestion -->
+    <g transform="translate(830, 36)">
+      <rect width="420" height="160" rx="3" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1" />
+      <text x="14" y="22" font-size="11" font-weight="700" fill="#15803d">3. Penalty Box Congestion &amp; Shot Suppression</text>
+      
+      <text x="14" y="48" class="mono" font-size="10" font-weight="600" fill="#14532d">
+        ρ_box = ∑ 𝟙( ||P_j − P_goal|| ≤ R  ∧  θ_j ∈ [−θ_c, +θ_c] )
+      </text>
+      
+      <text x="14" y="74" font-size="9.5" fill="#064e3b">• Counts opponent bodies occupying the direct triangle to goal.</text>
+      <text x="14" y="90" font-size="9.5" fill="#064e3b">• Explains why teams with high raw possession fail to score (shot blocking).</text>
+      <text x="14" y="106" font-size="9.5" fill="#064e3b">• Critical prior for resolving 0-0 and 1-1 low-scoring stalemates.</text>
+      <line x1="14" y1="120" x2="406" y2="120" stroke="#bbf7d0" stroke-width="0.8" />
+      <text x="14" y="136" font-size="8.5" font-weight="600" fill="#15803d">Metric: Defender count | Cone: 45° apex from ball to goal posts</text>
+    </g>
+  </g>
+
+</svg>

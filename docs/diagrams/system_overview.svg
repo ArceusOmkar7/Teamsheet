@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 520" width="100%" height="100%">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap');
+      text { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', monospace; }
+      .main-title { font-weight: 700; font-size: 16px; fill: #0f172a; }
+      .sec-title { font-weight: 600; font-size: 12px; fill: #334155; }
+      .box-title { font-weight: 600; font-size: 12px; fill: #1e293b; }
+      .desc { font-weight: 400; font-size: 10.5px; fill: #64748b; }
+      .mono-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; }
+    </style>
+    
+    <filter id="card-shadow" x="-3%" y="-4%" width="106%" height="112%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-opacity="0.05" />
+    </filter>
+
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#64748b" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1100" height="520" fill="#ffffff" rx="12" />
+  <rect x="15" y="15" width="1070" height="490" rx="10" fill="#fafafa" stroke="#e2e8f0" stroke-width="1.5" />
+
+  <!-- Title Banner -->
+  <text x="35" y="44" class="main-title">End-to-End Quantitative Football Prediction Architecture</text>
+  <text x="35" y="62" class="desc" font-size="12">Multi-Modal Integration of Tabular Match Records, Player Availability, and Computer Vision Tracking</text>
+
+  <!-- STAGE 1: Data Sources & Ingestion -->
+  <g transform="translate(35, 80)">
+    <rect width="210" height="400" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4" />
+    <rect x="10" y="10" width="190" height="24" rx="4" fill="#e2e8f0" />
+    <text x="105" y="26" text-anchor="middle" class="sec-title">1. MULTI-SOURCE INGESTION</text>
+
+    <!-- Source 1 -->
+    <rect x="14" y="45" width="182" height="60" rx="6" fill="#ffffff" stroke="#e2e8f0" filter="url(#card-shadow)" />
+    <text x="24" y="65" class="box-title">Match Events &amp; Results</text>
+    <text x="24" y="80" class="desc">Football-Data (Goals, Shots, Fouls)</text>
+    <text x="24" y="95" class="mono-tag" fill="#0284c7">2,320 fixtures (2020–2026)</text>
+
+    <!-- Source 2 -->
+    <rect x="14" y="115" width="182" height="60" rx="6" fill="#ffffff" stroke="#e2e8f0" filter="url(#card-shadow)" />
+    <text x="24" y="135" class="box-title">Underlying Shot xG / xA</text>
+    <text x="24" y="150" class="desc">Understat Shot-Level Models</text>
+    <text x="24" y="165" class="mono-tag" fill="#059669">55,174 player match logs</text>
+
+    <!-- Source 3 -->
+    <rect x="14" y="185" width="182" height="60" rx="6" fill="#ffffff" stroke="#e2e8f0" filter="url(#card-shadow)" />
+    <text x="24" y="205" class="box-title">Squad Fitness &amp; Injuries</text>
+    <text x="24" y="220" class="desc">FPL Official Injury &amp; Squad Feed</text>
+    <text x="24" y="235" class="mono-tag" fill="#d97706">577 active player profiles</text>
+
+    <!-- Source 4 -->
+    <rect x="14" y="255" width="182" height="60" rx="6" fill="#ffffff" stroke="#e2e8f0" filter="url(#card-shadow)" />
+    <text x="24" y="275" class="box-title">Broadcast Video Streams</text>
+    <text x="24" y="290" class="desc">SoccerNet &amp; Broadcast Cameras</text>
+    <text x="24" y="305" class="mono-tag" fill="#7c3aed">Tactical tracking footage</text>
+
+    <!-- Normalization Sub-block -->
+    <rect x="14" y="325" width="182" height="62" rx="6" fill="#f1f5f9" stroke="#94a3b8" />
+    <text x="24" y="345" class="box-title" font-size="11">Canonical Entity Resolver</text>
+    <text x="24" y="360" class="desc">RapidFuzz token distance mapping</text>
+    <text x="24" y="375" class="mono-tag" fill="#334155">SQLite: football_pred.db</text>
+  </g>
+
+  <!-- Flow 1 -> 2 -->
+  <line x1="247" y1="280" x2="278" y2="280" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrowhead)" />
+
+  <!-- STAGE 2: Feature Transformation Engine -->
+  <g transform="translate(280, 80)">
+    <rect width="210" height="400" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4" />
+    <rect x="10" y="10" width="190" height="24" rx="4" fill="#e2e8f0" />
+    <text x="105" y="26" text-anchor="middle" class="sec-title">2. FEATURE TRANSFORMATION</text>
+
+    <!-- Pillar 1: Elo -->
+    <rect x="14" y="45" width="182" height="74" rx="6" fill="#eff6ff" stroke="#bfdbfe" filter="url(#card-shadow)" />
+    <text x="24" y="65" class="box-title" fill="#1e40af">Dynamic Pre-Match Elo</text>
+    <text x="24" y="80" class="desc">MOV multiplier +65 Home Adv</text>
+    <text x="24" y="95" class="mono-tag" fill="#1d4ed8">Elo_H, Elo_A, Elo_diff</text>
+    <text x="24" y="108" class="desc" font-size="9.5">15% Season Mean Reversion</text>
+
+    <!-- Pillar 2: Form Decay -->
+    <rect x="14" y="128" width="182" height="74" rx="6" fill="#f0fdf4" stroke="#bbf7d0" filter="url(#card-shadow)" />
+    <text x="24" y="148" class="box-title" fill="#166534">Exponential Form Decay</text>
+    <text x="24" y="163" class="desc">Weights: [0.1, 0.15, 0.2, 0.25, 0.3]</text>
+    <text x="24" y="178" class="mono-tag" fill="#15803d">xG_diff, Shots, Points (5-m)</text>
+    <text x="24" y="191" class="desc" font-size="9.5">Venue-specific form splits</text>
+
+    <!-- Pillar 3: Rest & Fatigue -->
+    <rect x="14" y="211" width="182" height="74" rx="6" fill="#fffbeb" stroke="#fde68a" filter="url(#card-shadow)" />
+    <text x="24" y="231" class="box-title" fill="#92400e">Rest &amp; Fixture Congestion</text>
+    <text x="24" y="246" class="desc">7-day &amp; 14-day rolling fixture load</text>
+    <text x="24" y="261" class="mono-tag" fill="#b45309">rest_days_diff, fatigue_14d</text>
+    <text x="24" y="274" class="desc" font-size="9.5">Stadium temp, rain, wind</text>
+
+    <!-- Pillar 4: Spatial Vision -->
+    <rect x="14" y="294" width="182" height="92" rx="6" fill="#faf5ff" stroke="#e9d5ff" filter="url(#card-shadow)" />
+    <text x="24" y="314" class="box-title" fill="#6b21a8">Vision Tactical Features</text>
+    <text x="24" y="329" class="desc">YOLO + ByteTrack + Homography</text>
+    <text x="24" y="344" class="mono-tag" fill="#7e22ce">• Block Compactness (m²)</text>
+    <text x="24" y="358" class="mono-tag" fill="#7e22ce">• Vertical Transition Pace</text>
+    <text x="24" y="372" class="mono-tag" fill="#7e22ce">• Goal Box Congestion</text>
+  </g>
+
+  <!-- Flow 2 -> 3 -->
+  <line x1="492" y1="280" x2="523" y2="280" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrowhead)" />
+
+  <!-- STAGE 3: Model Suite -->
+  <g transform="translate(525, 80)">
+    <rect width="240" height="400" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4" />
+    <rect x="10" y="10" width="220" height="24" rx="4" fill="#e2e8f0" />
+    <text x="120" y="26" text-anchor="middle" class="sec-title">3. LEVEL-0 ESTIMATOR SUITE</text>
+
+    <!-- Model 1: CatBoost -->
+    <rect x="14" y="45" width="212" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" filter="url(#card-shadow)" />
+    <rect x="22" y="55" width="75" height="18" rx="3" fill="#fef3c7" />
+    <text x="26" y="68" class="mono-tag" fill="#92400e">CatBoost (64%)</text>
+    <text x="22" y="88" class="box-title">Symmetric Oblivious Trees</text>
+    <text x="22" y="103" class="desc">Depth 2, L2 reg 9.9 (Structural Anti-Noise)</text>
+
+    <!-- Model 2: XGBoost -->
+    <rect x="14" y="123" width="212" height="60" rx="6" fill="#ffffff" stroke="#cbd5e1" filter="url(#card-shadow)" />
+    <rect x="22" y="132" width="70" height="18" rx="3" fill="#e0f2fe" />
+    <text x="26" y="145" class="mono-tag" fill="#0369a1">XGBoost (17%)</text>
+    <text x="22" y="163" class="box-title">Shallow Asymmetric Trees</text>
+    <text x="22" y="176" class="desc">Depth 2, L1/L2 penalties, colsample 0.59</text>
+
+    <!-- Model 3: LightGBM -->
+    <rect x="14" y="191" width="212" height="60" rx="6" fill="#ffffff" stroke="#cbd5e1" filter="url(#card-shadow)" />
+    <rect x="22" y="200" width="75" height="18" rx="3" fill="#dcfce7" />
+    <text x="26" y="213" class="mono-tag" fill="#15803d">LightGBM (10%)</text>
+    <text x="22" y="231" class="box-title">Histogram-Based Booster</text>
+    <text x="22" y="244" class="desc">num_leaves 8, max_depth 2 (Interaction splits)</text>
+
+    <!-- Model 4: MatchOrdinalNet -->
+    <rect x="14" y="259" width="212" height="125" rx="6" fill="#f0fdfa" stroke="#99f6e4" filter="url(#card-shadow)" />
+    <rect x="22" y="268" width="130" height="18" rx="3" fill="#ccfbf1" />
+    <text x="26" y="281" class="mono-tag" fill="#0f766e">MatchOrdinalNet (9%)</text>
+    <text x="22" y="302" class="box-title">Multi-Task Neural Net</text>
+    <text x="22" y="318" class="desc">• Bottleneck: [D → 64 → 32] + LN + GELU</text>
+    <text x="22" y="333" class="desc">• Head 1: 1X2 Outcome Logits</text>
+    <text x="22" y="348" class="desc">• Head 2: 7-Class Margin [-3..+3]</text>
+    <text x="22" y="365" class="mono-tag" fill="#0d9488">L = L_1x2 + 0.35·L_margin</text>
+  </g>
+
+  <!-- Flow 3 -> 4 -->
+  <line x1="767" y1="280" x2="798" y2="280" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrowhead)" />
+
+  <!-- STAGE 4: Stacking, Calibration & Outputs -->
+  <g transform="translate(800, 80)">
+    <rect width="250" height="400" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4" />
+    <rect x="10" y="10" width="230" height="24" rx="4" fill="#e2e8f0" />
+    <text x="125" y="26" text-anchor="middle" class="sec-title">4. CALIBRATION &amp; DECISION TIERS</text>
+
+    <!-- Simplex Blend -->
+    <rect x="14" y="45" width="222" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" filter="url(#card-shadow)" />
+    <text x="24" y="65" class="box-title">Simplex Stacker (SLSQP)</text>
+    <text x="24" y="80" class="desc">Learned convex weights on OOF predictions</text>
+    <text x="24" y="98" class="mono-tag" fill="#0284c7">P_ens = Σ w_m · P_m | w ∈ Δ^3</text>
+
+    <!-- Temperature Scaler -->
+    <rect x="14" y="123" width="222" height="65" rx="6" fill="#f0fdf4" stroke="#86efac" filter="url(#card-shadow)" />
+    <text x="24" y="143" class="box-title" fill="#166534">Temperature Calibration (T*)</text>
+    <text x="24" y="158" class="desc">Logit softening via L-BFGS (T=1.0533)</text>
+    <text x="24" y="174" class="mono-tag" fill="#15803d">ECE: 0.082 → 0.034</text>
+
+    <!-- Draw Threshold -->
+    <rect x="14" y="196" width="222" height="65" rx="6" fill="#faf5ff" stroke="#d8b4fe" filter="url(#card-shadow)" />
+    <text x="24" y="216" class="box-title" fill="#6b21a8">Decision Policy (α = 1.70)</text>
+    <text x="24" y="231" class="desc">Asymmetric utility multiplier on Draw</text>
+    <text x="24" y="247" class="mono-tag" fill="#7e22ce">Draw Recall: 0% → 16% (F1: 37.8%)</text>
+
+    <!-- Final Outputs -->
+    <rect x="14" y="270" width="222" height="115" rx="6" fill="#0f172a" />
+    <text x="24" y="292" class="box-title" fill="#38bdf8">PRODUCTION APPLICATION TIERS</text>
+    <text x="24" y="312" class="desc" fill="#e2e8f0">• 1X2 Probabilities: P(H), P(D), P(A)</text>
+    <text x="24" y="328" class="desc" fill="#e2e8f0">• Expected Margin: Two-Stage GD</text>
+    <text x="24" y="344" class="desc" fill="#e2e8f0">• Player Impact: Score, Mins, GI%</text>
+    <text x="24" y="362" class="mono-tag" fill="#38bdf8">FastAPI Service · Sub-50ms</text>
+  </g>
+
+</svg>

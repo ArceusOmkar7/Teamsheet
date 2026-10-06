@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460">
+  <defs>
+    <style>
+      
+  text { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace; }
+  .title { font-size: 15px; font-weight: 700; fill: #1A2035; }
+  .subtitle { font-size: 10.5px; font-weight: 400; fill: #6B7280; font-style: italic; }
+  .label { font-size: 11px; font-weight: 600; fill: #1A2035; }
+  .sublabel { font-size: 9px; font-weight: 400; fill: #6B7280; }
+  .mono-val { font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace; font-size: 9.5px; font-weight: 600; fill: #2D4E8A; }
+
+    </style>
+    
+    <marker id="arr"   viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L7 4 L0 7z" fill="#2D4E8A"/></marker>
+    <marker id="arr-g" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L7 4 L0 7z" fill="#3A9E6E"/></marker>
+    <marker id="arr-n" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L7 4 L0 7z" fill="#6B7280"/></marker>
+    <marker id="arr-r" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L7 4 L0 7z" fill="#E05C2D"/></marker>
+    <marker id="arr-a" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L7 4 L0 7z" fill="#CA8A04"/></marker>
+
+  </defs>
+  <rect width="820" height="460" fill="#FAFAF8"/>
+  <rect x="0" y="0" width="820" height="3" fill="#2D4E8A"/>
+  <text x="24" y="30" class="title">Computer Vision Pipeline: Broadcast Video → Spatial Tactical Metrics</text>
+  <text x="24" y="46" class="subtitle">4-stage stack: detection → persistent tracking → metric projection → tactical feature extraction, feeding directly into the prediction model.</text>
+  <line x1="24" y1="54" x2="796" y2="54" stroke="#D4D8E0" stroke-width="1"/>
+  
+  <!-- Stage boxes: equal-width, horizontally spaced -->
+  <!-- Box width ~168, gap ~14, total = 4*168 + 3*14 = 714, start x = 53 -->
+
+  <!-- STAGE 1 -->
+  <g transform="translate(53, 68)">
+    <rect width="168" height="315" rx="5" fill="#EEF2FA" stroke="#2D4E8A" stroke-width="1.3"/>
+    <rect width="168" height="24" rx="4" fill="#2D4E8A"/>
+    <text x="84" y="16" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF" letter-spacing="0.05em">01 · DETECTION</text>
+
+    <!-- mini pitch + bounding boxes -->
+    <g transform="translate(10, 30)">
+      <rect width="148" height="82" rx="3" fill="#15803D"/>
+      <rect x="8" y="6" width="132" height="70" fill="none" stroke="#fff" stroke-width="0.7" opacity="0.7"/>
+      <line x1="74" y1="6" x2="74" y2="76" stroke="#fff" stroke-width="0.6" opacity="0.7"/>
+      <circle cx="74" cy="41" r="14" fill="none" stroke="#fff" stroke-width="0.6" opacity="0.7"/>
+      <!-- bounding boxes -->
+      <rect x="22" y="18" width="12" height="22" fill="none" stroke="#EF4444" stroke-width="1.3"/>
+      <rect x="40" y="26" width="12" height="22" fill="none" stroke="#EF4444" stroke-width="1.3"/>
+      <rect x="90" y="20" width="12" height="22" fill="none" stroke="#3B82F6" stroke-width="1.3"/>
+      <rect x="112" y="32" width="12" height="22" fill="none" stroke="#3B82F6" stroke-width="1.3"/>
+      <circle cx="74" cy="46" r="3.5" fill="#FBBF24" stroke="#000" stroke-width="0.5"/>
+    </g>
+
+    <text x="84" y="128" text-anchor="middle" class="label">YOLOv8 / YOLOv11</text>
+    <text x="84" y="143" text-anchor="middle" class="sublabel">Multi-scale FPN detection</text>
+
+    <rect x="8" y="152" width="152" height="52" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+    <text x="84" y="166" text-anchor="middle" font-size="8.5" font-weight="600" fill="#1E40AF">Detects every frame:</text>
+    <text x="84" y="180" text-anchor="middle" class="sublabel">22 players · referees · ball</text>
+    <text x="84" y="194" text-anchor="middle" class="mono" font-size="8.5" fill="#1E40AF">B = [u, v, w, h, conf]</text>
+
+    <line x1="84" y1="210" x2="84" y2="225" stroke="#D4D8E0" stroke-width="1"/>
+
+    <rect x="8" y="228" width="152" height="40" rx="3" fill="#DBEAFE" stroke="#93C5FD" stroke-width="0.8"/>
+    <text x="84" y="244" text-anchor="middle" font-size="8.5" font-weight="600" fill="#1E40AF">CSPDarknet backbone</text>
+    <text x="84" y="258" text-anchor="middle" class="sublabel">P3 / P4 / P5 multi-scale</text>
+
+    <line x1="84" y1="274" x2="84" y2="290" stroke="#D4D8E0" stroke-width="1"/>
+    <rect x="8" y="292" width="152" height="18" rx="2" fill="#1A2035"/>
+    <text x="84" y="304" text-anchor="middle" class="mono" font-size="8.5" fill="#60A5FA">Output: B_t per frame</text>
+  </g>
+
+  <!-- Arrow 1→2 -->
+  <path d="M 223 228 L 237 228" stroke="#2D4E8A" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- STAGE 2 -->
+  <g transform="translate(239, 68)">
+    <rect width="168" height="315" rx="5" fill="#EDFAF4" stroke="#3A9E6E" stroke-width="1.3"/>
+    <rect width="168" height="24" rx="4" fill="#3A9E6E"/>
+    <text x="84" y="16" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF" letter-spacing="0.05em">02 · TRACKING</text>
+
+    <!-- Trajectory sketch -->
+    <g transform="translate(10, 30)">
+      <rect width="148" height="82" rx="3" fill="#052E16"/>
+      <!-- sample tracks as curved paths -->
+      <path d="M18 60 Q40 30 65 45 Q90 60 115 38 Q130 26 142 30" fill="none" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="2 1"/>
+      <path d="M18 45 Q40 55 65 35 Q90 15 115 25 Q130 30 142 20" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="2 1"/>
+      <path d="M18 72 Q50 68 75 58 Q100 48 142 55" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="2 1"/>
+      <!-- ID labels -->
+      <circle cx="142" cy="30" r="5" fill="#EF4444"/>
+      <text x="142" y="34" text-anchor="middle" font-size="6" fill="#fff">7</text>
+      <circle cx="142" cy="20" r="5" fill="#3B82F6"/>
+      <text x="142" y="24" text-anchor="middle" font-size="6" fill="#fff">11</text>
+      <circle cx="142" cy="55" r="5" fill="#3B82F6"/>
+      <text x="142" y="59" text-anchor="middle" font-size="6" fill="#fff">3</text>
+    </g>
+
+    <text x="84" y="128" text-anchor="middle" class="label">ByteTrack / BoT-SORT</text>
+    <text x="84" y="143" text-anchor="middle" class="sublabel">Persistent ID across occlusions</text>
+
+    <rect x="8" y="152" width="152" height="52" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+    <text x="84" y="166" text-anchor="middle" font-size="8.5" font-weight="600" fill="#15803D">Kalman Filter update:</text>
+    <text x="84" y="180" text-anchor="middle" class="mono" font-size="8.5" fill="#15803D">x_t = F·x_{t-1} + K·Δz_t</text>
+    <text x="84" y="194" text-anchor="middle" class="sublabel">IoU + Re-ID cost matrix</text>
+
+    <line x1="84" y1="210" x2="84" y2="225" stroke="#D4D8E0" stroke-width="1"/>
+
+    <rect x="8" y="228" width="152" height="40" rx="3" fill="#DCFCE7" stroke="#86EFAC" stroke-width="0.8"/>
+    <text x="84" y="244" text-anchor="middle" font-size="8.5" font-weight="600" fill="#15803D">Camera cut recovery</text>
+    <text x="84" y="258" text-anchor="middle" class="sublabel">Cosine Re-ID embedding</text>
+
+    <line x1="84" y1="274" x2="84" y2="290" stroke="#D4D8E0" stroke-width="1"/>
+    <rect x="8" y="292" width="152" height="18" rx="2" fill="#1A2035"/>
+    <text x="84" y="304" text-anchor="middle" class="mono" font-size="8.5" fill="#60A5FA">T₁…T₂₂ · stable IDs</text>
+  </g>
+
+  <!-- Arrow 2→3 -->
+  <path d="M 409 228 L 423 228" stroke="#3A9E6E" stroke-width="1.8" marker-end="url(#arr-g)"/>
+
+  <!-- STAGE 3 -->
+  <g transform="translate(425, 68)">
+    <rect width="168" height="315" rx="5" fill="#FEFCE8" stroke="#CA8A04" stroke-width="1.3"/>
+    <rect width="168" height="24" rx="4" fill="#CA8A04"/>
+    <text x="84" y="16" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF" letter-spacing="0.05em">03 · HOMOGRAPHY</text>
+
+    <!-- Perspective warp illustration -->
+    <g transform="translate(10, 30)">
+      <rect width="148" height="82" rx="3" fill="#1C1917"/>
+      <!-- camera view trapezoid (perspective) -->
+      <polygon points="10,72 40,20 108,20 138,72" fill="#064E3B" stroke="#6EE7B7" stroke-width="1"/>
+      <text x="74" y="52" text-anchor="middle" font-size="7" fill="#A7F3D0">camera view (u,v)</text>
+      <!-- Arrow -->
+      <text x="74" y="14" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FDE047">H</text>
+      <!-- top-down pitch small -->
+      <rect x="46" y="56" width="56" height="26" fill="#14532D" stroke="#86EFAC" stroke-width="0.8"/>
+      <text x="74" y="72" text-anchor="middle" font-size="6.5" fill="#BBF7D0">metric (X,Y) m</text>
+    </g>
+
+    <text x="84" y="128" text-anchor="middle" class="label">Planar Homography H</text>
+    <text x="84" y="143" text-anchor="middle" class="sublabel">RANSAC keypoint estimation</text>
+
+    <rect x="8" y="152" width="152" height="52" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+    <text x="84" y="166" text-anchor="middle" font-size="8.5" font-weight="600" fill="#854D0E">Projection equation:</text>
+    <text x="84" y="181" text-anchor="middle" class="mono" font-size="8.5" fill="#854D0E">s[X,Y,1]ᵀ = H·[u,v,1]ᵀ</text>
+    <text x="84" y="196" text-anchor="middle" class="sublabel">Pitch line intersections as anchors</text>
+
+    <line x1="84" y1="210" x2="84" y2="225" stroke="#D4D8E0" stroke-width="1"/>
+
+    <rect x="8" y="228" width="152" height="40" rx="3" fill="#FEF9C3" stroke="#FCD34D" stroke-width="0.8"/>
+    <text x="84" y="244" text-anchor="middle" font-size="8.5" font-weight="600" fill="#713F12">Standard pitch frame</text>
+    <text x="84" y="258" text-anchor="middle" class="sublabel">105 m × 68 m · top-down</text>
+
+    <line x1="84" y1="274" x2="84" y2="290" stroke="#D4D8E0" stroke-width="1"/>
+    <rect x="8" y="292" width="152" height="18" rx="2" fill="#1A2035"/>
+    <text x="84" y="304" text-anchor="middle" class="mono" font-size="8.5" fill="#60A5FA">P_i(t) ∈ [0,105]×[0,68]</text>
+  </g>
+
+  <!-- Arrow 3→4 -->
+  <path d="M 595 228 L 609 228" stroke="#CA8A04" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+  <!-- STAGE 4 -->
+  <g transform="translate(611, 68)">
+    <rect width="168" height="315" rx="5" fill="#FEF4EE" stroke="#E05C2D" stroke-width="1.3"/>
+    <rect width="168" height="24" rx="4" fill="#E05C2D"/>
+    <text x="84" y="16" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF" letter-spacing="0.05em">04 · SPATIAL METRICS</text>
+
+    <!-- Top-down pitch mini with convex hull -->
+    <g transform="translate(10, 30)">
+      <rect width="148" height="82" rx="3" fill="#14532D"/>
+      <rect x="8" y="6" width="132" height="70" fill="none" stroke="#fff" stroke-width="0.7" opacity="0.6"/>
+      <line x1="74" y1="6" x2="74" y2="76" stroke="#fff" stroke-width="0.6" opacity="0.6"/>
+      <!-- Convex hull of defending team -->
+      <polygon points="18,22 30,14 50,26 46,60 20,64 12,44" fill="#EF4444" fill-opacity="0.2" stroke="#EF4444" stroke-width="1.2" stroke-dasharray="3 2"/>
+      <circle cx="18" cy="22" r="3" fill="#EF4444"/>
+      <circle cx="30" cy="14" r="3" fill="#EF4444"/>
+      <circle cx="50" cy="26" r="3" fill="#EF4444"/>
+      <circle cx="46" cy="60" r="3" fill="#EF4444"/>
+      <circle cx="20" cy="64" r="3" fill="#EF4444"/>
+      <circle cx="12" cy="44" r="3" fill="#EF4444"/>
+      <!-- attackers + ball + vector -->
+      <circle cx="90" cy="46" r="3" fill="#3B82F6"/>
+      <circle cx="110" cy="32" r="3" fill="#3B82F6"/>
+      <circle cx="92" cy="44" r="2" fill="#FBBF24"/>
+      <line x1="93" y1="43" x2="108" y2="34" stroke="#FBBF24" stroke-width="1.2" marker-end="url(#arr)"/>
+    </g>
+
+    <text x="84" y="128" text-anchor="middle" class="label">3 Tactical Features</text>
+    <text x="84" y="143" text-anchor="middle" class="sublabel">Extracted per-match from tracking</text>
+
+    <rect x="8" y="152" width="152" height="20" rx="2" fill="#DBEAFE" stroke="#93C5FD" stroke-width="0.8"/>
+    <text x="84" y="165" text-anchor="middle" font-size="8.5" font-weight="600" fill="#1E40AF">A_hull · Block compactness m²</text>
+
+    <rect x="8" y="176" width="152" height="20" rx="2" fill="#FEF9C3" stroke="#FCD34D" stroke-width="0.8"/>
+    <text x="84" y="189" text-anchor="middle" font-size="8.5" font-weight="600" fill="#854D0E">v_trans · Transition pace m/s</text>
+
+    <rect x="8" y="200" width="152" height="20" rx="2" fill="#DCFCE7" stroke="#86EFAC" stroke-width="0.8"/>
+    <text x="84" y="213" text-anchor="middle" font-size="8.5" font-weight="600" fill="#15803D">ρ_box · Box congestion count</text>
+
+    <line x1="84" y1="226" x2="84" y2="242" stroke="#D4D8E0" stroke-width="1"/>
+
+    <rect x="8" y="244" width="152" height="40" rx="3" fill="#1A2035" stroke="#2D4E8A" stroke-width="0.8"/>
+    <text x="84" y="260" text-anchor="middle" font-size="8.5" font-weight="600" fill="#FFFFFF">Fused into model matrix</text>
+    <text x="84" y="274" text-anchor="middle" class="mono" font-size="8.5" fill="#60A5FA">x_vis ∈ ℝ⁶ appended</text>
+
+    <rect x="8" y="292" width="152" height="18" rx="2" fill="#1A2035"/>
+    <text x="84" y="304" text-anchor="middle" class="mono" font-size="8.5" fill="#60A5FA">ℝ⁶¹ + ℝ⁶ → ℝ⁶⁷ fused</text>
+  </g>
+
+  <!-- Bottom label -->
+  <rect x="18" y="394" width="784" height="22" rx="3" fill="#F0F4FA"/>
+  <text x="410" y="408" text-anchor="middle" font-size="9" fill="#6B7280">Pipeline runs at 5 Hz · outputs per-match aggregate spatial metrics · no optical flow required</text>
+
+</svg>
