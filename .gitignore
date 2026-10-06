@@ -39,3 +39,11 @@ scratch/
 
 # CatBoost auto-generated training logs
 catboost_info/
+
+# SoccerNet / video research material (NDA, research-only, multi-TB) and credentials
+data/raw/soccernet_video/
+*.mkv
+*.mp4
+.env
+.env.*
+.cache/huggingface/
