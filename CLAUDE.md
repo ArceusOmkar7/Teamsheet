@@ -64,6 +64,56 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
 
+---
+
+## Design Rules: Events, Waits, Lookups
+
+### 1. Wait on signals, not guesses
+- Never add `sleep(n)`, `setTimeout`, or "wait 5s" and hope the work is done.
+  Wait on the real signal: event, callback, promise, queue message, webhook,
+  state change.
+- Register the listener BEFORE you trigger the action. Else you can miss the event.
+- No signal available? Poll the real condition (not a fixed delay), with
+  backoff and a hard deadline.
+- Every wait needs a deadline. A deadline means "give up and raise a clear
+  error". It never means "assume done". No unbounded waits.
+- Fixed delays are OK only for real time logic: debounce, throttle, TTL,
+  rate limit, retry backoff. Add a one-line comment saying why.
+- Prefer push over pull. Use webhooks or subscriptions. If the source can
+  drop events, add a slow reconciliation poll as a safety net.
+
+### 2. Make event handling safe
+- Assume at-least-once delivery. Handlers must be idempotent. Dedupe by event ID.
+- Ack fast (2xx), then queue the work. No heavy work in the handler.
+- Retry transient errors with exponential backoff and jitter. Cap retries.
+  Send the rest to a dead-letter queue.
+- Don't assume event order unless it is guaranteed. Use version or
+  sequence numbers.
+
+### 3. Lookups: O(1) by design
+- Repeated search over a collection: build a Map/Set/dict once, keyed on
+  the field you query by.
+- No `find` / `filter` / `includes` / `in list` inside a loop.
+- No nested loops over two collections joined on a key. Index one side.
+- Sort once, outside the loop. Use binary search on sorted data.
+- No N+1. Batch or join DB and API calls.
+- No `await` in a loop for independent work. Run in parallel with a
+  concurrency cap.
+- Stream big inputs. Don't load everything into memory.
+- No string concat in loops. Use join or a builder.
+- Keep every index in sync. Update it on every write path, or rebuild it
+  from one place. A stale index is a bug.
+
+### 4. Judgment
+- Small, fixed n (under ~100) with clear code beats a clever index.
+  Don't build a map for a 5-item list.
+- Real 2D/grid work needs nested loops. That's fine.
+- Hash lookup is O(1) on average, not guaranteed, and costs memory.
+  Say so when the trade-off matters.
+- If you break a rule on purpose, leave a one-line comment why.
+
+---
+
 <!-- >>> projectmem bridge >>> -->
 ## projectmem (MANDATORY)
 
