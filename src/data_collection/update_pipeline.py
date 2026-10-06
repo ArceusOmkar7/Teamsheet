@@ -53,6 +53,7 @@ from src.data_collection.weather_fetcher import fetch_weather_fast
 from src.data_collection.availability_fetcher import fetch_fpl_bootstrap
 from src.preprocessing.build_schema import build_schema_tables
 from src.features.build_features import build_all_features
+from src.data_collection.understat_player_fetcher import fetch_player_logs, merge_into_raw
 
 def get_latest_db_info() -> Dict[str, Any]:
     """Returns latest match date and total matches in the database / processed CSV."""
@@ -155,8 +156,9 @@ def check_for_missing_data() -> Dict[str, Any]:
         "reason": f"Missing seasons/fixtures detected: {missing_seasons}"
     }
 
-def sync_understat_delta(missing_seasons: List[str]):
-    """Fetches Understat match xG and player logs strictly for missing seasons."""
+def sync_understat_delta(missing_seasons: List[str]) -> List[str]:
+    """Fetches Understat match xG and player logs strictly for missing seasons. Returns a list of error strings."""
+    errors: List[str] = []
     print(f"[Ingestion] Fetching Understat advanced logs for: {missing_seasons}...")
     try:
         import soccerdata as sd
@@ -179,30 +181,20 @@ def sync_understat_delta(missing_seasons: List[str]):
             else:
                 new_matches.to_csv(m_out, index=False)
         except Exception as e:
-            print(f"  Notice: Understat schedule update note: {e}")
+            errors.append(f"understat schedule: {e}")
 
-        # 2. Update Player Match Logs
+        # 2. Update Player Match Logs (failures are returned, never swallowed)
         try:
-            new_p_logs = understat.read_player_match_stats()
-            if isinstance(new_p_logs.index, pd.MultiIndex):
-                new_p_logs = new_p_logs.reset_index()
-            
-            p_out = RAW_STATS_DIR / "understat_player_match_logs_raw.csv"
-            if p_out.exists():
-                old_p = pd.read_csv(p_out)
-                comb_p = pd.concat([old_p, new_p_logs], ignore_index=True)
-                subset_cols = [c for c in ["game_id", "player_id"] if c in comb_p.columns]
-                if subset_cols:
-                    comb_p = comb_p.drop_duplicates(subset=subset_cols)
-                comb_p.to_csv(p_out, index=False)
-                print(f"  Enriched Understat player match logs (now {len(comb_p)} total rows)")
-            else:
-                new_p_logs.to_csv(p_out, index=False)
+            codes = [FOOTBALL_DATA_SEASONS.get(s, s) for s in missing_seasons]
+            fetch_player_logs(codes)
+            added = merge_into_raw()
+            print(f"  Understat player match logs: merged {added} new rows")
         except Exception as e:
-            print(f"  Notice: Understat player match logs update note: {e}")
+            errors.append(f"understat player logs: {e}")
 
     except Exception as e:
-        print(f"[Ingestion] Understat module error: {e}")
+        errors.append(f"understat module: {e}")
+    return errors
 
 def run_ingestion_pipeline(force: bool = False) -> Dict[str, Any]:
     """
@@ -249,7 +241,9 @@ def run_ingestion_pipeline(force: bool = False) -> Dict[str, Any]:
     fetch_fpl_bootstrap()
 
     # 4. Understat Advanced Stats Delta Sync
-    sync_understat_delta(missing_seasons)
+    ingestion_errors = sync_understat_delta(missing_seasons)
+    for err in ingestion_errors:
+        print(f"[Ingestion] ERROR: {err}")
 
     # 5. Rebuild Processed Schema Tables
     print("\n[Ingestion Pipeline] Rebuilding Processed Schema Tables...")
@@ -268,7 +262,8 @@ def run_ingestion_pipeline(force: bool = False) -> Dict[str, Any]:
     print("=======================================================\n")
 
     return {
-        "success": True,
+        "success": not ingestion_errors,
+        "errors": ingestion_errors,
         "updated": True,
         "total_matches": new_info["total_matches"],
         "latest_db_date": str(new_info["latest_date"]),
