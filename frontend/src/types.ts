@@ -152,20 +152,6 @@ export interface TacticalProfile {
   set_piece_threat: number;
 }
 
-export interface FeatureSummaryStat {
-  name: string;
-  count: number;
-  mean: number;
-  std: number;
-  min: number;
-  q25: number;
-  median: number;
-  q75: number;
-  max: number;
-}
-
-export type FeatureSummaryMap = Record<string, FeatureSummaryStat>;
-
 export interface FeatureRecord {
   match_id: string;
   season: string;

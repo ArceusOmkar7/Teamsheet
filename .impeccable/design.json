@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-06T00:00:00Z",
+  "title": "Design System: Teamsheet",
+  "extensions": {
+    "colorMeta": {
+      "canvas": { "role": "neutral", "displayName": "Canvas", "canonical": "#FAFAF9", "tonalRamp": ["#0C0D0E", "#3F4245", "#666A6E", "#A2A5A8", "#D3D3CF", "#E7E7E4", "#F3F3F1", "#FAFAF9"] },
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#FFFFFF", "tonalRamp": ["#0C0D0E", "#3F4245", "#666A6E", "#A2A5A8", "#D3D3CF", "#E7E7E4", "#F3F3F1", "#FFFFFF"] },
+      "wash": { "role": "neutral", "displayName": "Wash", "canonical": "#F3F3F1", "tonalRamp": ["#0C0D0E", "#3F4245", "#666A6E", "#A2A5A8", "#D3D3CF", "#E7E7E4", "#F3F3F1", "#FAFAF9"] },
+      "line": { "role": "neutral", "displayName": "Hairline", "canonical": "#E7E7E4", "tonalRamp": ["#0C0D0E", "#3F4245", "#666A6E", "#A2A5A8", "#D3D3CF", "#E7E7E4", "#F3F3F1", "#FAFAF9"] },
+      "line-strong": { "role": "neutral", "displayName": "Strong Hairline", "canonical": "#D3D3CF", "tonalRamp": ["#0C0D0E", "#3F4245", "#666A6E", "#A2A5A8", "#D3D3CF", "#E7E7E4", "#F3F3F1", "#FAFAF9"] },
+      "ink": { "role": "primary", "displayName": "Ink", "canonical": "#0C0D0E", "tonalRamp": ["#0C0D0E", "#3F4245", "#666A6E", "#A2A5A8", "#D3D3CF", "#E7E7E4", "#F3F3F1", "#FAFAF9"] },
+      "ink-2": { "role": "neutral", "displayName": "Ink 2", "canonical": "#3F4245", "tonalRamp": ["#0C0D0E", "#3F4245", "#666A6E", "#A2A5A8", "#D3D3CF", "#E7E7E4", "#F3F3F1", "#FAFAF9"] },
+      "ink-3": { "role": "neutral", "displayName": "Ink 3", "canonical": "#666A6E", "tonalRamp": ["#0C0D0E", "#3F4245", "#666A6E", "#A2A5A8", "#D3D3CF", "#E7E7E4", "#F3F3F1", "#FAFAF9"] },
+      "ink-4": { "role": "neutral", "displayName": "Ink 4", "canonical": "#A2A5A8", "tonalRamp": ["#0C0D0E", "#3F4245", "#666A6E", "#A2A5A8", "#D3D3CF", "#E7E7E4", "#F3F3F1", "#FAFAF9"] },
+      "lime": { "role": "primary", "displayName": "Lime Ring", "canonical": "#A3C43A", "tonalRamp": ["#26300A", "#4A600E", "#6A8520", "#86A52E", "#A3C43A", "#C1D97A", "#E3EDBE", "#F5F9E8"] },
+      "lime-ink": { "role": "primary", "displayName": "Lime Ink", "canonical": "#4A600E", "tonalRamp": ["#26300A", "#4A600E", "#6A8520", "#86A52E", "#A3C43A", "#C1D97A", "#E3EDBE", "#F5F9E8"] },
+      "lime-selection": { "role": "primary", "displayName": "Lime Selection", "canonical": "#E3EDBE", "tonalRamp": ["#26300A", "#4A600E", "#6A8520", "#86A52E", "#A3C43A", "#C1D97A", "#E3EDBE", "#F5F9E8"] },
+      "pos": { "role": "semantic", "displayName": "Pitch Green", "canonical": "#1F7A4D", "tonalRamp": ["#0B2C1C", "#14502F", "#1F7A4D", "#3A9A6A", "#6DB991", "#A3D5B9", "#D2EBDD", "#EEF7F2"] },
+      "neg": { "role": "semantic", "displayName": "Signal Red", "canonical": "#B42318", "tonalRamp": ["#3D0C08", "#701510", "#B42318", "#D2493E", "#E57E75", "#F0B0AA", "#F8D8D5", "#FDF1F0"] },
+      "warn": { "role": "semantic", "displayName": "Amber Ink", "canonical": "#9A5B00", "tonalRamp": ["#331E00", "#5E3700", "#9A5B00", "#BD7A16", "#D6A050", "#E8C58F", "#F4E2C6", "#FBF4EA"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Predictor verdict headline only. 2.5rem on phones, 3.5rem from sm." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles (PageHeader). 2rem on phones, 2.5rem from sm." },
+      "numeral": { "displayName": "Numeral", "purpose": "The three 1X2 probabilities; % sign at 0.55em in ink-3. 2rem on phones, 2.75rem from sm." },
+      "title": { "displayName": "Title", "purpose": "Section titles." },
+      "body": { "displayName": "Body", "purpose": "Base reading size; proof values at weight 500." },
+      "body-sm": { "displayName": "Body small", "purpose": "Controls, tables, proof labels, captions." },
+      "label": { "displayName": "Label", "purpose": "Uppercase table column headers only." }
+    },
+    "shadows": [
+      { "name": "thumb", "value": "0 1px 2px rgba(12,13,14,0.08)", "purpose": "Active option of a segmented control only." },
+      { "name": "float", "value": "0 4px 16px -4px rgba(12,13,14,0.12)", "purpose": "Chart hover tooltip only." },
+      { "name": "panel-ground", "value": "radial-gradient(120% 90% at 50% 0%, #FFFFFF 0%, #FFFFFF 45%, #F6F6F4 100%)", "purpose": "Background (not a shadow) of the framed proof panel: pitch, freeze frame, scatter." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Tailwind ease-out override; probability strip widths and in-place expansion." },
+      { "name": "duration-control", "value": "150ms", "purpose": "Colour transitions on buttons, fields, tabs." },
+      { "name": "duration-recession", "value": "200ms", "purpose": "Opacity recession of unselected players and rows; tab underline fade." },
+      { "name": "duration-expand", "value": "300ms", "purpose": "In-place expansion (grid-template-rows) and loading fade to 40%." },
+      { "name": "duration-strip", "value": "700ms", "purpose": "1X2 probability strip width change." },
+      { "name": "shimmer", "value": "1.6s ease-in-out infinite", "purpose": "Skeleton loading." },
+      { "name": "reduced-motion", "value": "0.01ms", "purpose": "All animation and transition durations under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "container", "value": "1200px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink button with the lime ring; the one primary action per view (Predict, Run).",
+      "html": "<button class=\"ds-btn-primary\"><span class=\"ds-ring\" aria-hidden=\"true\"></span>Predict</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 42px; padding: 0 20px; border: none; border-radius: 8px; background: #0C0D0E; color: #FFFFFF; font-family: Satoshi, ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: #3F4245; } .ds-btn-primary:focus-visible { outline: 2px solid #0C0D0E; outline-offset: 2px; } .ds-btn-primary:disabled { background: #666A6E; cursor: not-allowed; } .ds-ring { width: 12px; height: 12px; box-sizing: border-box; border: 2px solid #A3C43A; border-radius: 9999px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paper button with a strong hairline; export, retry, open-in-predictor.",
+      "html": "<button class=\"ds-btn-secondary\">Export CSV</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #D3D3CF; border-radius: 8px; background: #FFFFFF; color: #0C0D0E; font-family: Satoshi, ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: border-color 150ms; } .ds-btn-secondary:hover { border-color: #0C0D0E; } .ds-btn-secondary:focus-visible { outline: 2px solid #0C0D0E; outline-offset: 2px; } .ds-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Select Field",
+      "kind": "input",
+      "refersTo": "select-field",
+      "description": "The single native select treatment used for every select in the app.",
+      "html": "<select class=\"ds-field\"><option>Arsenal</option><option>Chelsea</option></select>",
+      "css": ".ds-field { width: 260px; appearance: none; padding: 10px 36px 10px 12px; border: 1px solid #D3D3CF; border-radius: 8px; background: #FFFFFF url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666A6E' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\") no-repeat right 0.65rem center; color: #0C0D0E; font-family: Satoshi, ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 500; transition: border-color 150ms; } .ds-field:hover { border-color: #A2A5A8; } .ds-field:focus { border-color: #0C0D0E; outline: none; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-control",
+      "description": "Wash track with a paper thumb; kick-off horizon and result filters.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button class=\"ds-seg-opt is-active\" role=\"radio\" aria-checked=\"true\">24h before</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">1h before</button></div>",
+      "css": ".ds-seg { display: inline-flex; height: 42px; box-sizing: border-box; padding: 4px; border-radius: 8px; background: #F3F3F1; } .ds-seg-opt { padding: 0 12px; border: none; border-radius: 6px; background: transparent; color: #666A6E; font-family: Satoshi, ui-sans-serif, system-ui, sans-serif; font-size: 14px; cursor: pointer; transition: all 150ms; } .ds-seg-opt:hover { color: #0C0D0E; } .ds-seg-opt:focus-visible { outline: 2px solid #0C0D0E; outline-offset: 2px; } .ds-seg-opt.is-active { background: #FFFFFF; color: #0C0D0E; font-weight: 500; box-shadow: 0 1px 2px rgba(12,13,14,0.08); }"
+    },
+    {
+      "name": "Top Bar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Wordmark with lime-ring mark, four text tabs with a 2px ink underline, backend status dot.",
+      "html": "<header class=\"ds-nav\"><span class=\"ds-brand\"><span class=\"ds-mark\"><span></span></span>Teamsheet</span><nav class=\"ds-tabs\"><a class=\"ds-tab is-active\" aria-current=\"page\">Predictor</a><a class=\"ds-tab\">Fixtures</a><a class=\"ds-tab\">Data explorer</a><a class=\"ds-tab\">Benchmarks</a></nav><span class=\"ds-status\"><i></i>Model online</span></header>",
+      "css": ".ds-nav { display: flex; align-items: stretch; gap: 32px; height: 64px; padding: 0 24px; border-bottom: 1px solid #E7E7E4; background: rgba(250,250,249,0.9); font-family: Satoshi, ui-sans-serif, system-ui, sans-serif; } .ds-brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; color: #0C0D0E; } .ds-mark { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; background: #0C0D0E; } .ds-mark span { width: 12px; height: 12px; box-sizing: border-box; border: 2.5px solid #A3C43A; border-radius: 9999px; } .ds-tabs { display: flex; gap: 4px; } .ds-tab { position: relative; display: flex; align-items: center; padding: 0 12px; font-size: 14px; color: #666A6E; cursor: pointer; transition: color 150ms; } .ds-tab:hover { color: #0C0D0E; } .ds-tab.is-active { color: #0C0D0E; font-weight: 500; } .ds-tab.is-active::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 9999px; background: #0C0D0E; } .ds-status { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #666A6E; } .ds-status i { width: 8px; height: 8px; border-radius: 9999px; background: #1F7A4D; }"
+    },
+    {
+      "name": "Proof Rows",
+      "kind": "card",
+      "refersTo": "proof-panel",
+      "description": "Signature: the evidence list beside the verdict, in hairline rows with tabular values.",
+      "html": "<dl class=\"ds-proof\"><div class=\"ds-row\"><dt>Elo rating</dt><dd>1722 <span>v</span> 1546</dd><p>Arsenal rated 176 points higher</p></div><div class=\"ds-row\"><dt>Expected goal difference</dt><dd>Arsenal +0.96</dd></div><div class=\"ds-row\"><dt>Over 2.5 goals</dt><dd>82.6%</dd><p>Under 2.5: 17.4%</p></div></dl>",
+      "css": ".ds-proof { width: 380px; margin: 0; font-family: Satoshi, ui-sans-serif, system-ui, sans-serif; } .ds-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid #E7E7E4; } .ds-row:last-child { border-bottom: none; } .ds-row dt { font-size: 14px; color: #3F4245; } .ds-row dd { margin: 0; font-size: 15px; font-weight: 500; color: #0C0D0E; text-align: right; font-variant-numeric: tabular-nums; } .ds-row dd span { font-weight: 400; color: #A2A5A8; } .ds-row p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: #666A6E; }"
+    },
+    {
+      "name": "Probability Strip",
+      "kind": "custom",
+      "refersTo": "kit-strip",
+      "description": "Signature: 1X2 numerals over a three-segment strip in kit colours that sums to 100%.",
+      "html": "<div class=\"ds-1x2\"><div class=\"ds-out\"><small><b class=\"ds-kit\" style=\"--a:#EF0107;--b:#FFFFFF\"></b>Arsenal win</small><strong>61.9<em>%</em><span class=\"ds-ring\"></span></strong></div><div class=\"ds-out\"><small><b class=\"ds-kit\" style=\"--a:#D3D3CF;--b:#D3D3CF\"></b>Draw</small><strong>18.6<em>%</em></strong></div><div class=\"ds-out\"><small><b class=\"ds-kit\" style=\"--a:#034694;--b:#EE242C\"></b>Chelsea win</small><strong>19.4<em>%</em></strong></div><div class=\"ds-strip\"><i style=\"flex:61.9;background:#EF0107\"></i><i style=\"flex:18.6;background:#D3D3CF\"></i><i style=\"flex:19.4;background:#034694\"></i></div></div>",
+      "css": ".ds-1x2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; width: 520px; font-family: Satoshi, ui-sans-serif, system-ui, sans-serif; } .ds-out small { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #666A6E; } .ds-out strong { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 2.75rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: #0C0D0E; font-variant-numeric: tabular-nums; } .ds-out em { font-style: normal; font-size: 0.55em; font-weight: 500; color: #666A6E; margin-left: -8px; } .ds-kit { display: inline-block; width: 10px; height: 14px; border-radius: 3px; background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); } .ds-ring { width: 12px; height: 12px; box-sizing: border-box; border: 2px solid #A3C43A; border-radius: 9999px; } .ds-strip { grid-column: 1 / -1; display: flex; gap: 3px; height: 10px; } .ds-strip i { border-radius: 9999px; transition: flex-grow 700ms cubic-bezier(0.16, 1, 0.3, 1); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Claim and its Proof",
+    "overview": "Teamsheet is a bright, near-white reading surface where every verdict is set down next to the evidence for it. A display-size outcome (\"Arsenal to win\") and large tabular probability numerals form the claim; a column of hairline-ruled rows (Elo gap, form points, expected goal difference, over/under) forms the proof. The system is built from one neutral scale running from warm off-white (canvas) to near-black (ink), one geometric sans (Satoshi), and hairline rules in place of shadowed cards.\n\nColour is withheld so data can carry it. Club kit colours are the only colour that describes football; they appear as two-colour kit strips beside club names, as the fills of the 1X2 probability strip, and as player discs on the pitch. A single lime ring marks the primary action and the \"this one\" state (likeliest outcome, production model, active quick pick). Everything else is ink on paper.\n\nInteraction is focus-by-recession: selecting a player or row keeps it at full strength while the rest drop back in opacity, and selected detail expands in place under the content it belongs to rather than opening a dialog.",
+    "keyCharacteristics": [
+      "Near-white neutral scale, ink text, no tinted surfaces beyond the wash grey.",
+      "Hairline rules (1px, line) separate rows and sections; cards are rare and borderless of shadow.",
+      "One sans (Satoshi 400/500/700) with tabular figures on every number.",
+      "Lime appears only as a small ring, an underline, or a caret; never as a fill.",
+      "Club kit colours are the data colour."
+    ],
+    "rules": [
+      { "name": "The Kit Colour Rule", "body": "Club kit colours are the only colour that identifies a side. A club is always shown with its kit strip; probability fills and player discs use the club's colour, with text on top chosen by `inkOn()` for contrast.", "section": "colors" },
+      { "name": "The Ring Not Fill Rule", "body": "Lime is a ring, an underline, or a caret. It never fills a button, a surface, or a bar.", "section": "colors" },
+      { "name": "The Tabular Figures Rule", "body": "Every number on screen uses tabular figures (`.num`: `font-variant-numeric: tabular-nums`) so columns and side-by-side comparisons align.", "section": "typography" },
+      { "name": "The One Uppercase Rule", "body": "Uppercase appears only in the 11px table label. No uppercase headings or eyebrows elsewhere.", "section": "typography" },
+      { "name": "The Hairline Rule", "body": "Separate with a 1px line rule, not with a shadow. A shadow is allowed only on something that physically sits on top: a segmented thumb or a floating tooltip.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** pair every headline number with the evidence that produced it, in hairline proof rows beside it.",
+      "**Do** show a club with its kit strip, and use kit colours for any side-specific fill.",
+      "**Do** set every number in tabular figures.",
+      "**Do** mark the primary action and the single \"chosen\" item with the lime ring (12px, 2px border).",
+      "**Do** focus by recession: dim the unselected (30–45% opacity) and expand detail in place.",
+      "**Do** respect reduced motion; all animation collapses to 0.01ms."
+    ],
+    "donts": [
+      "**Don't** use shadowed white cards for grouping; use a hairline rule or the radial `.panel` frame.",
+      "**Don't** fill surfaces, buttons, or bars with lime.",
+      "**Don't** introduce a second typeface or uppercase headings.",
+      "**Don't** add colour for decoration; colour means a club or a status.",
+      "**Don't** show placeholder or invented values, crests, or player photos (PRODUCT.md commitment)."
+    ]
+  }
+}

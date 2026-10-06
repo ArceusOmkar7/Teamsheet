@@ -6,95 +6,87 @@ interface NavbarProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   isBackendOnline: boolean;
+  isChecking: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({
-  activeTab,
-  onTabChange,
-  isBackendOnline,
-}) => {
+const TABS: { id: NavTab; label: string }[] = [
+  { id: 'predict', label: 'Predictor' },
+  { id: 'fixtures', label: 'Fixtures' },
+  { id: 'explorer', label: 'Data explorer' },
+  { id: 'benchmarks', label: 'Benchmarks' },
+];
+
+export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, isBackendOnline, isChecking }) => {
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#FAFAF7]/10 bg-[#10201C]/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        {/* Left: Brand Identity */}
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1B4332] text-[#FAFAF7] font-bold text-sm border border-[#FAFAF7]/15 select-none">
-            PI
-          </div>
+    <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-8 px-4 sm:px-6">
+        <button
+          type="button"
+          onClick={() => onTabChange('predict')}
+          className="flex shrink-0 items-center gap-2.5"
+          aria-label="Teamsheet home"
+        >
+          <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-ink">
+            <span className="h-3 w-3 rounded-full border-[2.5px] border-lime" />
+          </span>
+          <span className="text-[17px] font-semibold tracking-heading">Teamsheet</span>
+        </button>
 
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold tracking-tight text-[#FAFAF7]">
-                Premier intelligence
-              </span>
-            </div>
-            <div className="text-xs text-[#FAFAF7]/60">
-              Match prediction and tactical graphics
-            </div>
-          </div>
-        </div>
-
-        {/* Center: Navigation */}
-        <nav className="flex items-center gap-1 rounded-lg bg-[#142723] p-1 border border-[#FAFAF7]/10" aria-label="Main Navigation">
-          <button
-            type="button"
-            onClick={() => onTabChange('predict')}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
-              activeTab === 'predict'
-                ? 'bg-[#1B4332] text-[#FAFAF7]'
-                : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7] hover:bg-[#19312c]'
-            }`}
-          >
-            Match predictor
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onTabChange('fixtures')}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
-              activeTab === 'fixtures'
-                ? 'bg-[#1B4332] text-[#FAFAF7]'
-                : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7] hover:bg-[#19312c]'
-            }`}
-          >
-            Fixtures and expected goals
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onTabChange('explorer')}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
-              activeTab === 'explorer'
-                ? 'bg-[#1B4332] text-[#FAFAF7]'
-                : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7] hover:bg-[#19312c]'
-            }`}
-          >
-            Data explorer
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onTabChange('benchmarks')}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
-              activeTab === 'benchmarks'
-                ? 'bg-[#1B4332] text-[#FAFAF7]'
-                : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7] hover:bg-[#19312c]'
-            }`}
-          >
-            Model benchmarks
-          </button>
+        <nav aria-label="Main" className="-mb-px hidden h-16 items-stretch gap-1 md:flex">
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onTabChange(tab.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative px-3 text-sm transition-colors duration-150 ${
+                  isActive ? 'font-medium text-ink' : 'text-ink-3 hover:text-ink'
+                }`}
+              >
+                {tab.label}
+                <span
+                  className={`absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-ink transition-opacity duration-200 ${
+                    isActive ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              </button>
+            );
+          })}
         </nav>
 
-        {/* Right: The single quiet status indicator */}
-        <div className="hidden sm:flex items-center gap-2 text-xs text-[#FAFAF7]/70">
+        <div className="ml-auto flex items-center gap-2 text-xs text-ink-3" role="status">
           <span
             className={`h-2 w-2 rounded-full ${
-              isBackendOnline ? 'bg-emerald-400' : 'bg-rose-400'
+              isChecking ? 'bg-ink-4' : isBackendOnline ? 'bg-pos' : 'bg-neg'
             }`}
           />
-          <span>{isBackendOnline ? 'System ready' : 'Offline'}</span>
+          <span className="sm:hidden">{isChecking ? 'Connecting' : isBackendOnline ? 'Online' : 'Offline'}</span>
+          <span className="hidden sm:inline">
+            {isChecking ? 'Connecting' : isBackendOnline ? 'Model online' : 'Model offline'}
+          </span>
         </div>
       </div>
+
+      {/* Phone: tabs scroll on their own row */}
+      <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-2 md:hidden">
+        {TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onTabChange(tab.id)}
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative shrink-0 px-3 py-3 text-sm ${isActive ? 'font-medium text-ink' : 'text-ink-3'}`}
+            >
+              {tab.label}
+              {isActive ? <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-ink" /> : null}
+            </button>
+          );
+        })}
+      </nav>
     </header>
   );
 };

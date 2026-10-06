@@ -1,627 +1,446 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import type { PredictionResult, PlayerProjection } from '../types';
-import { getClubBranding, deriveFormGuide } from '../utils/teamUtils';
-import { AlertTriangle } from 'lucide-react';
+import { inkOn, pairColours } from '../utils/teamUtils';
+import { TriangleAlert, X } from 'lucide-react';
+import { KitStrip, Section, SectionTitle } from './ui';
+import { fmtSigned } from '../utils/format';
 
 interface PredictionCardProps {
   prediction: PredictionResult;
 }
 
-export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) => {
-  const { fixture, tactical_context, probabilities, market_comparison, players } = prediction;
-  const homeBrand = getClubBranding(fixture.home_team_code || fixture.home_team_name);
-  const awayBrand = getClubBranding(fixture.away_team_code || fixture.away_team_name);
+// ── Pitch ─────────────────────────────────────────────────────────────────────
 
-  const homeEdge = market_comparison?.edges?.home_edge_pct;
-  const drawEdge = market_comparison?.edges?.draw_edge_pct;
-  const awayEdge = market_comparison?.edges?.away_edge_pct;
+const PitchMarkings = React.memo(() => (
+  <svg viewBox="0 0 105 68" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden="true">
+    <g fill="none" stroke="#DCDCD8" strokeWidth="1" className="[&>*]:[vector-effect:non-scaling-stroke]">
+      <rect x="0.5" y="0.5" width="104" height="67" />
+      <line x1="52.5" y1="0.5" x2="52.5" y2="67.5" />
+      <circle cx="52.5" cy="34" r="9.15" />
+      <rect x="0.5" y="13.84" width="16.5" height="40.32" />
+      <rect x="0.5" y="24.84" width="5.5" height="18.32" />
+      <rect x="88" y="13.84" width="16.5" height="40.32" />
+      <rect x="99" y="24.84" width="5.5" height="18.32" />
+    </g>
+  </svg>
+));
+PitchMarkings.displayName = 'PitchMarkings';
 
-  const homeForm = deriveFormGuide(tactical_context.home_form_points);
-  const awayForm = deriveFormGuide(tactical_context.away_form_points);
+// Lays players out by their listed role; positions are a diagram, not tracking data.
+type Line = 'gk' | 'def' | 'mid' | 'fwd';
+const lineOf = (role: string): Line => {
+  const r = (role || '').toUpperCase();
+  if (r.includes('GK')) return 'gk';
+  if (r.includes('CB') || r.includes('FB') || r.includes('WB') || r.includes('DEF')) return 'def';
+  if (r.includes('DM') || r.includes('CM') || r.includes('AM') || r.includes('MID')) return 'mid';
+  return 'fwd';
+};
+const LINE_X: Record<Line, number> = { gk: 5, def: 17, mid: 31, fwd: 43 };
 
-  const gd = probabilities.expected_goal_diff;
+/** Spread each line's players evenly down the pitch, so nobody stacks on a teammate. */
+function layoutSide(players: PlayerProjection[], isHome: boolean) {
+  const byLine = new Map<Line, number[]>();
+  players.forEach((p, i) => {
+    const l = lineOf(p.role);
+    byLine.set(l, [...(byLine.get(l) ?? []), i]);
+  });
+  const pos: { x: number; y: number }[] = [];
+  byLine.forEach((idxs, l) => {
+    idxs.forEach((pi, k) => {
+      const y = (100 * (k + 1)) / (idxs.length + 1);
+      const x = LINE_X[l];
+      pos[pi] = { x: isHome ? x : 100 - x, y };
+    });
+  });
+  return pos;
+}
 
-  // The model's confidence number: highest single outcome probability
-  const confidencePct = Math.max(
-    probabilities.home_win_pct,
-    probabilities.draw_pct,
-    probabilities.away_win_pct
-  );
+interface PitchProps {
+  homePlayers: PlayerProjection[];
+  awayPlayers: PlayerProjection[];
+  homeColor: string;
+  awayColor: string;
+  selected: PlayerProjection | null;
+  onSelect: (p: PlayerProjection | null) => void;
+}
 
-  const [selectedPlayer, setSelectedPlayer] = useState<PlayerProjection | null>(null);
-
-  // Helper to place players tactically on the pitch diagram
-  const getPlayerPosition = (
-    player: PlayerProjection,
-    index: number,
-    total: number,
-    isHome: boolean
-  ) => {
-    const roleUpper = (player.role || '').toUpperCase();
-    let xPct = 25;
-    let yPct = 50;
-
-    const spacing = total > 1 ? (index / (total - 1)) * 60 + 20 : 50;
-
-    if (roleUpper.includes('GK')) {
-      xPct = isHome ? 7 : 93;
-      yPct = 50;
-    } else if (roleUpper.includes('CB') || roleUpper.includes('FB') || roleUpper.includes('WB') || roleUpper.includes('DEF')) {
-      xPct = isHome ? 19 : 81;
-      yPct = spacing;
-    } else if (roleUpper.includes('DM') || roleUpper.includes('CM') || roleUpper.includes('AM') || roleUpper.includes('MID')) {
-      xPct = isHome ? 32 : 68;
-      yPct = spacing;
-    } else {
-      // Forward / Attacker
-      xPct = isHome ? 42 : 58;
-      yPct = spacing;
-    }
-
-    return { x: xPct, y: yPct };
+const Pitch = React.memo<PitchProps>(({ homePlayers, awayPlayers, homeColor, awayColor, selected, onSelect }) => {
+  const renderSide = (players: PlayerProjection[], isHome: boolean, color: string) => {
+    const layout = layoutSide(players, isHome);
+    return players.map((player, idx) => {
+      const pos = layout[idx];
+      const isSelected = selected?.name === player.name;
+      const dimmed = selected !== null && !isSelected;
+      return (
+        <button
+          key={`${isHome ? 'h' : 'a'}-${player.player_id}-${idx}`}
+          type="button"
+          onClick={() => onSelect(isSelected ? null : player)}
+          aria-pressed={isSelected}
+          aria-label={`${player.name}, ${roleLabel(player.role)}`}
+          className={`group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-opacity duration-200 ${
+            dimmed ? 'opacity-30 hover:opacity-80' : 'opacity-100'
+          }`}
+          style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+        >
+          <span
+            className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-semibold ring-2 transition-transform duration-200 ease-out group-hover:scale-110 sm:h-8 sm:w-8 ${
+              isSelected ? 'scale-110 ring-ink' : 'ring-paper'
+            }`}
+            style={{ backgroundColor: color, color: inkOn(color) }}
+          >
+            {player.role.slice(0, 2)}
+          </span>
+          <span className="mt-1 hidden whitespace-nowrap text-[11px] font-medium text-ink-2 sm:block">
+            {player.name.split(' ').pop()}
+          </span>
+        </button>
+      );
+    });
   };
 
-  const homePlayersList = players?.home_players || [];
-  const awayPlayersList = players?.away_players || [];
+  return (
+    <div className="panel relative aspect-[105/68] w-full select-none overflow-hidden">
+      <PitchMarkings />
+      {renderSide(homePlayers, true, homeColor)}
+      {renderSide(awayPlayers, false, awayColor)}
+    </div>
+  );
+});
+Pitch.displayName = 'Pitch';
+
+const ROLE_LABELS: Record<string, string> = {
+  GK: 'Goalkeeper', CB: 'Centre-back', FB_WB: 'Full-back', DM: 'Defensive mid', CM: 'Central mid',
+  AM_WING: 'Attacking mid / winger', ST_CF: 'Striker',
+};
+const roleLabel = (r: string) => ROLE_LABELS[r] ?? r.replace(/_/g, ' ');
+
+// ── Squad table ───────────────────────────────────────────────────────────────
+
+interface SquadTableProps {
+  teamName: string;
+  teamCode: string;
+  players: PlayerProjection[];
+  selected: PlayerProjection | null;
+  onSelect: (p: PlayerProjection | null) => void;
+}
+
+const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, selected, onSelect }) => (
+  <div>
+    <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-ink">
+      <KitStrip club={teamCode} />
+      {teamName}
+    </h3>
+    {players.length === 0 ? (
+      <p className="border-t border-line py-4 text-sm text-ink-3">No player projections returned for this side.</p>
+    ) : (
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-line text-left">
+            <th className="label py-2 font-medium">Player</th>
+            <th className="label py-2 font-medium">Role</th>
+            <th className="label py-2 text-right font-medium">Mins</th>
+            <th className="label py-2 text-right font-medium">Score</th>
+            <th className="label py-2 text-right font-medium">Goal inv.</th>
+          </tr>
+        </thead>
+        <tbody>
+          {players.map((p, idx) => {
+            const isSelected = selected?.name === p.name;
+            const dimmed = selected !== null && !isSelected;
+            return (
+              <tr
+                key={`row-${p.player_id}-${idx}`}
+                onClick={() => onSelect(isSelected ? null : p)}
+                className={`cursor-pointer border-b border-line/70 transition-[opacity,background-color] duration-200 hover:bg-wash ${
+                  isSelected ? 'bg-wash' : ''
+                } ${dimmed ? 'opacity-45' : ''}`}
+              >
+                <td className="py-2.5 pr-2">
+                  <button
+                    type="button"
+                    className={`text-left ${isSelected ? 'font-medium text-ink' : 'text-ink'}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelect(isSelected ? null : p);
+                    }}
+                  >
+                    {p.name}
+                  </button>
+                </td>
+                <td className="py-2.5 text-ink-3">{roleLabel(p.role)}</td>
+                <td className="num py-2.5 text-right text-ink-2">{p.expected_minutes}</td>
+                <td className="num py-2.5 text-right font-medium text-ink">{p.projected_fantasy_score.toFixed(1)}</td>
+                <td className="num py-2.5 text-right text-ink-2">{p.goal_involvement_pct.toFixed(0)}%</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    )}
+  </div>
+));
+SquadTable.displayName = 'SquadTable';
+
+// ── Proof rows ────────────────────────────────────────────────────────────────
+
+const ProofRow: React.FC<{ label: string; note?: string; children: React.ReactNode }> = ({ label, note, children }) => (
+  <div className="border-b border-line py-4 first:pt-0 last:border-b-0">
+    <div className="flex items-baseline justify-between gap-4">
+      <dt className="text-sm text-ink-2">{label}</dt>
+      <dd className="num text-right text-[15px] font-medium text-ink">{children}</dd>
+    </div>
+    {note ? <p className="mt-1 text-xs text-ink-3">{note}</p> : null}
+  </div>
+);
+
+/** Form on a fixed 0–15 points scale, home growing left from the centre, away growing right. */
+const FormBars: React.FC<{ home: number; away: number; homeColor: string; awayColor: string }> = ({
+  home,
+  away,
+  homeColor,
+  awayColor,
+}) => (
+  <div className="mt-2.5 grid grid-cols-2 gap-[3px]" aria-hidden="true">
+    <div className="flex h-1.5 justify-end overflow-hidden rounded-l-full bg-wash">
+      <div className="h-full rounded-l-full" style={{ width: `${(Math.min(15, home) / 15) * 100}%`, backgroundColor: homeColor }} />
+    </div>
+    <div className="flex h-1.5 overflow-hidden rounded-r-full bg-wash">
+      <div className="h-full rounded-r-full" style={{ width: `${(Math.min(15, away) / 15) * 100}%`, backgroundColor: awayColor }} />
+    </div>
+  </div>
+);
+
+// ── Card ──────────────────────────────────────────────────────────────────────
+
+export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) => {
+  const { fixture, tactical_context: tc, probabilities: pr, market_comparison, players } = prediction;
+  const { first: homeColor, second: awayColor } = pairColours(
+    fixture.home_team_code || fixture.home_team_name,
+    fixture.away_team_code || fixture.away_team_name,
+  );
+
+  const [selected, setSelected] = useState<PlayerProjection | null>(null);
+  const handleSelect = useCallback((p: PlayerProjection | null) => setSelected(p), []);
+
+  const homeName = fixture.home_team_name;
+  const awayName = fixture.away_team_name;
+
+  const outcomes = [
+    { key: 'home', label: `${homeName} win`, pct: pr.home_win_pct, odds: pr.fair_odds.home, color: homeColor, club: fixture.home_team_code },
+    { key: 'draw', label: 'Draw', pct: pr.draw_pct, odds: pr.fair_odds.draw, color: '#D3D3CF', club: undefined },
+    { key: 'away', label: `${awayName} win`, pct: pr.away_win_pct, odds: pr.fair_odds.away, color: awayColor, club: fixture.away_team_code },
+  ] as const;
+  const likeliest = outcomes.reduce((a, b) => (b.pct > a.pct ? b : a));
+
+  const verdict =
+    likeliest.key === 'home' ? `${homeName} to win` : likeliest.key === 'away' ? `${awayName} to win` : 'A draw is the likeliest result';
+
+  const gd = pr.expected_goal_diff;
+  const eloLeader = tc.elo_diff >= 0 ? homeName : awayName;
+
+  const market = market_comparison?.market_odds;
+  const edges = market_comparison?.edges ?? {};
+  const hasMarket = !!market && typeof market.home === 'number';
+
+  const homePlayers = players?.home_players ?? [];
+  const awayPlayers = players?.away_players ?? [];
+  const selectedSide = selected ? (homePlayers.some((p) => p.name === selected.name) ? homeName : awayName) : null;
 
   return (
-    <div className="w-full space-y-6">
-      {/* 1. HERO: Touchline Win-Probability Bar */}
-      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-6">
-        {/* Match Header & Model Confidence (The ONLY place with #E9C46A) */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-5 border-b border-[#FAFAF7]/10">
-          <div>
-            <div className="text-xs text-[#FAFAF7]/60">
-              Matchweek {fixture.matchweek}, {fixture.venue}
-            </div>
-            <h2 className="text-xl font-bold text-[#FAFAF7] mt-0.5">
-              {fixture.home_team_name} vs {fixture.away_team_name}
-            </h2>
-            <div className="text-xs text-[#FAFAF7]/50 mt-1">
-              {fixture.horizon === 'confirmed_lineup'
-                ? 'Confirmed line-up (1 hour before kick-off)'
-                : 'Expected starting eleven (24 hours before kick-off)'}
-            </div>
-          </div>
+    <div>
+      {prediction.relegation_warning ? (
+        <p className="mb-8 flex items-start gap-2.5 text-sm text-warn">
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+          {prediction.relegation_warning}
+        </p>
+      ) : null}
 
-          <div className="text-right">
-            <div className="text-xs text-[#FAFAF7]/60">
-              Model confidence
-            </div>
-            {/* The single element in the entire application permitted to use #E9C46A */}
-            <div
-              className="text-3xl font-bold tabular-nums"
-              style={{ color: '#E9C46A' }}
-            >
-              {confidencePct.toFixed(1)}%
-            </div>
-          </div>
-        </div>
+      {/* Claim | proof */}
+      <div className="grid grid-cols-1 gap-12 pb-12 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-7">
+          <h1 className="text-[2.5rem] font-semibold leading-[1.05] tracking-display text-ink sm:text-[3.5rem]">
+            {verdict}
+          </h1>
+          <p className="mt-4 text-[17px] text-ink-2">
+            <span className="num font-medium text-ink">{likeliest.pct.toFixed(1)}%</span> chance, by the model's calibrated estimate.
+          </p>
+          <p className="mt-1 text-sm text-ink-3">
+            {fixture.horizon === 'confirmed_lineup'
+              ? 'Confirmed line-ups, one hour before kick-off.'
+              : 'Estimated line-ups, 24 hours before kick-off.'}
+          </p>
 
-        {/* Relegation / Historical Benchmark Alert */}
-        {prediction.relegation_warning && (
-          <div className="mb-5 flex items-start gap-2.5 rounded-lg bg-amber-500/10 p-3.5 border border-amber-500/30 text-xs text-amber-200">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
-            <div>
-              <span className="font-bold">Historical League Benchmark: </span>
-              <span>{prediction.relegation_warning}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Head-to-head teams bar */}
-        <div className="grid grid-cols-1 md:grid-cols-7 items-center gap-4 py-2">
-          {/* Home team */}
-          <div className="md:col-span-3 flex items-center gap-3">
-            <div
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg font-bold text-sm text-[#FAFAF7] border border-[#FAFAF7]/15"
-              style={{ backgroundColor: homeBrand.primaryColor }}
-            >
-              {fixture.home_team_code}
-            </div>
-            <div>
-              <div className="text-xs text-[#FAFAF7]/60">Home team</div>
-              <div className="text-base font-bold text-[#FAFAF7]">
-                {fixture.home_team_name}
-              </div>
-              <div className="flex items-center gap-1 mt-1">
-                {homeForm.map((r, i) => (
-                  <span
-                    key={i}
-                    className={`flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold ${
-                      r === 'W'
-                        ? 'bg-emerald-600 text-[#FAFAF7]'
-                        : r === 'D'
-                        ? 'bg-[#1B4332] text-[#FAFAF7]/80'
-                        : 'bg-rose-700 text-[#FAFAF7]'
-                    }`}
-                  >
-                    {r}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Center margin note */}
-          <div className="md:col-span-1 text-center py-2 md:py-0">
-            <span className="text-[11px] text-[#FAFAF7]/50 block">Expected margin</span>
-            <span className="text-sm font-bold tabular-nums text-[#FAFAF7]">
-              {gd > 0 ? `+${gd.toFixed(2)}` : gd.toFixed(2)}
-            </span>
-          </div>
-
-          {/* Away team */}
-          <div className="md:col-span-3 flex items-center justify-start md:justify-end gap-3 text-left md:text-right">
-            <div>
-              <div className="text-xs text-[#FAFAF7]/60">Away team</div>
-              <div className="text-base font-bold text-[#FAFAF7]">
-                {fixture.away_team_name}
-              </div>
-              <div className="flex items-center justify-start md:justify-end gap-1 mt-1">
-                {awayForm.map((r, i) => (
-                  <span
-                    key={i}
-                    className={`flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold ${
-                      r === 'W'
-                        ? 'bg-emerald-600 text-[#FAFAF7]'
-                        : r === 'D'
-                        ? 'bg-emerald-900 text-[#FAFAF7]/80'
-                        : 'bg-rose-700 text-[#FAFAF7]'
-                    }`}
-                  >
-                    {r}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg font-bold text-sm text-[#FAFAF7] border border-[#FAFAF7]/15"
-              style={{ backgroundColor: awayBrand.primaryColor }}
-            >
-              {fixture.away_team_code}
-            </div>
-          </div>
-        </div>
-
-        {/* Pitch Touchline Win-Probability Bar */}
-        <div className="mt-6 pt-5 border-t border-[#FAFAF7]/10">
-          <div className="flex items-center justify-between text-xs font-bold text-[#FAFAF7] mb-2.5">
-            <span className="flex items-center gap-1.5">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: homeBrand.primaryColor }}
-              />
-              <span>{fixture.home_team_name}</span>
-              <span className="tabular-nums text-[#FAFAF7]/70 font-normal">
-                {probabilities.home_win_pct.toFixed(1)}%
-              </span>
-            </span>
-
-            <span className="flex items-center gap-1.5 text-[#FAFAF7]/80">
-              <span>Draw</span>
-              <span className="tabular-nums text-[#FAFAF7]/70 font-normal">
-                {probabilities.draw_pct.toFixed(1)}%
-              </span>
-            </span>
-
-            <span className="flex items-center gap-1.5">
-              <span className="tabular-nums text-[#FAFAF7]/70 font-normal">
-                {probabilities.away_win_pct.toFixed(1)}%
-              </span>
-              <span>{fixture.away_team_name}</span>
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: awayBrand.primaryColor }}
-              />
-            </span>
-          </div>
-
-          {/* Touchline bar with chalk-dash tick markings */}
-          <div className="relative">
-            <div className="relative h-6 w-full rounded overflow-hidden flex bg-[#10201C] border border-[#FAFAF7]/25">
-              {/* Home win segment */}
-              <div
-                style={{
-                  width: `${probabilities.home_win_pct}%`,
-                  backgroundColor: homeBrand.primaryColor,
-                }}
-                className="h-full transition-all duration-500"
-              />
-              {/* Draw segment */}
-              <div
-                style={{
-                  width: `${probabilities.draw_pct}%`,
-                  backgroundColor: '#245741',
-                }}
-                className="h-full transition-all duration-500 border-x border-[#FAFAF7]/20"
-              />
-              {/* Away win segment */}
-              <div
-                style={{
-                  width: `${probabilities.away_win_pct}%`,
-                  backgroundColor: awayBrand.primaryColor,
-                }}
-                className="h-full transition-all duration-500"
-              />
-            </div>
-
-            {/* Chalk-dash tick marks along the touchline */}
-            <div className="relative h-4 w-full mt-1.5 flex justify-between text-[10px] text-[#FAFAF7]/50 select-none">
-              {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((tick) => (
-                <div key={tick} className="flex flex-col items-center">
-                  <div className="h-1.5 w-px bg-[#FAFAF7]/30" />
-                  <span className="tabular-nums mt-0.5">{tick}%</span>
+          <div className="mt-10 grid grid-cols-3 gap-4 sm:gap-8">
+            {outcomes.map((o) => (
+              <div key={o.key} className="min-w-0">
+                <div className="flex min-w-0 items-center gap-2 text-sm text-ink-3">
+                  {o.club ? <KitStrip club={o.club} /> : <span className="h-3.5 w-2.5 shrink-0 rounded-[3px] bg-line-strong" />}
+                  <span className="truncate">{o.label}</span>
                 </div>
-              ))}
-            </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="num text-[2rem] font-semibold leading-none tracking-heading text-ink sm:text-[2.75rem]">
+                    {o.pct.toFixed(1)}
+                    <span className="text-[0.55em] font-medium text-ink-3">%</span>
+                  </span>
+                  {o.key === likeliest.key ? (
+                    <span className="h-3 w-3 shrink-0 rounded-full border-2 border-lime" title="Likeliest outcome" />
+                  ) : null}
+                </div>
+                <div className="num mt-1.5 text-xs text-ink-3">Fair odds {o.odds.toFixed(2)}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* The 1X2 strip always fills exactly 100% */}
+          <div
+            className="mt-6 flex h-2.5 w-full gap-[3px]"
+            role="img"
+            aria-label={`Home win ${pr.home_win_pct.toFixed(1)}%, draw ${pr.draw_pct.toFixed(1)}%, away win ${pr.away_win_pct.toFixed(1)}%`}
+          >
+            {outcomes.map((o) => (
+              <div
+                key={o.key}
+                className="h-full rounded-full transition-[flex-grow] duration-700 ease-out"
+                style={{ flexGrow: o.pct, flexBasis: 0, backgroundColor: o.color }}
+              />
+            ))}
           </div>
         </div>
-      </section>
 
-      {/* 2. PLAIN LABELED ROWS: Match Outcomes, Odds, and Spread (No Icon Grid) */}
-      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-6">
-        <h3 className="text-base font-bold text-[#FAFAF7] mb-4">
-          Match outcome and odds comparison
-        </h3>
+        <div className="lg:col-span-5">
+          <h2 className="mb-5 text-base font-medium text-ink">Why the model leans this way</h2>
+          <dl>
+            <ProofRow label="Elo rating" note={`${eloLeader} rated ${Math.abs(tc.elo_diff).toFixed(0)} points higher`}>
+              {tc.home_elo.toFixed(0)} <span className="font-normal text-ink-4">v</span> {tc.away_elo.toFixed(0)}
+            </ProofRow>
+            <div className="border-b border-line py-4">
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-sm text-ink-2">Points from last five</dt>
+                <dd className="num text-[15px] font-medium text-ink">
+                  {tc.home_form_points.toFixed(0)} <span className="font-normal text-ink-4">v</span> {tc.away_form_points.toFixed(0)}
+                </dd>
+              </div>
+              <FormBars home={tc.home_form_points} away={tc.away_form_points} homeColor={homeColor} awayColor={awayColor} />
+              <p className="mt-1.5 text-xs text-ink-3">Out of a possible 15</p>
+            </div>
+            <ProofRow label="Expected goal difference">
+              {gd === 0 ? 'Level' : `${gd > 0 ? homeName : awayName} +${Math.abs(gd).toFixed(2)}`}
+            </ProofRow>
+            <ProofRow label="Over 2.5 goals" note={`Under 2.5: ${pr.under_2_5_pct.toFixed(1)}%`}>
+              {pr.over_2_5_pct.toFixed(1)}%
+            </ProofRow>
+          </dl>
+        </div>
+      </div>
 
+      {/* Prices */}
+      <Section>
+        <SectionTitle title="Prices">
+          {hasMarket
+            ? 'Model fair odds against the bookmaker. A positive edge means the model rates the outcome likelier than the price implies.'
+            : 'Model fair odds. No bookmaker prices are available for this fixture.'}
+        </SectionTitle>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className={`w-full text-sm ${hasMarket ? 'min-w-[520px]' : ''}`}>
             <thead>
-              <tr className="border-b border-[#FAFAF7]/15 text-[#FAFAF7]/60">
-                <th className="py-2.5 pr-4 font-normal">Metric</th>
-                <th className="py-2.5 px-4 font-normal text-right">
-                  {fixture.home_team_name} (Home)
-                </th>
-                <th className="py-2.5 px-4 font-normal text-right">Draw</th>
-                <th className="py-2.5 pl-4 font-normal text-right">
-                  {fixture.away_team_name} (Away)
-                </th>
+              <tr className="border-b border-line text-left">
+                <th className="label py-2.5 font-medium">Outcome</th>
+                <th className="label py-2.5 text-right font-medium">Probability</th>
+                <th className="label py-2.5 text-right font-medium">Fair odds</th>
+                {hasMarket ? <th className="label py-2.5 text-right font-medium">Bookmaker</th> : null}
+                {hasMarket ? <th className="label py-2.5 text-right font-medium">Edge</th> : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#FAFAF7]/10">
-              <tr>
-                <td className="py-3 pr-4 font-bold text-[#FAFAF7]">Win probability</td>
-                <td className="py-3 px-4 text-right font-bold tabular-nums text-[#FAFAF7]">
-                  {probabilities.home_win_pct.toFixed(1)}%
-                </td>
-                <td className="py-3 px-4 text-right font-bold tabular-nums text-[#FAFAF7]">
-                  {probabilities.draw_pct.toFixed(1)}%
-                </td>
-                <td className="py-3 pl-4 text-right font-bold tabular-nums text-[#FAFAF7]">
-                  {probabilities.away_win_pct.toFixed(1)}%
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4 text-[#FAFAF7]/80">Model fair odds</td>
-                <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]">
-                  {probabilities.fair_odds.home.toFixed(2)}
-                </td>
-                <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]">
-                  {probabilities.fair_odds.draw.toFixed(2)}
-                </td>
-                <td className="py-3 pl-4 text-right tabular-nums text-[#FAFAF7]">
-                  {probabilities.fair_odds.away.toFixed(2)}
-                </td>
-              </tr>
-              {market_comparison?.market_odds?.home ? (
-                <tr>
-                  <td className="py-3 pr-4 text-[#FAFAF7]/80">Bookmaker market odds</td>
-                  <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]">
-                    {market_comparison.market_odds.home.toFixed(2)}
-                    {homeEdge !== undefined && homeEdge > 0 ? (
-                      <span className="ml-1.5 text-emerald-400 font-bold">
-                        +{homeEdge.toFixed(1)}% edge
+            <tbody>
+              {outcomes.map((o) => {
+                const edge = edges[`${o.key}_edge_pct`];
+                return (
+                  <tr key={o.key} className="border-b border-line/70">
+                    <td className="py-3.5">
+                      <span className="flex items-center gap-2.5 text-ink">
+                        {o.club ? <KitStrip club={o.club} /> : <span className="h-3.5 w-2.5 rounded-[3px] bg-line-strong" />}
+                        {o.label}
                       </span>
+                    </td>
+                    <td className="num py-3.5 text-right font-medium text-ink">{o.pct.toFixed(1)}%</td>
+                    <td className="num py-3.5 text-right text-ink-2">{o.odds.toFixed(2)}</td>
+                    {hasMarket ? (
+                      <td className="num py-3.5 text-right text-ink-2">{market![o.key]?.toFixed(2) ?? '—'}</td>
                     ) : null}
-                  </td>
-                  <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]">
-                    {market_comparison.market_odds.draw.toFixed(2)}
-                    {drawEdge !== undefined && drawEdge > 0 ? (
-                      <span className="ml-1.5 text-emerald-400 font-bold">
-                        +{drawEdge.toFixed(1)}% edge
-                      </span>
+                    {hasMarket ? (
+                      <td className={`num py-3.5 text-right font-medium ${typeof edge === 'number' && edge > 0 ? 'text-pos' : 'text-ink-3'}`}>
+                        {typeof edge === 'number' ? `${fmtSigned(edge, 1)}%` : '—'}
+                      </td>
                     ) : null}
-                  </td>
-                  <td className="py-3 pl-4 text-right tabular-nums text-[#FAFAF7]">
-                    {market_comparison.market_odds.away.toFixed(2)}
-                    {awayEdge !== undefined && awayEdge > 0 ? (
-                      <span className="ml-1.5 text-emerald-400 font-bold">
-                        +{awayEdge.toFixed(1)}% edge
-                      </span>
-                    ) : null}
-                  </td>
-                </tr>
-              ) : null}
-              <tr>
-                <td className="py-3 pr-4 text-[#FAFAF7]/80">Expected goal difference</td>
-                <td colSpan={3} className="py-3 pl-4 text-right font-bold tabular-nums text-[#FAFAF7]">
-                  {gd > 0
-                    ? `${fixture.home_team_name} +${gd.toFixed(2)} goals`
-                    : gd < 0
-                    ? `${fixture.away_team_name} +${Math.abs(gd).toFixed(2)} goals`
-                    : 'Level expected goal difference (0.00)'}
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4 text-[#FAFAF7]/80">Total goals spread</td>
-                <td colSpan={3} className="py-3 pl-4 text-right tabular-nums text-[#FAFAF7]">
-                  Over 2.5 goals: <span className="font-bold">{probabilities.over_2_5_pct.toFixed(1)}%</span>
-                  <span className="mx-2 text-[#FAFAF7]/30">|</span>
-                  Under 2.5 goals: <span className="font-bold">{probabilities.under_2_5_pct.toFixed(1)}%</span>
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4 text-[#FAFAF7]/80">Team Elo rating</td>
-                <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]">
-                  {tactical_context.home_elo.toFixed(0)}
-                </td>
-                <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]/60">
-                  {tactical_context.elo_diff > 0
-                    ? `+${tactical_context.elo_diff.toFixed(0)} advantage`
-                    : `${tactical_context.elo_diff.toFixed(0)} deficit`}
-                </td>
-                <td className="py-3 pl-4 text-right tabular-nums text-[#FAFAF7]">
-                  {tactical_context.away_elo.toFixed(0)}
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4 text-[#FAFAF7]/80">Tactical attack vs defense</td>
-                <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]">
-                  {tactical_context.attack_vs_defense_home_edge > 0
-                    ? `+${tactical_context.attack_vs_defense_home_edge.toFixed(2)} attack edge`
-                    : `${tactical_context.attack_vs_defense_home_edge.toFixed(2)} edge`}
-                </td>
-                <td className="py-3 px-4 text-right text-[#FAFAF7]/40">—</td>
-                <td className="py-3 pl-4 text-right tabular-nums text-[#FAFAF7]">
-                  {tactical_context.attack_vs_defense_away_edge > 0
-                    ? `+${tactical_context.attack_vs_defense_away_edge.toFixed(2)} attack edge`
-                    : `${tactical_context.attack_vs_defense_away_edge.toFixed(2)} edge`}
-                </td>
-              </tr>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-      </section>
+      </Section>
 
-      {/* 3. SQUAD IMPACT: Top-Down Tactical Pitch Diagram */}
-      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 className="text-base font-bold text-[#FAFAF7] m-0">
-              Player impact
-            </h3>
-            <p className="text-xs text-[#FAFAF7]/65 mt-0.5">
-              Top-down tactical field projection showing player roles, expected minutes, and goal involvement threat.
-            </p>
-          </div>
+      {/* Players */}
+      <Section className="pb-4">
+        <SectionTitle title="Player impact">
+          Each side's eleven highest-projected players, placed by listed role (a ranking, not a predicted formation). Pick a
+          player on the pitch or in the tables.
+        </SectionTitle>
 
-          <div className="flex items-center gap-4 text-xs text-[#FAFAF7]/70">
-            <div className="flex items-center gap-1.5">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: homeBrand.primaryColor }}
-              />
-              <span>{fixture.home_team_name}</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: awayBrand.primaryColor }}
-              />
-              <span>{fixture.away_team_name}</span>
-            </div>
-          </div>
-        </div>
+        <Pitch
+          homePlayers={homePlayers}
+          awayPlayers={awayPlayers}
+          homeColor={homeColor}
+          awayColor={awayColor}
+          selected={selected}
+          onSelect={handleSelect}
+        />
 
-        {/* The Top-Down Pitch Canvas */}
-        <div className="relative w-full aspect-[2/1] min-h-[320px] rounded-lg bg-[#1B4332] border border-[#FAFAF7]/20 overflow-hidden select-none">
-          {/* Pitch Markings */}
-          {/* Halfway line */}
-          <div className="absolute top-0 bottom-0 left-1/2 w-px bg-[#FAFAF7]/25 -translate-x-1/2" />
-
-          {/* Center circle */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 rounded-full border border-[#FAFAF7]/25 pointer-events-none" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#FAFAF7]/40 pointer-events-none" />
-
-          {/* Left Penalty Box (Home) */}
-          <div className="absolute top-[20%] bottom-[20%] left-0 w-[16%] border-r border-y border-[#FAFAF7]/25 pointer-events-none" />
-          {/* Left 6-yard Box */}
-          <div className="absolute top-[35%] bottom-[35%] left-0 w-[6%] border-r border-y border-[#FAFAF7]/25 pointer-events-none" />
-          {/* Left Penalty Spot */}
-          <div className="absolute top-1/2 left-[11%] -translate-y-1/2 w-1 h-1 rounded-full bg-[#FAFAF7]/40 pointer-events-none" />
-
-          {/* Right Penalty Box (Away) */}
-          <div className="absolute top-[20%] bottom-[20%] right-0 w-[16%] border-l border-y border-[#FAFAF7]/25 pointer-events-none" />
-          {/* Right 6-yard Box */}
-          <div className="absolute top-[35%] bottom-[35%] right-0 w-[6%] border-l border-y border-[#FAFAF7]/25 pointer-events-none" />
-          {/* Right Penalty Spot */}
-          <div className="absolute top-1/2 right-[11%] -translate-y-1/2 w-1 h-1 rounded-full bg-[#FAFAF7]/40 pointer-events-none" />
-
-          {/* Home Players */}
-          {homePlayersList.map((player, idx) => {
-            const pos = getPlayerPosition(player, idx, homePlayersList.length, true);
-            const isSelected = selectedPlayer?.name === player.name;
-
-            return (
-              <button
-                key={`home-${player.player_id}-${idx}`}
-                type="button"
-                onClick={() => setSelectedPlayer(isSelected ? null : player)}
-                className="absolute flex flex-col items-center -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-transform hover:scale-110 focus:outline-none z-10"
-                style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                title={`${player.name} (${player.role})`}
-              >
-                <div
-                  className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-[#FAFAF7] border-2 shadow-sm transition-colors ${
-                    isSelected ? 'border-white ring-2 ring-white/50' : 'border-[#FAFAF7]/30'
-                  }`}
-                  style={{ backgroundColor: homeBrand.primaryColor }}
-                >
-                  {player.role.slice(0, 2)}
+        {/* Selected player expands in place */}
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+            selected ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          }`}
+          aria-live="polite"
+        >
+          <div className="overflow-hidden">
+            {selected ? (
+              <div className="mt-4 flex flex-wrap items-center gap-x-10 gap-y-3 rounded-xl border border-line bg-paper px-5 py-4">
+                <div className="min-w-[160px]">
+                  <div className="font-medium text-ink">{selected.name}</div>
+                  <div className="text-sm text-ink-3">
+                    {roleLabel(selected.role)} · {selectedSide}
+                  </div>
                 </div>
-                <span className="text-[10px] font-bold text-[#FAFAF7] bg-[#10201C]/80 px-1 rounded mt-0.5 whitespace-nowrap">
-                  {player.name.split(' ').pop()}
-                </span>
-              </button>
-            );
-          })}
-
-          {/* Away Players */}
-          {awayPlayersList.map((player, idx) => {
-            const pos = getPlayerPosition(player, idx, awayPlayersList.length, false);
-            const isSelected = selectedPlayer?.name === player.name;
-
-            return (
-              <button
-                key={`away-${player.player_id}-${idx}`}
-                type="button"
-                onClick={() => setSelectedPlayer(isSelected ? null : player)}
-                className="absolute flex flex-col items-center -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-transform hover:scale-110 focus:outline-none z-10"
-                style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                title={`${player.name} (${player.role})`}
-              >
-                <div
-                  className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-[#FAFAF7] border-2 shadow-sm transition-colors ${
-                    isSelected ? 'border-white ring-2 ring-white/50' : 'border-[#FAFAF7]/30'
-                  }`}
-                  style={{ backgroundColor: awayBrand.primaryColor }}
+                {[
+                  ['Expected minutes', `${selected.expected_minutes}`],
+                  ['Projected score', `${selected.projected_fantasy_score.toFixed(1)} pts`],
+                  ['Goal involvement', `${selected.goal_involvement_pct.toFixed(0)}%`],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <div className="text-xs text-ink-3">{k}</div>
+                    <div className="num text-lg font-medium text-ink">{v}</div>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => handleSelect(null)}
+                  aria-label="Clear selected player"
+                  className="ml-auto rounded-md p-1.5 text-ink-3 transition-colors hover:bg-wash hover:text-ink"
                 >
-                  {player.role.slice(0, 2)}
-                </div>
-                <span className="text-[10px] font-bold text-[#FAFAF7] bg-[#10201C]/80 px-1 rounded mt-0.5 whitespace-nowrap">
-                  {player.name.split(' ').pop()}
-                </span>
-              </button>
-            );
-          })}
-
-          {/* Selected Player Callout Panel inside Pitch */}
-          {selectedPlayer && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#10201C]/95 border border-[#FAFAF7]/20 rounded-lg p-3 text-xs text-[#FAFAF7] shadow-lg flex items-center gap-4 z-20">
-              <div>
-                <div className="font-bold text-sm">{selectedPlayer.name}</div>
-                <div className="text-[#FAFAF7]/60 text-[11px]">{selectedPlayer.role}</div>
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
               </div>
-              <div className="h-6 w-px bg-[#FAFAF7]/20" />
-              <div className="text-center">
-                <span className="text-[#FAFAF7]/60 text-[10px] block">Expected minutes</span>
-                <span className="font-bold tabular-nums">{selectedPlayer.expected_minutes} mins</span>
-              </div>
-              <div className="h-6 w-px bg-[#FAFAF7]/20" />
-              <div className="text-center">
-                <span className="text-[#FAFAF7]/60 text-[10px] block">Projected score</span>
-                <span className="font-bold tabular-nums">{selectedPlayer.projected_fantasy_score.toFixed(1)} pts</span>
-              </div>
-              <div className="h-6 w-px bg-[#FAFAF7]/20" />
-              <div className="text-center">
-                <span className="text-[#FAFAF7]/60 text-[10px] block">Goal involvement</span>
-                <span className="font-bold tabular-nums">{selectedPlayer.goal_involvement_pct.toFixed(0)}%</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedPlayer(null)}
-                className="text-[#FAFAF7]/50 hover:text-[#FAFAF7] ml-2 text-sm"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Detailed Player Projection Tables */}
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Home Squad Table */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 pb-2 border-b border-[#FAFAF7]/10 text-xs font-bold text-[#FAFAF7]">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: homeBrand.primaryColor }}
-              />
-              <span>{fixture.home_team_name} key squad projections</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="text-[#FAFAF7]/60 border-b border-[#FAFAF7]/10">
-                    <th className="py-2 font-normal">Player</th>
-                    <th className="py-2 font-normal">Role</th>
-                    <th className="py-2 font-normal text-right">Minutes</th>
-                    <th className="py-2 font-normal text-right">Score</th>
-                    <th className="py-2 font-normal text-right">GI %</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#FAFAF7]/10">
-                  {homePlayersList.map((p, idx) => (
-                    <tr
-                      key={`h-row-${idx}`}
-                      onClick={() => setSelectedPlayer(p)}
-                      className="hover:bg-[#19312c] cursor-pointer transition-colors"
-                    >
-                      <td className="py-2 font-bold text-[#FAFAF7]">{p.name}</td>
-                      <td className="py-2 text-[#FAFAF7]/70">{p.role}</td>
-                      <td className="py-2 text-right tabular-nums text-[#FAFAF7]">
-                        {p.expected_minutes}m
-                      </td>
-                      <td className="py-2 text-right font-bold tabular-nums text-[#FAFAF7]">
-                        {p.projected_fantasy_score.toFixed(1)}
-                      </td>
-                      <td className="py-2 text-right tabular-nums text-[#FAFAF7]/80">
-                        {p.goal_involvement_pct.toFixed(0)}%
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Away Squad Table */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 pb-2 border-b border-[#FAFAF7]/10 text-xs font-bold text-[#FAFAF7]">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: awayBrand.primaryColor }}
-              />
-              <span>{fixture.away_team_name} key squad projections</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="text-[#FAFAF7]/60 border-b border-[#FAFAF7]/10">
-                    <th className="py-2 font-normal">Player</th>
-                    <th className="py-2 font-normal">Role</th>
-                    <th className="py-2 font-normal text-right">Minutes</th>
-                    <th className="py-2 font-normal text-right">Score</th>
-                    <th className="py-2 font-normal text-right">GI %</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#FAFAF7]/10">
-                  {awayPlayersList.map((p, idx) => (
-                    <tr
-                      key={`a-row-${idx}`}
-                      onClick={() => setSelectedPlayer(p)}
-                      className="hover:bg-[#19312c] cursor-pointer transition-colors"
-                    >
-                      <td className="py-2 font-bold text-[#FAFAF7]">{p.name}</td>
-                      <td className="py-2 text-[#FAFAF7]/70">{p.role}</td>
-                      <td className="py-2 text-right tabular-nums text-[#FAFAF7]">
-                        {p.expected_minutes}m
-                      </td>
-                      <td className="py-2 text-right font-bold tabular-nums text-[#FAFAF7]">
-                        {p.projected_fantasy_score.toFixed(1)}
-                      </td>
-                      <td className="py-2 text-right tabular-nums text-[#FAFAF7]/80">
-                        {p.goal_involvement_pct.toFixed(0)}%
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            ) : null}
           </div>
         </div>
-      </section>
+
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
+          <SquadTable teamName={homeName} teamCode={fixture.home_team_code} players={homePlayers} selected={selected} onSelect={handleSelect} />
+          <SquadTable teamName={awayName} teamCode={fixture.away_team_code} players={awayPlayers} selected={selected} onSelect={handleSelect} />
+        </div>
+      </Section>
     </div>
   );
 };

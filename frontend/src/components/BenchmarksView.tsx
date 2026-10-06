@@ -1,193 +1,223 @@
-import React from 'react';
-import type { SystemOverview } from '../types';
+import React, { useMemo, useState } from 'react';
+import type { BenchmarkMetric, SystemOverview } from '../types';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { LoadingNote, PageHeader, Section, SectionTitle } from './ui';
 
 interface BenchmarksViewProps {
   overview: SystemOverview | null;
 }
 
+type MetricKey = 'log_loss' | 'brier_score' | 'ece' | 'accuracy_pct' | 'macro_f1_pct' | 'draw_recall_pct';
+
+const COLUMNS: { key: MetricKey; label: string; lowerIsBetter: boolean; pct?: boolean; digits: number }[] = [
+  { key: 'log_loss', label: 'Log loss', lowerIsBetter: true, digits: 4 },
+  { key: 'brier_score', label: 'Brier', lowerIsBetter: true, digits: 4 },
+  { key: 'ece', label: 'Calibration error', lowerIsBetter: true, digits: 4 },
+  { key: 'accuracy_pct', label: 'Accuracy', lowerIsBetter: false, pct: true, digits: 1 },
+  { key: 'macro_f1_pct', label: 'Macro F1', lowerIsBetter: false, pct: true, digits: 1 },
+  { key: 'draw_recall_pct', label: 'Draw recall', lowerIsBetter: false, pct: true, digits: 1 },
+];
+
+const isProduction = (b: BenchmarkMetric) => b.model_name === 'calibrated_ensemble';
+const isMarket = (b: BenchmarkMetric) => b.model_name.includes('market');
+
+const cleanName = (b: BenchmarkMetric) =>
+  b.display_name
+    .replace(/\s*\(SOTA Production\)/i, '')
+    .replace(/\(Temp Scaled\)/i, '(temperature scaled)')
+    .replace(/\(Baseline\)/i, '');
+
+const fmt = (v: number | null | undefined, digits: number, pct?: boolean) =>
+  typeof v === 'number' ? `${v.toFixed(digits)}${pct ? '%' : ''}` : '—';
+
+/** One comparison line between the production model and the market, worded from the numbers. */
+function compare(model: BenchmarkMetric, market: BenchmarkMetric, key: MetricKey, label: string, lowerIsBetter: boolean, digits: number, pct?: boolean) {
+  const a = model[key];
+  const b = market[key];
+  if (typeof a !== 'number' || typeof b !== 'number') return null;
+  const modelBetter = lowerIsBetter ? a < b : a > b;
+  return { label, model: fmt(a, digits, pct), market: fmt(b, digits, pct), modelBetter, tie: a === b };
+}
+
 export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ overview }) => {
+  const [sortKey, setSortKey] = useState<MetricKey>('log_loss');
+  const [sortAsc, setSortAsc] = useState<boolean>(true);
+
+  // Only rows that are 1X2 classifiers (the goal-difference regressor has no log loss).
+  const rows = useMemo(
+    () => (overview?.model_benchmarks ?? []).filter((b) => typeof b.log_loss === 'number'),
+    [overview],
+  );
+
+  const sorted = useMemo(() => {
+    const out = [...rows];
+    out.sort((x, y) => {
+      const a = x[sortKey];
+      const b = y[sortKey];
+      if (typeof a !== 'number') return 1;
+      if (typeof b !== 'number') return -1;
+      return sortAsc ? a - b : b - a;
+    });
+    return out;
+  }, [rows, sortKey, sortAsc]);
+
+  // Best value per column, computed once (n is tiny).
+  const best = useMemo(() => {
+    const m: Partial<Record<MetricKey, number>> = {};
+    for (const c of COLUMNS) {
+      const vals = rows.map((r) => r[c.key]).filter((v): v is number => typeof v === 'number');
+      if (vals.length) m[c.key] = c.lowerIsBetter ? Math.min(...vals) : Math.max(...vals);
+    }
+    return m;
+  }, [rows]);
+
   if (!overview) {
-    return (
-      <div className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-12 text-center text-[#FAFAF7]/60 text-xs">
-        Loading model benchmark metrics and architecture specifications...
-      </div>
-    );
+    return <LoadingNote message="Loading benchmark results…" />;
   }
 
-  const { model_benchmarks, features_count, total_matches } = overview;
+  const production = rows.find(isProduction);
+  const market = rows.find(isMarket);
+  const comparisons =
+    production && market
+      ? COLUMNS.slice(0, 5)
+          .map((c) => compare(production, market, c.key, c.label, c.lowerIsBetter, c.digits, c.pct))
+          .filter((c): c is NonNullable<typeof c> => c !== null)
+      : [];
+
+  const { features_count, total_matches, seasons } = overview;
+
+  const onSort = (key: MetricKey) => {
+    const col = COLUMNS.find((c) => c.key === key)!;
+    if (key === sortKey) setSortAsc((s) => !s);
+    else {
+      setSortKey(key);
+      setSortAsc(col.lowerIsBetter);
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Overview Metrics: Plain Labeled Rows Table (Replacing the 4-card icon grid) */}
-      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-6">
-        <h2 className="text-lg font-bold text-[#FAFAF7] m-0">
-          Model performance summary
-        </h2>
-        <p className="text-xs text-[#FAFAF7]/65 mt-0.5 mb-4">
-          Core architecture benchmarks from walk-forward testing on holdout Premier League fixtures.
-        </p>
+    <div>
+      <PageHeader title="Benchmarks">
+        How the model scores on an untouched holdout season, next to Bet365 closing odds. Trained on earlier seasons only, so nothing
+        from the future leaks into the test.
+      </PageHeader>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-[#FAFAF7]/15 text-[#FAFAF7]/60">
-                <th className="py-2 pr-4 font-normal">Component</th>
-                <th className="py-2 px-4 font-normal">Primary specification</th>
-                <th className="py-2 px-4 font-normal text-right">Holdout metric</th>
-                <th className="py-2 pl-4 font-normal">Calibration note</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#FAFAF7]/10">
-              <tr>
-                <td className="py-3 pr-4 font-bold text-[#FAFAF7]">Production model</td>
-                <td className="py-3 px-4 text-[#FAFAF7]/80">Weighted ensemble (CatBoost, XGBoost, MatchOrdinalNet)</td>
-                <td className="py-3 px-4 text-right font-bold tabular-nums text-[#FAFAF7]">0.9861 log loss</td>
-                <td className="py-3 pl-4 text-[#FAFAF7]/70">Within 0.015 of closing Bet365 market benchmark</td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4 font-bold text-[#FAFAF7]">Probability calibration</td>
-                <td className="py-3 px-4 text-[#FAFAF7]/80">Learned temperature scaling</td>
-                <td className="py-3 px-4 text-right font-bold tabular-nums text-[#FAFAF7]">0.0292 ECE</td>
-                <td className="py-3 pl-4 text-[#FAFAF7]/70">Low calibration error ensures reliable probabilities</td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4 font-bold text-[#FAFAF7]">Feature engineering</td>
-                <td className="py-3 px-4 text-[#FAFAF7]/80">Pre-lineup ({features_count.pre_lineup_features}) and confirmed XI ({features_count.conf_lineup_features})</td>
-                <td className="py-3 px-4 text-right font-bold tabular-nums text-[#FAFAF7]">{features_count.conf_lineup_features} features</td>
-                <td className="py-3 pl-4 text-[#FAFAF7]/70">Leak-free expanding rolling statistics and dynamic Elo</td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4 font-bold text-[#FAFAF7]">Historical dataset</td>
-                <td className="py-3 px-4 text-[#FAFAF7]/80">5 Premier League campaigns (2020/21–2024/25)</td>
-                <td className="py-3 px-4 text-right font-bold tabular-nums text-[#FAFAF7]">{total_matches.toLocaleString()} matches</td>
-                <td className="py-3 pl-4 text-[#FAFAF7]/70">Chronological walk-forward validation structure</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {production && market ? (
+        <div className="grid grid-cols-1 gap-12 pb-16 lg:grid-cols-12 lg:gap-16">
+          <div className="lg:col-span-6">
+            <div className="flex items-end gap-4">
+              <span className="num text-[3.5rem] font-semibold leading-none tracking-display text-ink">{fmt(production.log_loss, 4)}</span>
+              <span className="pb-2 text-sm text-ink-3">holdout log loss, {cleanName(production)}</span>
+            </div>
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink-2">
+              {(production.log_loss ?? 0) <= (market.log_loss ?? 0)
+                ? `Ahead of the closing market by ${((market.log_loss ?? 0) - (production.log_loss ?? 0)).toFixed(4)} on log loss.`
+                : `The closing market still leads on log loss, by ${((production.log_loss ?? 0) - (market.log_loss ?? 0)).toFixed(4)}.`}{' '}
+              Lower is better; it rewards probabilities that are both confident and right.
+            </p>
+          </div>
 
-      {/* Model Benchmark Comparison Table */}
-      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-6">
-        <div className="border-b border-[#FAFAF7]/10 pb-4 mb-5">
-          <h2 className="text-lg font-bold text-[#FAFAF7] m-0">
-            Holdout evaluation benchmarks
-          </h2>
-          <p className="text-xs text-[#FAFAF7]/65 mt-0.5">
-            Strict walk-forward evaluation on 2024/25 holdout fixtures compared against closing market odds.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-[#FAFAF7]/15 text-[#FAFAF7]/60">
-                <th className="pb-3 pr-4 font-normal">Architecture</th>
-                <th className="pb-3 px-4 font-normal text-right">Log loss</th>
-                <th className="pb-3 px-4 font-normal text-right">Brier score</th>
-                <th className="pb-3 px-4 font-normal text-right">Calibration error</th>
-                <th className="pb-3 px-4 font-normal text-right">Accuracy</th>
-                <th className="pb-3 px-4 font-normal text-right">Macro F1</th>
-                <th className="pb-3 px-4 font-normal text-right">Draw recall</th>
-                <th className="pb-3 pl-4 font-normal">Class</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#FAFAF7]/10">
-              {model_benchmarks.map((b) => {
-                const isProduction = b.model_name.includes('weighted_blend');
-                const isMarket = b.model_name.includes('market');
-                const cleanDisplayName = b.display_name
-                  .replace(/\s*\(SOTA Production\)/i, '')
-                  .replace(/\(Temp Scaled\)/i, '(temperature scaled)')
-                  .replace(/\(Baseline\)/i, '(market baseline)');
-
-                return (
-                  <tr
-                    key={b.model_name}
-                    className={`transition-colors ${
-                      isProduction ? 'bg-[#1B4332]/40 font-bold' : 'hover:bg-[#19312c]'
-                    }`}
-                  >
-                    <td className="py-3 pr-4">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={
-                            isProduction
-                              ? 'text-[#FAFAF7] font-bold'
-                              : isMarket
-                              ? 'text-[#FAFAF7]/90 font-bold'
-                              : 'text-[#FAFAF7]/80'
-                          }
-                        >
-                          {cleanDisplayName}
-                        </span>
-                        {isProduction && (
-                          <span className="text-[10px] text-[#FAFAF7]/60 font-normal">
-                            (Production blend)
-                          </span>
-                        )}
-                      </div>
+          <div className="lg:col-span-6">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left">
+                  <th className="label py-2.5 font-medium">Metric</th>
+                  <th className="label py-2.5 text-right font-medium">Model</th>
+                  <th className="label py-2.5 text-right font-medium">Bet365</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparisons.map((c) => (
+                  <tr key={c.label} className="border-b border-line/70">
+                    <td className="py-3 text-ink-2">{c.label}</td>
+                    <td className={`num py-3 text-right ${c.modelBetter && !c.tie ? 'font-medium text-ink' : 'text-ink-3'}`}>
+                      {c.model}
+                      {c.modelBetter && !c.tie ? <span className="ml-2 inline-block h-2 w-2 rounded-full border-[1.5px] border-lime align-middle" title="Model better" /> : null}
                     </td>
-                    <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]">
-                      {b.log_loss !== undefined && b.log_loss !== null ? b.log_loss.toFixed(4) : '—'}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]/80">
-                      {b.brier_score !== undefined && b.brier_score !== null ? b.brier_score.toFixed(4) : '—'}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]/80">
-                      {b.ece !== undefined && b.ece !== null ? b.ece.toFixed(4) : '—'}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]/80">
-                      {b.accuracy_pct !== undefined && b.accuracy_pct !== null ? `${b.accuracy_pct.toFixed(1)}%` : '—'}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]/80">
-                      {b.macro_f1_pct !== undefined && b.macro_f1_pct !== null ? `${b.macro_f1_pct.toFixed(1)}%` : '—'}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums text-[#FAFAF7]/80">
-                      {b.draw_recall_pct !== undefined && b.draw_recall_pct !== null
-                        ? `${b.draw_recall_pct.toFixed(1)}%`
-                        : '—'}
-                    </td>
-                    <td className="py-3 pl-4 text-[#FAFAF7]/60 text-[11px]">
-                      {b.notes || (isMarket ? 'Market baseline' : 'Gradient boosted trees')}
-                    </td>
+                    <td className={`num py-3 text-right ${!c.modelBetter && !c.tie ? 'font-medium text-ink' : 'text-ink-3'}`}>{c.market}</td>
                   </tr>
-                );
-              })}
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-3 text-xs text-ink-3">The better value in each row is set in full ink.</p>
+          </div>
+        </div>
+      ) : null}
+
+      <Section>
+        <SectionTitle title="Every model on the holdout">Select a column to sort. Best value per column in bold.</SectionTitle>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead>
+              <tr className="border-b border-line text-left">
+                <th className="label py-2.5 pr-4 font-medium">Model</th>
+                {COLUMNS.map((c) => (
+                  <th key={c.key} className="py-2.5 pl-4 text-right" aria-sort={sortKey === c.key ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
+                    <button
+                      type="button"
+                      onClick={() => onSort(c.key)}
+                      className={`label inline-flex items-center gap-1 font-medium transition-colors hover:text-ink ${sortKey === c.key ? 'text-ink' : ''}`}
+                    >
+                      {c.label}
+                      {sortKey === c.key ? (sortAsc ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : null}
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((b) => (
+                <tr key={b.model_name} className={`border-b border-line/70 ${isProduction(b) ? 'bg-paper' : ''}`}>
+                  <td className="py-3 pr-4">
+                    <span className="flex items-center gap-2 text-ink">
+                      {isProduction(b) ? <span className="h-2.5 w-2.5 rounded-full border-2 border-lime" title="Production model" /> : null}
+                      <span className={isProduction(b) ? 'font-medium' : ''}>{cleanName(b)}</span>
+                      {isProduction(b) ? <span className="text-xs text-ink-3">in production</span> : null}
+                      {isMarket(b) ? <span className="text-xs text-ink-3">market</span> : null}
+                    </span>
+                  </td>
+                  {COLUMNS.map((c) => {
+                    const v = b[c.key];
+                    const isBest = typeof v === 'number' && v === best[c.key];
+                    return (
+                      <td key={c.key} className={`num py-3 pl-4 text-right ${isBest ? 'font-semibold text-ink' : 'text-ink-2'}`}>
+                        {fmt(v, c.digits, c.pct)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
-      </section>
+      </Section>
 
-      {/* Architecture Explanations in Clean Editorial Columns */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-5 space-y-2">
-          <div className="font-bold text-xs text-[#FAFAF7]">
-            Multi-model architecture
+      <Section className="pb-4">
+        <SectionTitle title="How it is built" />
+        <dl className="grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-3">
+          <div>
+            <dt className="font-medium text-ink">An ensemble of models</dt>
+            <dd className="mt-2 text-sm leading-relaxed text-ink-3">
+              Gradient-boosted trees (CatBoost, XGBoost, LightGBM) blended with MatchOrdinalNet, a small neural network that also predicts the
+              winning margin.
+            </dd>
           </div>
-          <p className="text-xs text-[#FAFAF7]/70 leading-relaxed">
-            Combines tree-based gradient boosters (CatBoost, LightGBM, XGBoost) with deep ordinal neural networks to maximize error cancellation and capture non-linear tactical interactions.
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-5 space-y-2">
-          <div className="font-bold text-xs text-[#FAFAF7]">
-            Temperature scaling
+          <div>
+            <dt className="font-medium text-ink">Calibrated probabilities</dt>
+            <dd className="mt-2 text-sm leading-relaxed text-ink-3">
+              Temperature scaling on validation data, so a 40% outcome happens about 40% of the time. That is what the calibration-error
+              column measures.
+            </dd>
           </div>
-          <p className="text-xs text-[#FAFAF7]/70 leading-relaxed">
-            Raw model logits are calibrated using temperature scaling on holdout validation data, reducing expected calibration error so fair odds reflect true match frequencies.
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-5 space-y-2">
-          <div className="font-bold text-xs text-[#FAFAF7]">
-            Dual horizon modeling
+          <div>
+            <dt className="font-medium text-ink">Two kick-off horizons</dt>
+            <dd className="num mt-2 text-sm leading-relaxed text-ink-3">
+              {features_count.pre_lineup_features} features 24 hours out, {features_count.conf_lineup_features} once line-ups are confirmed.
+              Built from {total_matches.toLocaleString()} matches across {seasons.length} seasons.
+            </dd>
           </div>
-          <p className="text-xs text-[#FAFAF7]/70 leading-relaxed">
-            Adapts smoothly between pre-lineup expectations (24 hours before kick-off based on availability) and confirmed starting line-up metrics (1 hour before kick-off with starter fatigue).
-          </p>
-        </div>
-      </div>
+        </dl>
+      </Section>
     </div>
   );
 };

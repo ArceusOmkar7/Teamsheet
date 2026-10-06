@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, startTransition } from 'react';
 import { Navbar } from './components/Navbar';
 import type { NavTab } from './components/Navbar';
 import { PredictorView } from './components/PredictorView';
@@ -6,9 +6,8 @@ import { FixturesView } from './components/FixturesView';
 import { BenchmarksView } from './components/BenchmarksView';
 import type { Team, SystemOverview, PredictionResult } from './types';
 import { fetchHealth, fetchTeams, fetchSystemOverview } from './api';
-import { AlertCircle, RefreshCw, Loader2 } from 'lucide-react';
-
 import { DataExplorerView } from './components/DataExplorerView';
+import { ErrorNote, LoadingNote } from './components/ui';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('predict');
@@ -30,9 +29,13 @@ export const App: React.FC = () => {
         fetchSystemOverview().catch(() => null),
       ]);
 
-      setIsBackendOnline(health.status === 'online' && health.predictor_initialized);
+      const online = health.status === 'online' && health.predictor_initialized;
+      setIsBackendOnline(online);
       setTeams(teamsData);
       setSystemOverview(overviewData);
+      if (!online && teamsData.length === 0) {
+        setInitError('The prediction service is not responding. Start the API on port 8000, then try again.');
+      }
     } catch (err: any) {
       setInitError(err.message || 'Failed to initialize system state');
     } finally {
@@ -44,73 +47,61 @@ export const App: React.FC = () => {
     initData();
   }, []);
 
+  const handleTabChange = (tab: NavTab) => {
+    startTransition(() => {
+      setActiveTab(tab);
+    });
+  };
+
   const handleSelectFixture = (pred: PredictionResult) => {
-    setSelectedPrediction(pred);
-    setActiveTab('predict');
+    startTransition(() => {
+      setSelectedPrediction(pred);
+      setActiveTab('predict');
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <div className="min-h-screen bg-[#10201C] text-[#FAFAF7] flex flex-col font-sans">
-      {/* Top Navigation */}
+    <div className="flex min-h-screen flex-col">
       <Navbar
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         isBackendOnline={isBackendOnline}
+        isChecking={initialLoading}
       />
 
-      {/* Main Container */}
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-10 sm:px-6 sm:pt-14">
         {initError ? (
-          <div className="mb-6 flex items-center justify-between rounded-lg bg-rose-500/10 p-4 border border-rose-500/30 text-rose-300 text-xs">
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
-              <span>{initError}</span>
-            </div>
-            <button
-              type="button"
-              onClick={initData}
-              className="flex items-center gap-1 rounded bg-rose-500/20 px-2.5 py-1 text-xs font-bold text-rose-200 hover:bg-rose-500/30 transition-colors"
-            >
-              <RefreshCw className="h-3 w-3" />
-              <span>Retry</span>
-            </button>
+          <div className="mb-8">
+            <ErrorNote message={initError} onRetry={initData} />
           </div>
         ) : null}
 
-        {/* Loading Spinner or Tab Views */}
         {initialLoading && teams.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-20 rounded-xl border border-[#FAFAF7]/10 bg-[#142723] text-[#FAFAF7]/70 space-y-3">
-            <Loader2 className="h-6 w-6 animate-spin text-[#FAFAF7]" />
-            <p className="text-xs">Connecting to prediction engine...</p>
-          </div>
+          <LoadingNote message="Connecting to the prediction service…" />
         ) : activeTab === 'predict' ? (
-          <PredictorView
-            teams={teams}
-            initialPrediction={selectedPrediction}
-          />
+          <PredictorView teams={teams} initialPrediction={selectedPrediction} />
         ) : activeTab === 'fixtures' ? (
           <FixturesView
             teams={teams}
-            seasons={systemOverview?.seasons || ['2026-2027', '2025-2026', '2024-2025', '2023-2024']}
+            seasons={systemOverview?.seasons ?? []}
             onSelectFixtureForAnalysis={handleSelectFixture}
           />
         ) : activeTab === 'explorer' ? (
-          <DataExplorerView teams={teams} />
+          <DataExplorerView teams={teams} seasons={systemOverview?.seasons ?? []} />
         ) : (
           <BenchmarksView overview={systemOverview} />
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[#FAFAF7]/10 bg-[#0b1714] py-5 text-xs text-[#FAFAF7]/50">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div>
-            Premier intelligence, English Premier League match predictions and tactical graphics
-          </div>
-          <div className="text-[11px] tabular-nums">
-            2,320 matches indexed across 7 campaigns with 67 spatial-tactical features
-          </div>
+      <footer className="mt-10 border-t border-line">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 py-6 text-xs text-ink-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <span className="font-medium text-ink-2">Teamsheet</span>
+          {systemOverview ? (
+            <span className="num">
+              {systemOverview.total_matches.toLocaleString()} Premier League matches · {systemOverview.seasons.length} seasons
+            </span>
+          ) : null}
         </div>
       </footer>
     </div>

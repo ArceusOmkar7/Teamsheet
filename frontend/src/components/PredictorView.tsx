@@ -1,31 +1,79 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, startTransition } from 'react';
 import type { Team, PredictionResult } from '../types';
 import { predictCustomFixture } from '../api';
 import { PredictionCard } from './PredictionCard';
-import { ArrowRightLeft, Loader2, AlertTriangle } from 'lucide-react';
-import { getClubBranding } from '../utils/teamUtils';
+import { ArrowLeftRight, Loader2, TriangleAlert } from 'lucide-react';
+import { ErrorNote, KitStrip, LoadingNote } from './ui';
+
+type Horizon = 'pre_lineup' | 'confirmed_lineup';
 
 interface PredictorViewProps {
   teams: Team[];
   initialPrediction?: PredictionResult | null;
 }
 
-const FEATURED_FIXTURES = [
-  { home: 'Arsenal', away: 'Chelsea', label: 'London Derby' },
-  { home: 'Man City', away: 'Liverpool', label: 'Title Clash' },
-  { home: 'Tottenham', away: 'Arsenal', label: 'North London Derby' },
-  { home: 'Aston Villa', away: 'Newcastle', label: 'Top 4 Battle' },
-  { home: 'Man United', away: 'Chelsea', label: 'Classic Duel' },
-  { home: 'Liverpool', away: 'Everton', label: 'Merseyside Derby' },
+// Shortcuts to common fixtures; only the derbies carry a name because those names are facts.
+const QUICK_PICKS = [
+  { home: 'Arsenal', away: 'Chelsea', label: 'London derby' },
+  { home: 'Tottenham', away: 'Arsenal', label: 'North London derby' },
+  { home: 'Liverpool', away: 'Everton', label: 'Merseyside derby' },
+  { home: 'Man City', away: 'Liverpool' },
+  { home: 'Aston Villa', away: 'Newcastle' },
+  { home: 'Man United', away: 'Chelsea' },
 ];
 
-export const PredictorView: React.FC<PredictorViewProps> = ({
-  teams,
-  initialPrediction,
-}) => {
+const HORIZONS: { id: Horizon; label: string; hint: string }[] = [
+  { id: 'pre_lineup', label: '24h before', hint: 'Starting eleven estimated from recent availability and form.' },
+  { id: 'confirmed_lineup', label: '1h before', hint: 'Confirmed line-ups, including fatigue, key absences and bench depth.' },
+];
+
+const ClubSelect: React.FC<{
+  id: string;
+  label: string;
+  value: string;
+  teams: Team[];
+  onChange: (v: string) => void;
+}> = ({ id, label, value, teams, onChange }) => {
+  const active = teams.filter((t) => t.is_active !== false);
+  const historical = teams.filter((t) => t.is_active === false);
+  const team = teams.find((t) => t.name === value || t.code === value);
+
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1.5 flex items-center gap-2 text-xs text-ink-3">
+        <KitStrip club={team?.code ?? value} />
+        {label}
+        {team?.is_promoted ? <span className="text-pos">· Promoted 2026/27</span> : null}
+        {team && team.is_active === false ? (
+          <span className="text-warn">· Not in 2026/27 ({team.last_season ? `last season ${team.last_season}` : 'historical'})</span>
+        ) : null}
+      </label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="field py-2.5 text-[15px]">
+        <optgroup label="Premier League 2026/27">
+          {active.map((t) => (
+            <option key={t.code} value={t.name}>
+              {t.name}
+            </option>
+          ))}
+        </optgroup>
+        {historical.length > 0 && (
+          <optgroup label="Former Premier League clubs">
+            {historical.map((t) => (
+              <option key={t.code} value={t.name}>
+                {t.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </select>
+    </div>
+  );
+};
+
+export const PredictorView: React.FC<PredictorViewProps> = ({ teams, initialPrediction }) => {
   const [homeTeam, setHomeTeam] = useState<string>('Arsenal');
   const [awayTeam, setAwayTeam] = useState<string>('Chelsea');
-  const [horizon, setHorizon] = useState<'pre_lineup' | 'confirmed_lineup'>('pre_lineup');
+  const [horizon, setHorizon] = useState<Horizon>('pre_lineup');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [prediction, setPrediction] = useState<PredictionResult | null>(initialPrediction || null);
@@ -46,325 +94,142 @@ export const PredictorView: React.FC<PredictorViewProps> = ({
   }, [teams.length]);
 
   const handleSwapTeams = () => {
-    const temp = homeTeam;
-    setHomeTeam(awayTeam);
-    setAwayTeam(temp);
+    startTransition(() => {
+      setHomeTeam(awayTeam);
+      setAwayTeam(homeTeam);
+    });
   };
 
-  const handlePredict = async (
-    home: string = homeTeam,
-    away: string = awayTeam,
-    h: 'pre_lineup' | 'confirmed_lineup' = horizon
-  ) => {
+  const handlePredict = async (home: string = homeTeam, away: string = awayTeam, h: Horizon = horizon) => {
     if (home === away) {
-      setError('Home and away squads cannot be identical.');
+      setError('Pick two different clubs.');
       return;
     }
-
     setLoading(true);
     setError(null);
     try {
       const res = await predictCustomFixture(home, away, h);
       setPrediction(res);
     } catch (err: any) {
-      setError(err.message || 'Failed to generate prediction');
+      setError(err.message || 'The prediction could not be calculated. Try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const homeBrand = getClubBranding(homeTeam);
-  const awayBrand = getClubBranding(awayTeam);
+  const homeObj = teams.find((t) => t.name === homeTeam || t.code === homeTeam);
+  const awayObj = teams.find((t) => t.name === awayTeam || t.code === awayTeam);
+  const historical = [homeObj, awayObj].filter((t): t is Team => !!t && t.is_active === false);
 
   return (
-    <div className="space-y-6">
-      {/* Quick Fixtures Ribbon */}
-      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-4">
-        <div className="mb-2.5 text-xs font-bold text-[#FAFAF7]/70">
-          Matchday presets
+    <div>
+      {/* Fixture picker */}
+      <form
+        className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto_1fr] lg:grid-cols-[1fr_auto_1fr_auto_auto]"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handlePredict();
+        }}
+      >
+        <ClubSelect id="home-club" label="Home" value={homeTeam} teams={teams} onChange={(v) => startTransition(() => setHomeTeam(v))} />
+        <button
+          type="button"
+          onClick={handleSwapTeams}
+          title="Swap home and away"
+          aria-label="Swap home and away"
+          className="hidden h-[42px] w-10 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-wash hover:text-ink sm:flex"
+        >
+          <ArrowLeftRight className="h-4 w-4" strokeWidth={1.75} />
+        </button>
+        <ClubSelect id="away-club" label="Away" value={awayTeam} teams={teams} onChange={(v) => startTransition(() => setAwayTeam(v))} />
+
+        <div className="sm:col-span-2 lg:col-span-1">
+          <span className="mb-1.5 block text-xs text-ink-3" id="horizon-label">Kick-off horizon</span>
+          <div role="radiogroup" aria-labelledby="horizon-label" className="flex h-[42px] rounded-lg bg-wash p-1">
+            {HORIZONS.map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                role="radio"
+                aria-checked={horizon === h.id}
+                onClick={() => {
+                  startTransition(() => setHorizon(h.id));
+                  if (prediction) handlePredict(homeTeam, awayTeam, h.id);
+                }}
+                className={`flex-1 whitespace-nowrap rounded-md px-3 text-sm transition-all duration-150 ${
+                  horizon === h.id ? 'bg-paper font-medium text-ink shadow-[0_1px_2px_rgba(12,13,14,0.08)]' : 'text-ink-3 hover:text-ink'
+                }`}
+              >
+                {h.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          {FEATURED_FIXTURES.map((f) => {
-            const isActive = homeTeam === f.home && awayTeam === f.away;
-            const fHomeBrand = getClubBranding(f.home);
-            const fAwayBrand = getClubBranding(f.away);
+        <button type="submit" disabled={loading} className="btn-primary h-[42px] px-5">
+          {loading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+          ) : (
+            <span className="h-3 w-3 rounded-full border-2 border-lime" aria-hidden="true" />
+          )}
+          {loading ? 'Predicting…' : 'Predict'}
+        </button>
+      </form>
 
+      <div className="mt-4 flex flex-col gap-3 text-sm lg:flex-row lg:items-baseline lg:justify-between">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5">
+          <span className="text-ink-3">Quick picks</span>
+          {QUICK_PICKS.map((f) => {
+            const isActive = homeTeam === f.home && awayTeam === f.away;
             return (
               <button
                 key={`${f.home}-${f.away}`}
                 type="button"
                 onClick={() => {
-                  setHomeTeam(f.home);
-                  setAwayTeam(f.away);
+                  startTransition(() => {
+                    setHomeTeam(f.home);
+                    setAwayTeam(f.away);
+                  });
                   handlePredict(f.home, f.away, horizon);
                 }}
-                className={`flex-shrink-0 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors border ${
-                  isActive
-                    ? 'bg-[#1B4332] border-[#FAFAF7]/30 text-[#FAFAF7]'
-                    : 'bg-[#10201C] border-[#FAFAF7]/10 text-[#FAFAF7]/80 hover:border-[#FAFAF7]/20 hover:text-[#FAFAF7]'
+                className={`underline-offset-4 transition-colors ${
+                  isActive ? 'font-medium text-ink underline decoration-lime decoration-2' : 'text-ink-2 hover:text-ink hover:underline'
                 }`}
+                title={f.label}
               >
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: fHomeBrand.primaryColor }}
-                  />
-                  <span className="font-bold">{f.home}</span>
-                </span>
-                <span className="text-[#FAFAF7]/40 text-[11px]">vs</span>
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: fAwayBrand.primaryColor }}
-                  />
-                  <span className="font-bold">{f.away}</span>
-                </span>
-                <span className="text-[10px] text-[#FAFAF7]/50 ml-1">
-                  {f.label}
-                </span>
+                {f.home} v {f.away}
               </button>
             );
           })}
         </div>
-      </section>
+        <p className="text-ink-3">{HORIZONS.find((h) => h.id === horizon)?.hint}</p>
+      </div>
 
-      {/* Compare Two Teams Configuration */}
-      <section className="rounded-xl border border-[#FAFAF7]/10 bg-[#142723] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#FAFAF7]/10 pb-5 mb-6">
-          <div>
-            <h2 className="text-lg font-bold text-[#FAFAF7] m-0">
-              Compare two teams
-            </h2>
-            <p className="text-xs text-[#FAFAF7]/65 mt-0.5">
-              Select two clubs and line-up timing to evaluate win probability, expected goals, and player impact.
-            </p>
-          </div>
+      {historical.length > 0 ? (
+        <p className="mt-5 flex items-start gap-2.5 text-sm text-warn">
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+          <span>
+            {historical.map((t) => t.name).join(' and ')} {historical.length > 1 ? 'are' : 'is'} not in the 2026/27 league.
+            The model rates {historical.length > 1 ? 'them' : 'it'} from historical Elo, so treat this as a what-if.
+          </span>
+        </p>
+      ) : null}
 
-          {/* Horizon Selector */}
-          <div className="flex items-center rounded-lg bg-[#10201C] p-1 border border-[#FAFAF7]/10">
-            <button
-              type="button"
-              onClick={() => {
-                setHorizon('pre_lineup');
-                if (prediction) handlePredict(homeTeam, awayTeam, 'pre_lineup');
-              }}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
-                horizon === 'pre_lineup'
-                  ? 'bg-[#1B4332] text-[#FAFAF7]'
-                  : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7]'
-              }`}
-            >
-              Pre-lineup (24 hours before kick-off)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setHorizon('confirmed_lineup');
-                if (prediction) handlePredict(homeTeam, awayTeam, 'confirmed_lineup');
-              }}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
-                horizon === 'confirmed_lineup'
-                  ? 'bg-[#1B4332] text-[#FAFAF7]'
-                  : 'text-[#FAFAF7]/70 hover:text-[#FAFAF7]'
-              }`}
-            >
-              Confirmed line-up (1 hour before kick-off)
-            </button>
-          </div>
-        </div>
-
-        {/* Team Selectors Row */}
-        {(() => {
-          const activeTeams = teams.filter((t) => t.is_active !== false);
-          const relegatedTeams = teams.filter((t) => t.is_active === false);
-          const homeTeamObj = teams.find((t) => t.name === homeTeam || t.code === homeTeam);
-          const awayTeamObj = teams.find((t) => t.name === awayTeam || t.code === awayTeam);
-
-          return (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-7 items-center gap-4">
-                {/* Home Team (Left) */}
-                <div className="md:col-span-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: homeBrand.primaryColor }}
-                      />
-                      <label className="text-xs font-bold text-[#FAFAF7]/80">
-                        Home team (host venue)
-                      </label>
-                    </div>
-                    {homeTeamObj?.is_promoted && (
-                      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
-                        ↑ Promoted (2026/27)
-                      </span>
-                    )}
-                    {homeTeamObj && homeTeamObj.is_active === false && (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 border border-amber-500/30">
-                        ↓ Relegated ({homeTeamObj.last_season || 'Historical'})
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <select
-                      value={homeTeam}
-                      onChange={(e) => setHomeTeam(e.target.value)}
-                      className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3.5 py-2.5 text-sm font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
-                    >
-                      <optgroup label="Premier League (2026/27 Active)">
-                        {activeTeams.map((t) => (
-                          <option key={t.code} value={t.name}>
-                            {t.name} ({t.code}){t.is_promoted ? ' ↗ [Promoted]' : ''}
-                          </option>
-                        ))}
-                      </optgroup>
-                      {relegatedTeams.length > 0 && (
-                        <optgroup label="Relegated / Historical Clubs">
-                          {relegatedTeams.map((t) => (
-                            <option key={t.code} value={t.name}>
-                              {t.name} ({t.code}) [Relegated {t.last_season || ''}]
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
-                  </div>
-                  <div className="text-xs text-[#FAFAF7]/60">
-                    Host venue: {homeBrand.stadium}
-                  </div>
-                </div>
-
-                {/* Swap Button */}
-                <div className="md:col-span-1 flex justify-center pt-2 md:pt-4">
-                  <button
-                    type="button"
-                    onClick={handleSwapTeams}
-                    title="Swap home and away teams"
-                    aria-label="Swap home and away teams"
-                    className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#10201C] text-[#FAFAF7]/80 hover:text-[#FAFAF7] border border-[#FAFAF7]/15 hover:border-[#FAFAF7]/30 transition-colors cursor-pointer"
-                  >
-                    <ArrowRightLeft className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Away Team (Right) */}
-                <div className="md:col-span-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: awayBrand.primaryColor }}
-                      />
-                      <label className="text-xs font-bold text-[#FAFAF7]/80">
-                        Away team (visiting club)
-                      </label>
-                    </div>
-                    {awayTeamObj?.is_promoted && (
-                      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
-                        ↑ Promoted (2026/27)
-                      </span>
-                    )}
-                    {awayTeamObj && awayTeamObj.is_active === false && (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 border border-amber-500/30">
-                        ↓ Relegated ({awayTeamObj.last_season || 'Historical'})
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <select
-                      value={awayTeam}
-                      onChange={(e) => setAwayTeam(e.target.value)}
-                      className="w-full rounded-lg border border-[#FAFAF7]/15 bg-[#10201C] px-3.5 py-2.5 text-sm font-bold text-[#FAFAF7] focus:border-[#FAFAF7]/40 focus:outline-none"
-                    >
-                      <optgroup label="Premier League (2026/27 Active)">
-                        {activeTeams.map((t) => (
-                          <option key={t.code} value={t.name}>
-                            {t.name} ({t.code}){t.is_promoted ? ' ↗ [Promoted]' : ''}
-                          </option>
-                        ))}
-                      </optgroup>
-                      {relegatedTeams.length > 0 && (
-                        <optgroup label="Relegated / Historical Clubs">
-                          {relegatedTeams.map((t) => (
-                            <option key={t.code} value={t.name}>
-                              {t.name} ({t.code}) [Relegated {t.last_season || ''}]
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
-                  </div>
-                  <div className="text-xs text-[#FAFAF7]/60">
-                    Visiting club: {awayBrand.name}
-                  </div>
-                </div>
-              </div>
-
-              {/* Promotion / Relegation Historical Alert */}
-              {(homeTeamObj?.is_active === false || awayTeamObj?.is_active === false) && (
-                <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-amber-500/10 p-3.5 border border-amber-500/30 text-xs text-amber-200">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
-                  <div>
-                    <span className="font-bold">Historical League Benchmark Simulation: </span>
-                    <span>
-                      {[
-                        homeTeamObj?.is_active === false ? `${homeTeamObj.name} (Relegated ${homeTeamObj.last_season || 'Historical'})` : null,
-                        awayTeamObj?.is_active === false ? `${awayTeamObj.name} (Relegated ${awayTeamObj.last_season || 'Historical'})` : null,
-                      ].filter(Boolean).join(' and ')} is not in the active 2026/27 Premier League campaign. The model evaluates this fixture against calibrated historical Premier League Elo ratings and performance metrics.
-                    </span>
-                  </div>
-                </div>
-              )}
-            </>
-          );
-        })()}
-
-        {/* Action Button & Lineup timing explanation */}
-        <div className="mt-6 pt-5 border-t border-[#FAFAF7]/10 flex flex-wrap items-center justify-between gap-4">
-          <div className="text-xs text-[#FAFAF7]/65">
-            {horizon === 'confirmed_lineup'
-              ? 'Confirmed line-up mode evaluates starting eleven fatigue, key absences, and bench depth.'
-              : 'Pre-lineup mode estimates expected starting eleven based on recent availability and rolling form.'}
-          </div>
-
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handlePredict()}
-            className="flex items-center justify-center gap-2 rounded-lg bg-[#1B4332] px-6 py-2.5 text-sm font-bold text-[#FAFAF7] hover:bg-[#245741] focus:outline-none disabled:opacity-50 transition-colors cursor-pointer border border-[#FAFAF7]/20"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Calculating prediction...</span>
-              </>
-            ) : (
-              <span>Calculate prediction</span>
-            )}
-          </button>
-        </div>
-
-        {error ? (
-          <div className="mt-4 flex items-center gap-2 rounded-lg bg-rose-500/10 p-3 border border-rose-500/30 text-xs text-rose-300">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
-            <span>{error}</span>
-          </div>
-        ) : null}
-      </section>
-
-      {/* Main Results View */}
-      {prediction ? (
-        <PredictionCard prediction={prediction} />
-      ) : loading ? (
-        <div className="flex flex-col items-center justify-center p-16 rounded-xl border border-[#FAFAF7]/10 bg-[#142723] text-[#FAFAF7]/70 space-y-3">
-          <Loader2 className="h-6 w-6 animate-spin text-[#FAFAF7]" />
-          <p className="text-xs">
-            Calculating probabilities and squad projections...
-          </p>
+      {error ? (
+        <div className="mt-6">
+          <ErrorNote message={error} />
         </div>
       ) : null}
+
+      <div className="mt-10">
+        {prediction ? (
+          <div className={`transition-opacity duration-300 ${loading ? 'opacity-40' : 'opacity-100'}`} aria-busy={loading}>
+            <PredictionCard prediction={prediction} />
+          </div>
+        ) : loading ? (
+          <LoadingNote message="Calculating probabilities and squad projections…" />
+        ) : null}
+      </div>
     </div>
   );
 };

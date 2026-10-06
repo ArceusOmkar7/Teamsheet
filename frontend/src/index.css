@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+/* Satoshi by Indian Type Foundry (Fontshare, ITF Free Font License), self-hosted. */
+@font-face { font-family: Satoshi; src: url('/fonts/Satoshi-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: Satoshi; src: url('/fonts/Satoshi-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: Satoshi; src: url('/fonts/Satoshi-700.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: swap; }
 
 @tailwind base;
 @tailwind components;
@@ -6,52 +9,105 @@
 
 @layer base {
   :root {
-    --color-ink: #10201C;
-    --color-turf: #1B4332;
-    --color-chalk: #FAFAF7;
-    --color-confidence: #E9C46A;
+    color-scheme: light;
   }
 
   html {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: Satoshi, ui-sans-serif, system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    background-color: #10201C;
-    color: #FAFAF7;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-weight: 400;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-canvas text-ink antialiased;
     min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
-  /* Force tabular numbers across all figures, percentages, and metrics */
-  .tabular-nums {
+  ::selection {
+    background: #E3EDBE;
+    color: #0C0D0E;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0C0D0E;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  input, select, textarea {
+    caret-color: #4A600E;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #D3D3CF transparent;
+  }
+}
+
+@layer utilities {
+  .num {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum";
   }
+}
 
-  /* Consistent thin border rule */
-  .chalk-border {
-    border-color: rgba(250, 250, 247, 0.1);
+@layer components {
+  /* Native select with a drawn chevron, so every select in the app is one control. */
+  .field {
+    @apply w-full appearance-none rounded-lg border border-line-strong bg-paper px-3 py-2 pr-9 text-sm font-medium text-ink transition-colors duration-150 hover:border-ink-4 focus:border-ink focus:outline-none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666A6E' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-paper transition-colors duration-150 hover:bg-ink-2 disabled:cursor-not-allowed disabled:bg-ink-3;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-paper px-3.5 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:border-ink disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Small table/axis label: the only uppercase in the system. */
+  .label {
+    @apply text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3;
+  }
+
+  /* Framed proof panel: hairline edge over a quiet radial ground. */
+  .panel {
+    @apply rounded-xl border border-line;
+    background: radial-gradient(120% 90% at 50% 0%, #FFFFFF 0%, #FFFFFF 45%, #F6F6F4 100%);
+  }
+
+  .range {
+    @apply h-1 w-full cursor-pointer appearance-none rounded-full bg-line-strong;
+    accent-color: #0C0D0E;
   }
 }
 
-/* Scrollbar styling matching ink background */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
-::-webkit-scrollbar-track {
-  background: #0b1714;
+.skeleton {
+  background: linear-gradient(90deg, #F3F3F1 25%, #EAEAE7 50%, #F3F3F1 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #19312c;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #245741;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

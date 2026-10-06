@@ -102,13 +102,6 @@ export async function fetchFreezeFrames(): Promise<import('./types').FreezeFrame
   return res.json();
 }
 
-export async function fetchFeaturesSummary(): Promise<import('./types').FeatureSummaryMap> {
-  const res = await fetch(`${API_BASE}/data/features/summary`);
-  if (!res.ok) {
-    throw new Error(`Failed to load feature summaries: ${res.statusText}`);
-  }
-  return res.json();
-}
 
 export async function queryFeatures(params?: {
   season?: string;

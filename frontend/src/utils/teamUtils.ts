@@ -254,6 +254,41 @@ export const CLUB_BRANDING: Record<string, ClubBranding> = {
   },
 };
 
+// Clubs present in the match database but missing above (promoted/relegated
+// seasons, and Newcastle's database code NCA). Colours are the clubs' own.
+const extraClub = (
+  code: string, name: string, shortName: string, stadium: string,
+  primaryColor: string, secondaryColor: string
+): ClubBranding => ({
+  code, name, shortName, stadium, primaryColor, secondaryColor,
+  badgeBg: '', badgeBorder: '', textColor: '', accentGlow: '',
+});
+
+Object.assign(CLUB_BRANDING, {
+  NCA: { ...CLUB_BRANDING.NEW, code: 'NCA' },
+  BUR: extraClub('BUR', 'Burnley', 'Clarets', 'Turf Moor', '#6C1D45', '#99D6EA'),
+  COV: extraClub('COV', 'Coventry City', 'Sky Blues', 'Coventry Building Society Arena', '#59CBE8', '#FFFFFF'),
+  HUL: extraClub('HUL', 'Hull City', 'Tigers', 'MKM Stadium', '#F5A12D', '#000000'),
+  LEE: extraClub('LEE', 'Leeds United', 'Whites', 'Elland Road', '#1D428A', '#FFCD00'),
+  LUT: extraClub('LUT', 'Luton Town', 'Hatters', 'Kenilworth Road', '#F78F1E', '#002D62'),
+  NOR: extraClub('NOR', 'Norwich City', 'Canaries', 'Carrow Road', '#00A650', '#FFF200'),
+  SHU: extraClub('SHU', 'Sheffield United', 'Blades', 'Bramall Lane', '#EE2737', '#000000'),
+  SUN: extraClub('SUN', 'Sunderland', 'Black Cats', 'Stadium of Light', '#EB172B', '#FFFFFF'),
+  WAT: extraClub('WAT', 'Watford', 'Hornets', 'Vicarage Road', '#FBEE23', '#11210C'),
+  WBA: extraClub('WBA', 'West Bromwich Albion', 'Baggies', 'The Hawthorns', '#122F67', '#FFFFFF'),
+});
+
+/** Black or white, whichever reads better on a kit colour. */
+export function inkOn(hex: string): string {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.4 ? '#0C0D0E' : '#FFFFFF';
+}
+
 export function getClubBranding(identifier?: string): ClubBranding {
   if (!identifier) {
     return {
@@ -261,8 +296,8 @@ export function getClubBranding(identifier?: string): ClubBranding {
       name: 'Premier League',
       shortName: 'League',
       stadium: 'Premier League venue',
-      primaryColor: '#1B4332',
-      secondaryColor: '#FAFAF7',
+      primaryColor: '#A2A5A8',
+      secondaryColor: '#FFFFFF',
       badgeBg: 'bg-turf-deep',
       badgeBorder: 'border-chalk-line',
       textColor: 'text-chalk',
@@ -293,8 +328,8 @@ export function getClubBranding(identifier?: string): ClubBranding {
     name: clean,
     shortName: clean,
     stadium: 'Premier League venue',
-    primaryColor: '#1B4332',
-    secondaryColor: '#FAFAF7',
+    primaryColor: '#A2A5A8',
+    secondaryColor: '#FFFFFF',
     badgeBg: 'bg-turf-deep',
     badgeBorder: 'border-chalk-line',
     textColor: 'text-chalk',
@@ -302,18 +337,26 @@ export function getClubBranding(identifier?: string): ClubBranding {
   };
 }
 
+function colourDistance(a: string, b: string) {
+  const rgb = (h: string) => {
+    const n = parseInt(h.replace('#', ''), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const [x, y] = [rgb(a), rgb(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+
 /**
- * Derives a visually authentic last 5 matches form guide (W, D, L)
- * matching the team's rolling form points (out of 15).
+ * Data colours for two clubs shown side by side. When the primaries are
+ * near-identical (Arsenal v Liverpool) the second club falls back to its
+ * secondary kit colour, or to dark grey if that is white.
  */
-export function deriveFormGuide(points: number): ('W' | 'D' | 'L')[] {
-  const pts = Math.max(0, Math.min(15, Math.round(points)));
-  if (pts >= 13) return ['W', 'W', 'W', 'W', 'D'];
-  if (pts >= 11) return ['W', 'W', 'D', 'W', 'D'];
-  if (pts >= 9)  return ['W', 'W', 'D', 'L', 'W'];
-  if (pts >= 7)  return ['W', 'D', 'L', 'W', 'D'];
-  if (pts >= 5)  return ['D', 'L', 'W', 'D', 'L'];
-  if (pts >= 3)  return ['L', 'D', 'L', 'D', 'D'];
-  if (pts >= 1)  return ['L', 'L', 'D', 'L', 'L'];
-  return ['L', 'L', 'L', 'L', 'L'];
+export function pairColours(a?: string, b?: string): { first: string; second: string } {
+  const first = getClubBranding(a).primaryColor;
+  const club = getClubBranding(b);
+  let second = club.primaryColor;
+  if (colourDistance(first, second) < 90) {
+    second = colourDistance(club.secondaryColor, '#FFFFFF') < 60 ? '#3F4245' : club.secondaryColor;
+  }
+  return { first, second };
 }

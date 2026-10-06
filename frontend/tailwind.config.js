@@ -4,42 +4,42 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-  darkMode: "class",
   theme: {
     extend: {
       colors: {
+        // One neutral scale; club kit colours are the only data colour.
+        canvas: "#FAFAF9",
+        paper:  "#FFFFFF",
+        wash:   "#F3F3F1",
+        line: {
+          DEFAULT: "#E7E7E4",
+          strong:  "#D3D3CF",
+        },
         ink: {
-          DEFAULT: "#10201C",
-          950: "#0b1714",
-          900: "#10201C",
-          850: "#142723",
-          800: "#19312c",
-          700: "#22413a",
-          600: "#2e554d",
+          DEFAULT: "#0C0D0E",
+          2: "#3F4245",
+          3: "#666A6E",
+          4: "#A2A5A8",
         },
-        turf: {
-          deep: "#1B4332",
-          dark: "#122a20",
-          mid: "#245741",
-          light: "#2d6a4f",
+        // The single accent: a lime ring on primary actions and live state.
+        lime: {
+          DEFAULT: "#A3C43A",
+          ink:     "#4A600E",
         },
-        chalk: {
-          DEFAULT: "#FAFAF7",
-          muted: "rgba(250, 250, 247, 0.65)",
-          faint: "rgba(250, 250, 247, 0.28)",
-          line: "rgba(250, 250, 247, 0.12)",
-        },
-        // Reserved strictly for the model's confidence number
-        confidence: {
-          gold: "#E9C46A",
-        },
+        pos:  "#1F7A4D",
+        neg:  "#B42318",
+        warn: "#9A5B00",
       },
       fontFamily: {
-        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        sans: ["Satoshi", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
-      fontWeight: {
-        normal: "400",
-        bold: "600",
+      letterSpacing: {
+        display: "-0.035em",
+        heading: "-0.02em",
+      },
+      transitionTimingFunction: {
+        out: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
     },
   },

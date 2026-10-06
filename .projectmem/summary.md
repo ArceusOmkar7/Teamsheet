@@ -1,11 +1,13 @@
 # projectmem - football_pred
 
-_Last updated: 2026-09-23_
+_Last updated: 2026-10-06_
 
 ## Project purpose
 End-to-end machine learning and deep learning system predicting English Premier League team match outcomes (1X2 probabilities, goal difference) and player performance (minutes, fantasy score, goal involvement) by fusing team context, player availability, and Expected XI lineup aggregations.
 
 ## Recent issues
+- [DONE] #0003 Frontend reads as generic AI dashboard and shows fabricated/stale values: deriveFormGuide invents W/D/L from points, hardcoded benchmark summary (0.9861 log loss is the old 2024/25 holdout), hardcoded footer/explorer counts, invented freeze-frame dynamic xG formula, radar ||50 fallback, scatter clamped fake scaling -> Teamsheet redesign shipped (finish review: ship after two fix rounds). Claim-and-Proof world across Predictor, Fixtures, Data explorer, Benchmarks; all on-screen figures come from the API; backend placeholders (matchweek 28, attack/defence defaults, venue) hidden in the UI and noted for backend follow-up. npm run build and design detector clean. (fixed)
+- [DONE] #0002 Engineered modern broadcast matchroom redesign and Vercel performance optimization for frontend with zero fabricated figures -> Implemented modern Broadcast Matchroom Terminal redesign and Vercel React performance optimization suite across all 9 frontend files with clean npm run build and npm run lint verification. Zero fabricated figures. (fixed)
 - [DONE] #0001 STALE API BUG: train_match_models.py and train_player_models.py used old 3-tuple load_match_splits unpack — API returns 6 values (X_train, X_val, X_test, targets, features, X_all_dev). Both were silently broken at runtime. [src/models/train_match_models.py] -> FIXED issue #0001: Updated both train_match_models.py and train_player_models.py to unpack all 6 return values from load_match_splits/load_player_splits. Also updated feature_set arg from 'combined' to 'pre_lineup' to match current split modes. [src/models/train_match_models.py] (fixed)
 
 ## Decisions
@@ -39,18 +41,21 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Pillar 6B completed: Evaluated Phase 6 ablation study on 2025/26 holdout test set. Enriched 67-feature spatial-tactical model achieves Holdout LogLoss 1.0389 (improving over 61-feature baseline 1.0438) with ECE 0.0414, confirming positive generalization signal from SoccerNet, SkillCorner, and StatsBomb priors.
 - Phase 6 Complete: Spatial-Temporal Fusion, ONNX Acceleration, and Interactive Tactical Data Explorer
 - Purged all mock/dummy data; replaced with 100% genuine dynamic features and real StatsBomb 360 tracking
+- Redesign frontend style to remove AI-slop tells (beige background, cookie-cutter SaaS cards, tracked eyebrows, spaced em-dashes) into a modern broadcast matchroom terminal with Vercel React performance best practices.
+- Commenced modern broadcast matchroom redesign and performance optimization conforming to anti-ui-slop, frontend-design, humanizer, and vercel-react-best-practices
+- Rename product to Teamsheet and replace the broadcast-matchroom look with the 'Claim and Proof' world: near-white neutral scale, hairline rules instead of shadowed cards, Geist with tabular figures, solid ink primary buttons with a lime ring (#A3C43A) as the only accent, club kit colours as the only data colour; every model number shown beside its evidence. Supersedes the turf-green/chalk/gold broadcast aesthetic. [frontend/]
 
 ## Notes
-- New feature: feat: add backend api and frontend [.agents/skills/impeccable/SKILL.md]
-- UI redesigned using /impeccable and craft-floor guidelines. Replaced generic SaaS cards with a broadcast-grade Tactical Match Center & Prediction Terminal with authentic club palettes, quick fixture ribbon, Elo tug-of-war meters, form guide pills, and PlayerMLP impact duel. Audited with impeccable detect (0 warnings).
-- Completed Premier Intelligence broadcast tactics dashboard redesign complying with all design brief specifications: deep turf green (#1B4332), chalk white (#FAFAF7), ink (#10201C), dynamic crest accents, single warm gold (#E9C46A) model confidence, touchline hero bar, top-down tactical pitch diagram, and plain tabular layout.
-- New feature: feat: update frontend styling [.projectmem/summary.md]
 - New feature: feat: change fixture to show top 11 instead of 5 [.projectmem/summary.md]
 - gotcha: In FastAPI, default parameter `active_only: bool = Query(False)` evaluates to truthy Query object if called directly in Python tests without passing `active_only=False` explicitly. [src/api/routes.py]
 - lesson: In time-series GBDT ensembles, post-hoc temperature calibration must be fit on honest out-of-fold validation predictions (1,900 OOF matches) rather than in-sample development predictions to prevent temperature collapsing to near-zero. [experiments/run_phase5d.py]
 - Pillar 6A completed: Created soccernet_fetcher.py, skillcorner_fetcher.py, statsbomb_fetcher.py, and spatial_tactical_features.py, augmenting all 2,320 fixtures with 6 spatial-temporal tactical features and persisting canonical freeze-frame coordinates.
 - Pillar 6C completed: Exported PyTorch MatchOrdinalNet and PlayerMLP to ONNX graphs (models/match_ordinal_net.onnx, models/player_mlp.onnx) using dynamo=False. Created OnnxMatchPredictor and OnnxPlayerPredictor with PyTorch fallback. Verified numerical parity (MAE < 1e-4) and sub-millisecond latency (0.008 ms/sample). All 3 tests in test_onnx_parity.py passing cleanly.
 - Pillar 6D completed: Implemented automated fixture prediction pipeline in src/pipeline/fixture_pipeline.py supporting T-24h Expected XI and T-60min Confirmed XI runs with SQLite scheduled_predictions table and data/predictions/upcoming_predictions.json persistence. Verified with test_fixture_pipeline.py (3 passed).
+- Frontend Redesign Plan approved by user. Mandatory constraint: Do not make up any facts or figures. All statistics, odds, model benchmarks (LogLoss, ECE, F1), and player ratings must remain 100% genuine and sourced from models/ and SQLite DB.
+- UI rule (user, 2026-10-06): never render fabricated, derived-to-look-real, or placeholder values in the frontend; every figure must come from the API or be computed from API data. [frontend/src/]
+- Club codes in the DB include NCA (Newcastle, branding had NEW), BUR, COV, HUL, LEE, LUT, NOR, SHU, SUN, WAT, WBA; frontend/src/utils/teamUtils.ts now brands them. /data/features/query total_matched equals the returned (limited) count, not the full match total, so do not show it as a dataset size. [frontend/src/utils/teamUtils.ts]
+- Backend placeholders in custom-fixture inference: src/models/predict_fixture.py hardcodes matchweek=28 and fixed weather (15C, no rain, 15 km/h wind), and attack/defence scores fall back to 1.50/2.00 so attack_vs_defense edges are always -0.50 for custom fixtures; venue is sent as the home club name. Frontend therefore hides matchweek, venue and the attack-vs-defence row. [src/models/predict_fixture.py]
 
 ## Key files
 - `.gitignore`
