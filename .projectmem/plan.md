@@ -31,11 +31,24 @@
   - [x] 5D-2: Two-stage Prediction (Classification -> Conditioned Goal Difference)
   - [x] 5D-3: Final Model Selection & Persisted Artifact Update
 - [x] Phase 6 — Spatial-Temporal Fusion, Production Acceleration & Data Explorer
-  - [x] 6A: Tabular Enrichment (SoccerNet Action Spotting + SkillCorner Open Tracking + StatsBomb 360 Freeze-Frames)
-  - [x] 6B: Fused Multimodal Ensemble & 2025/26 Holdout Ablation Benchmark
+  - [x] 6A: Tabular Enrichment (SoccerNet Action Spotting + SkillCorner Open Tracking + StatsBomb 360 Freeze-Frames) -- CORRECTED 2026-10-11 (#0008): no SoccerNet/SkillCorner data was ingested; priors were hand-entered and the 6 'spatial' columns are proxies of goals/shots/xG/rest days. Freeze frames are real StatsBomb open data from two Euro 2024 matches (demo only)
+  - [x] 6B: Fused Multimodal Ensemble & 2025/26 Holdout Ablation Benchmark -- superseded: gain was within noise and measured with leaky features
   - [x] 6C: Production ONNX Runtime Acceleration & Parity Verification
   - [x] 6D: Automated Fixture Prediction Pipeline (T-24h Expected XI & T-60min Confirmed XI)
   - [x] 6E: Interactive Data Explorer & Freeze-Frame Tactical Pitch Visualizer (Frontend & FastAPI)
+
+## Status snapshot (2026-10-11, end of Phase A; branch `phase-a-data-integrity`, not merged/pushed)
+- Phase A complete (A0-A6). Issues #0004-#0008 closed. Current benchmark: `docs/benchmark_2025_2026.md` (`python -m src.models.benchmark`).
+- 2025/26 holdout (380): production ensemble log loss 1.0413 / RPS 0.2121 / argmax acc 49.21% / 0 draws predicted;
+  Bet365 pre-closing 1.0185; Bet365 closing 1.0131; market-average closing 1.0118; LR(elo_diff) 1.0322; time-decayed Poisson 1.0425.
+  Ensemble is significantly worse than every full-coverage market and indistinguishable from LR(elo_diff).
+- Known open items: 2026/27 lineup features constant (Understat has no 2026/27 matches with data yet; guard test is strict xfail);
+  MatchOrdinalNet overconfident (1.1906, worse than uniform) yet 2.7% blend weight; 7 crosswalk candidates in data/processed/player_crosswalk_review.csv
+  await a human check; pytest writes to tracked data files (restore with git checkout before data commits); dead hand-entered prior modules
+  (soccernet_fetcher.py, skillcorner_fetcher.py, statsbomb priors) kept with warnings, deletion is the user's call.
+- Pending user decisions: remove data/ from git + history rewrite (needs force-push to origin ArceusOmkar7/Teamsheet; do last, after a full
+  regeneration test and a git bundle backup; ask first). No injury data exists: never claim injury-aware predictions.
+- Next: Phase B (simpler, stronger models + more history), see roadmap below.
 
 ## Active roadmap (audit 2026-10-06; see issues #0004-#0008 and the audit note)
 Working rules: one branch per phase; code commits and data commits are separate (`feat/fix/test:` vs `data:`); a commit at the end of every numbered step; never commit videos, NDA material or credentials (the SoccerNet password lives only in the user's environment, never in the repo or projectmem).
@@ -47,7 +60,7 @@ Working rules: one branch per phase; code commits and data commits are separate 
   - [x] A3 (done: 481 links via Reep + exact-name fallback, 7 in review file, squad_membership.csv): Player ID crosswalk FPL <-> Understat (candidate: Reep register, reep.football / withqwerty/reep, README says CC0; EPL Understat-ID coverage unverified; fallback name+team+season fuzzy match with manual-review file) and `squad_membership(player_id, team_id, from_date, to_date)` seeded from Transfermarkt datasets (dcaribou, CC0, snapshot ends 2026-07-06, updates paused) + FPL bootstrap `team` snapshots (#0004). No injury snapshot job (user decision 2026-10-06): we have no real-time or historical injury data and must not claim any
   - [x] A4 (done: src/features/expected_xi.py; production models NOT yet retrained on the new features - do that in A5): Expected XI without post-hoc pool: candidate pool = squad membership as of T-24h minus known unavailable; position-constrained XI (1 GK + formation); retrain features (#0006, #0004)
   - [x] A5 (done: src/models/benchmark.py, docs/benchmark_2025_2026.md; ensemble retrained, T fit without holdout; ClubElo not added - API reportedly gated): Benchmark fix - relabel; add B365 open/close, Pinnacle close (flag partial coverage), market-average open/close, simple LR(elo_diff), Dixon-Coles, own-results Elo; report log loss + RPS + paired-bootstrap CIs vs market; fit temperature inside folds (#0007). ClubElo CSV API reported gated/502 (soccerdata issue #977, 2026-09) and FiveThirtyEight SPI is shut down: archive any ClubElo pages/history we can still get, treat SPI as pre-2025 only. FBref advanced stats reportedly removed 2026-01 (secondary source), so do not plan on FBref xG/PPDA
-  - [ ] A6: Docs/plan cleanup - correct stale numbers (0.9416/56.58% line below is the OLD 2024/25 holdout), rename or remove the Phase 6 'SoccerNet/SkillCorner' claims, record results (#0008)
+  - [x] A6 (done 2026-10-11): Docs/plan cleanup - correct stale numbers (0.9416/56.58% line below is the OLD 2024/25 holdout), rename or remove the Phase 6 'SoccerNet/SkillCorner' claims, record results (#0008)
 - [ ] Phase B - Better models (only after A): more history (pre-2020 results/odds/xG), Dixon-Coles / bivariate Poisson with time decay, tuned Elo, opponent-adjusted xG ratings, ordinal logit on ~10 features, market-aware stacking (model the residual on market logits); keep NN/GBDT only if they beat the simple models in a paired test
 - [ ] Phase C - Real tactical data: replace the hand-typed priors with sourced per-match stats (e.g. PPDA, progressive passes) where a verified source exists; otherwise report Phase 6 as a negative result
 - [ ] Phase D - Production hardening: model registry + versioned metadata, leak/drift monitors in the daily pipeline, calibration monitoring on live 2026/27 matches, API fields hide anything not sourced
@@ -68,6 +81,6 @@ Working rules: one branch per phase; code commits and data commits are separate 
 - [x] Phase 3: Leak-free Feature Engineering Pipeline (Dynamic Elo, Exposure-weighted per-90s, Schedule adjustments, Expanding role z-scores, Expected XI aggregations)
 - [x] Phase 4: Baseline Models & Machine Learning Benchmarking suite with ablation study on 2024/25 holdout test set
 - [x] Phase 5: Deep Learning & Calibration — PyTorch Multi-Task MatchMLP & PlayerMLP walk-forward validation, Temperature Scaling calibration (ECE reduction to 0.1141), artifact persistence, and end-to-end fixture prediction engine (`predict_fixture.py`)
-- [x] Phase 5D: Simplex-Weighted Ensemble & Production Deployment (CatBoost + XGBoost + MatchOrdinalNet + LightGBM, LogLoss 0.9416, Brier 0.5513, Acc 56.58%, draw recall 33.33%)
-- [x] Phase 5E: Model Retraining & 2025/26 Holdout Benchmarking (2,320 Matches) — Updated chronological splits (Train: 2020/21-2023/24, Val: 2024/25, Test Holdout: 2025/26), expanded walk-forward validation from 3 to 5 folds, retrained PlayerMLP, MatchMLP, and production Ensemble (CatBoost, XGBoost, LightGBM, MatchOrdinalNet) + Two-Stage GD regressor. Solved temperature scaling trap via out-of-fold calibration (T=1.0533, ECE=0.0343). Simplex Ensemble achieves LogLoss 1.0426 and Macro F1 37.78% on 2025/26 holdout (beating Bet365 market odds 36.52%). Fully documented in docs/retrained_2026_benchmark_results.md.
+- [x] Phase 5D: Simplex-Weighted Ensemble & Production Deployment (CatBoost + XGBoost + MatchOrdinalNet + LightGBM, LogLoss 0.9416, Brier 0.5513, Acc 56.58%, draw recall 33.33%) -- HISTORICAL: 2024/25 holdout before the audit; not current
+- [x] Phase 5E: Model Retraining & 2025/26 Holdout Benchmarking (2,320 Matches) — Updated chronological splits (Train: 2020/21-2023/24, Val: 2024/25, Test Holdout: 2025/26), expanded walk-forward validation from 3 to 5 folds, retrained PlayerMLP, MatchMLP, and production Ensemble (CatBoost, XGBoost, LightGBM, MatchOrdinalNet) + Two-Stage GD regressor. Solved temperature scaling trap via out-of-fold calibration (T=1.0533, ECE=0.0343). Simplex Ensemble achieves LogLoss 1.0426 and Macro F1 37.78% on 2025/26 holdout (beating Bet365 market odds 36.52%). Fully documented in docs/retrained_2026_benchmark_results.md. -- SUPERSEDED 2026-10-11: those numbers used leaky lineup features, constant 2025/26 player features and a holdout-fitted temperature; the Macro F1 'beat' compared a draw-boosted rule with market argmax. Current: docs/benchmark_2025_2026.md
 - [x] Phase 8 MVP: Full-Stack Tactical Dashboard (React + TypeScript + Vite + Tailwind frontend + FastAPI backend serving production ensemble inference and interactive fixture comparison)

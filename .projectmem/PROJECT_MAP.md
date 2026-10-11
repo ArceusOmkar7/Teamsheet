@@ -27,17 +27,20 @@ End-to-end machine learning and deep learning system predicting English Premier 
   - `data/raw/` — ingested data from external providers
     - `data/raw/football_data/` — historical match scores, referees, and bookmaker odds (E0 CSVs)
     - `data/raw/stats/` — Understat advanced match and player match logs (xG, xA, shots)
-    - `data/raw/availability/` — Fantasy Premier League (FPL) bootstrap, player statuses, and injuries
+    - `data/raw/availability/` — FPL bootstrap snapshot (current squads and status only; no injury history)
     - `data/raw/weather/` — Open-Meteo historical stadium weather data (temp, rain, wind)
   - `data/processed/` — cleaned, schema-aligned relational CSVs and SQLite database
     - `data/processed/football_pred.db` — SQLite database with indexed tables
-    - `data/processed/matches.csv` — 1,900 EPL matches across 5 seasons (2020/21 - 2024/25)
+    - `data/processed/matches.csv` — 2,320 EPL matches (2020/21 - 2025/26 complete, 40 of 2026/27)
     - `data/processed/players.csv` — player master profiles, roles, and market values
     - `data/processed/teams.csv` — team metadata and stadium coordinates
-    - `data/processed/player_match_stats.csv` — 55,174 individual player match logs
+    - `data/processed/player_match_stats.csv` — 66,664 player match logs (Understat, through 2025/26; none for 2026/27 yet)
     - `data/processed/lineups.csv` — starting XI and bench appearance data
-    - `data/processed/availability.csv` — player injury and suspension statuses
-    - `data/processed/odds.csv` — Bet365 opening/closing odds and implied probabilities
+    - `data/processed/availability.csv` — single current FPL status snapshot (not historical)
+    - `data/processed/player_crosswalk.csv` — FPL_n <-> UND_n links (Reep register + exact-name fallback); `player_crosswalk_review.csv` holds unconfirmed candidates
+    - `data/processed/squad_membership.csv` — dated (player, club) spells from Understat appearances + open spells from the FPL snapshot
+    - `data/raw/reep/reep_player_keys.csv` — trimmed Reep register (CC0) keys used by the crosswalk
+    - `data/processed/odds.csv` — Bet365 PRE-CLOSING odds (B365H/D/A, Fri/Tue) and implied probabilities; closing/market-average/Pinnacle columns live in data/raw/football_data/combined_football_data.csv
     - `data/processed/match_labels.csv` — target labels (H/D/A, goal diff, over/under 2.5)
     - `data/processed/player_labels.csv` — target labels (plays, minutes, performance score, goal involvement)
     - `data/processed/team_features.csv` — 3,800 team-match form, rest, and rolling stats
@@ -55,16 +58,23 @@ End-to-end machine learning and deep learning system predicting English Premier 
     - `src/data_collection/football_data_fetcher.py` — downloads and parses football-data.co.uk CSVs
     - `src/data_collection/fbref_understat_fetcher.py` — scrapes Understat team & match stats
     - `src/data_collection/match_logs_fetcher.py` — extracts granular player match performance logs
-    - `src/data_collection/availability_fetcher.py` — fetches FPL API player rosters and injuries
+    - `src/data_collection/availability_fetcher.py` — fetches FPL bootstrap (current rosters and status)
+    - `src/data_collection/understat_player_fetcher.py` — resumable per-match Understat player-log scraper; raises on failure
+    - `src/data_collection/update_pipeline.py` — daily delta ingestion: football-data, weather, FPL, Understat, crosswalk, schema, features, spatial proxies
+    - `src/data_collection/soccernet_fetcher.py`, `skillcorner_fetcher.py` — hand-entered priors only, unused (#0008)
+    - `src/data_collection/statsbomb_fetcher.py` — loads freeze frames produced by `scripts/extract_real_statsbomb_360.py` (Euro 2024 open data)
     - `src/data_collection/weather_fetcher.py` — fetches stadium-level weather from Open-Meteo
   - `src/preprocessing/` — entity resolution and schema assembly
     - `src/preprocessing/entity_resolver.py` — standardizes club names and player identifiers to canonical IDs
     - `src/preprocessing/build_schema.py` — normalizes raw inputs into relational tables and SQLite DB
+    - `src/preprocessing/player_crosswalk.py` — builds player_crosswalk.csv and squad_membership.csv
   - `src/features/` — leak-free feature engineering pipelines
     - `src/features/elo.py` — dynamic match-by-match Elo rating calculation with goal margin scaling
     - `src/features/team_features.py` — rolling form, fatigue, rest days, and cold-start team priors
     - `src/features/player_features.py` — exposure-weighted per-90 rates, 7-role z-scores, and fatigue features
     - `src/features/match_features.py` — Expected XI and Confirmed XI lineup aggregation features
+    - `src/features/expected_xi.py` — pre-match squad pool (appearances before kick-off only) and position-constrained XI selector
+    - `src/features/spatial_tactical_features.py` — 6 proxy columns with misleading spatial names (#0008); not in the production model
     - `src/features/build_features.py` — end-to-end feature generator writing processed CSVs
   - `src/models/` — modeling, baselines, and evaluation
     - `src/models/splits.py` — strict chronological train/val/test and walk-forward data splits
@@ -77,6 +87,10 @@ End-to-end machine learning and deep learning system predicting English Premier 
     - `src/models/predict_fixture.py` — end-to-end fixture prediction engine and prediction card formatter
     - `src/models/train_nn_kfold.py` — walk-forward validation, probability calibration, and training for PyTorch neural models
     - `src/models/evaluate.py` — evaluation orchestrator computing comprehensive performance metrics
+    - `src/models/benchmark.py` — canonical holdout benchmark (markets, Elo LR, Poisson, RPS, paired bootstrap) -> docs/benchmark_2025_2026.md
+    - `src/models/poisson_baseline.py` — time-decayed Poisson team-strength baseline (xi=0.004)
+    - `src/models/ensemble.py` — ProductionEnsemble (CatBoost/XGBoost/LightGBM/MatchOrdinalNet blend + temperature)
+    - `experiments/run_phase5d.py` — trains and persists the production ensemble; temperature fit on non-holdout folds
     - `src/models/run_phase4.py` — runner script executing Phase 4 baseline and ML benchmarks
   - `src/api/` — FastAPI REST API endpoints
     - `src/api/main.py` — application setup, CORS middleware, and lifespan model caching
@@ -102,6 +116,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
   - `tests/test_neural_net.py` — validates PyTorch MLP forward/backward passes and output dimensions
 - `docs/` — architectural documentation
   - `docs/deep_learning_architecture_guide.md` — deep learning system design and training guide
+  - `docs/benchmark_2025_2026.md` — CURRENT benchmark; reports carrying a 'Superseded (audit 2026-10-11)' banner are historical
 
 ## Relationships
 - `src/data_collection/` scripts fetch raw data into `data/raw/`
@@ -116,3 +131,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - `src/models/train_player_models.py` trains regression and classification models for player performance using `splits.py`
 - `src/models/neural_net.py` defines PyTorch multi-task models instantiated and trained by `src/models/train_nn_kfold.py`
 - `tests/test_feature_leakage.py` asserts temporal integrity and absence of future lookahead in all feature tables
+- `src/preprocessing/player_crosswalk.py` reads FPL raw + Understat raw + Reep keys, writes player_crosswalk.csv and squad_membership.csv
+- `src/models/predict_fixture.py` reads squad_membership.csv (open spells) for current squads and uses `src/features/expected_xi.py` for the XI
+- `src/features/match_features.py` uses `src/features/expected_xi.py` for the T-24h pool
+- `src/models/benchmark.py` reads match_features.csv, matches.csv, combined_football_data.csv and the ProductionEnsemble
