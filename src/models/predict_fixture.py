@@ -84,10 +84,11 @@ class FixturePredictor:
         self.mf_df = pd.read_csv(PROCESSED_DIR / "match_features.csv")
         self.pf_df = pd.read_csv(PROCESSED_DIR / "player_features.csv")
         self.players_df = pd.read_csv(PROCESSED_DIR / "players.csv")
-        
+        self.squads_df = pd.read_csv(PROCESSED_DIR / "squad_membership.csv")
+
         # Build comprehensive player name map (Understat + FPL)
         self.player_name_map = {}
-        und_path = RAW_STATS_DIR / "understat_player_stats_raw.csv"
+        und_path = RAW_STATS_DIR / "understat_player_match_logs_raw.csv"  # refreshed by understat_player_fetcher
         if und_path.exists():
             df_und = pd.read_csv(und_path, usecols=["player_id", "player"]).drop_duplicates()
             for _, r in df_und.iterrows():
@@ -426,20 +427,15 @@ class FixturePredictor:
         # Find player rows for this match, or latest available for this team
         m_players = self.pf_df[self.pf_df["match_id"] == match_id]
         if m_players.empty or len(m_players[m_players["team_id"] == team_code]) == 0:
-            # Check current squad registry (players.csv) for active club assignments (handles summer/cross-season transfers)
-            current_squad = self.players_df[self.players_df["current_team_id"] == team_code] if hasattr(self, "players_df") and not self.players_df.empty else pd.DataFrame()
+            # Current squad = open spells from the FPL snapshot, linked to Understat ids via player_crosswalk (#0004).
+            # Never fall back to "last club seen": that resurrected players who left years ago.
+            squad_pids = set(self.squads_df.loc[
+                self.squads_df["to_date"].isna() & (self.squads_df["team_id"] == team_code), "player_id"
+            ])
             latest_pfs = self.pf_df.sort_values(by="date").groupby("player_id").last().reset_index()
-            
-            if not current_squad.empty:
-                squad_pids = set(current_squad["player_id"].astype(str))
-                # Pull latest rolling player features by player_id (personal form follows player across transfers)
-                m_players = latest_pfs[latest_pfs["player_id"].astype(str).isin(squad_pids)].copy()
-                # Augment with historical team players if fewer than 11 found
-                if len(m_players) < 11:
-                    hist_players = latest_pfs[latest_pfs["team_id"] == team_code]
-                    m_players = pd.concat([m_players, hist_players], ignore_index=True).drop_duplicates(subset=["player_id"])
-            else:
-                m_players = latest_pfs[latest_pfs["team_id"] == team_code]
+            # Rolling form follows the player across transfers; team_id is overwritten to the current club.
+            m_players = latest_pfs[latest_pfs["player_id"].isin(squad_pids)].copy()
+            m_players["team_id"] = team_code
         else:
             m_players = m_players[m_players["team_id"] == team_code]
 

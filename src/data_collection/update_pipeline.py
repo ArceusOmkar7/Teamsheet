@@ -54,6 +54,7 @@ from src.data_collection.availability_fetcher import fetch_fpl_bootstrap
 from src.preprocessing.build_schema import build_schema_tables
 from src.features.build_features import build_all_features
 from src.features.spatial_tactical_features import augment_match_features_file
+from src.preprocessing.player_crosswalk import build_all as build_player_crosswalk
 from src.data_collection.understat_player_fetcher import fetch_player_logs, merge_into_raw
 
 def get_latest_db_info() -> Dict[str, Any]:
@@ -245,6 +246,9 @@ def run_ingestion_pipeline(force: bool = False) -> Dict[str, Any]:
     ingestion_errors = sync_understat_delta(missing_seasons)
     for err in ingestion_errors:
         print(f"[Ingestion] ERROR: {err}")
+
+    # 4b. FPL <-> Understat crosswalk + dated squad membership (current squads come from the FPL snapshot)
+    build_player_crosswalk()
 
     # 5. Rebuild Processed Schema Tables
     print("\n[Ingestion Pipeline] Rebuilding Processed Schema Tables...")
