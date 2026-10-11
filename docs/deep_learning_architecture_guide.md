@@ -11,7 +11,7 @@ This guide is designed for developers and data scientists learning Deep Learning
  [Raw Data Sources]              [Feature Pipeline]                   [Neural Network (Dual-MLP)]
   - Understat (xG, xA, logs)  ->  - Dynamic Elo Ratings            ->  - StandardScaler (\mu=0, \sigma=1)
   - Football-Data (1X2, odds) ->  - Exponential Recency Decay      ->  - Dense Layers [128 -> 64 -> 32]
-  - FPL API (Injuries, Squad) ->  - Role-Relative Z-Scores         ->  - GELU + BatchNorm1d + Dropout
+  - FPL API (current squad)   ->  - Role-Relative Z-Scores         ->  - GELU + BatchNorm1d + Dropout
   - Weather Forecasts         ->  - Expected XI Aggregations (T-24h)->  - Multi-Task Output Heads
                                   - Confirmed Lineups (T-60min)    ->  - AdamW + CosineAnnealingLR
 ```

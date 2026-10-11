@@ -9,9 +9,9 @@
 1. **Slide 1: Problem Statement & Motivation** — Operational challenges in football analytics and the rationale for multi-modal modeling.
 2. **Slide 2: Understanding Problem & Dataset Dynamics** — Low-scoring stochasticity, temporal non-stationarity, and prediction horizons.
 3. **Slide 3: Data Ecosystem & Feature Schema** — Canonical feature dictionary across 2,320 fixtures, 61 signals, and real sample records.
-4. **Slide 4: Computer Vision: Spatial-Tactical Pipeline** — Stacked CNN feature pyramids, ByteTrack tracking, planar homography, and tactical visual cues.
+4. **Slide 4: Computer Vision: Spatial-Tactical Pipeline (planned, Phase F)** — Stacked CNN feature pyramids, ByteTrack tracking, planar homography, and tactical visual cues.
 5. **Slide 5: Predictive Modeling Architecture** — Multi-task MatchOrdinalNet with explicit neuron bottlenecks, dual outcome/margin heads, and joint loss.
-6. **Slide 6: Preliminary Proof-of-Concept & Benchmark Validation** — Empirical validation results (ECE 0.034, Macro F1 37.8%), calibration findings, and project deliverables.
+6. **Slide 6: Preliminary Proof-of-Concept & Benchmark Validation** — Holdout benchmark against bookmaker and simple baselines (log loss 1.0413 vs Bet365 pre-closing 1.0185), calibration findings, and project deliverables.
 
 ---
 
@@ -65,7 +65,7 @@
   * **Exponential Form Decay (20 features):** Recency-weighted form ($\mathbf{w} = [0.10, 0.15, 0.20, 0.25, 0.30]$) over the last 5 matches for points, goals, shots, and $xG$ differentials, split by home and away venues.
   * **Schedule Fatigue & Weather (11 features):** Rest day differentials, 7-day and 14-day fixture congestion counts, and kickoff ambient temperature, rain, and wind.
   * **Squad Availability & Lineups (18 features):** Starter availability percentages, star player absence penalties, and role-relative Z-score ratings.
-  * **Tactical Differentials (9 features):** Attack vs. defense clash ratios, bench quality differentials, and spatial tracking metrics.
+  * **Tactical Differentials (9 features):** Attack vs. defense clash ratios, bench quality differentials, corners, fouls and rest interactions (no tracking data).
 
 #### Dataset Column Schema:
 | Column Name | Category | Data Type | Tactical Meaning & Mathematical Rationale |
@@ -77,7 +77,7 @@
 | `home_venue_xg_diff_last_5` | Form / Venue | Float | Venue-specific rolling $xG$ differential (home performance specifically) |
 | `rest_days_diff` | Fatigue | Integer | Home rest days minus Away rest days (positive indicates rest advantage) |
 | `starter_fatigue_diff_14d` | Congestion | Float | Differential in cumulative minutes played by starting XI over last 14 days |
-| `home_starter_availability_pct` | Squad Depth | Float | Percentage of regular starter minutes available (accounts for injury/bans) |
+| `home_starter_availability_pct` | Squad Depth | Float | Average recent start rate of the expected XI (no injury or suspension data is available) |
 | `star_absence_diff` | Squad Impact | Float | Difference in key-player availability penalty between competing squads |
 | `attack_vs_defense_ratio_home` | Tactical Clash | Float | Home attack rating divided by Away defense rating |
 | `shot_box_congestion_edge` | Spatial Metric | Float | Differential in defensive bodies packing the direct shooting cone |
@@ -107,7 +107,7 @@
   2. **Stacked CNN Slabs (YOLO Backbone):** Multi-scale feature pyramid ($P_3: 80\times80$ for ball/boots, $P_4: 40\times40$ for outfield players, $P_5: 20\times20$ for tactical shape) with anchor-free bounding box detection.
   3. **Multi-Object Tracking (ByteTrack):** Maintains consistent player IDs across camera pans and severe occlusions via Kalman filtering and two-stage association.
   4. **Planar Pitch Homography ($\mathbf{H}$):** Computes $3 \times 3$ planar projective transformation mapping camera pixels $(u, v)$ to standard metric pitch coordinates $(X, Y) \in 105\text{m} \times 68\text{m}$.
-  5. **Spatial-Tactical Visual Cues:** Quantifies defensive block compactness ($A_{\text{block}} = 582\,\text{m}^2$), transition velocity ($\vec{v}_{\text{trans}} = 6.8\,\text{m/s}$), shooting cone congestion ($N_{\text{cone}} = 4$ defenders), and inter-line spacing ($d = 16.4\,\text{m}$).
+  5. **Spatial-Tactical Visual Cues (planned, Phase F; not implemented):** would quantify defensive block compactness, transition velocity, shooting-cone congestion and inter-line spacing. No values exist yet.
 
 #### Slide Diagram: Computer Vision Spatial Tracking Pipeline
 *File Reference: [`docs/diagrams/vision_pipeline.png`](file:///c:/Users/hp/Documents/Projects/football_pred/docs/diagrams/vision_pipeline.png) (300 DPI) | [`TikZ Source`](file:///c:/Users/hp/Documents/Projects/football_pred/docs/diagrams/tikz/vision_pipeline.tex)*
@@ -179,20 +179,23 @@
 #### Presentation Points:
 * **Validation Methodology:**
   * Evaluated across 2,320 completed Premier League matches (2020/21 through 2025/26), enforcing expanding chronological walk-forward splits to prevent lookahead leakage.
-  * Models evaluated against both simple rolling-form baselines and commercial bookmaker closing odds.
+  * Models evaluated against naive baselines (uniform, class frequency), simple public methods (logistic regression on Elo difference, time-decayed Poisson team strength) and bookmaker odds (Bet365 and market average, pre-closing and closing; Pinnacle closing where available). Full table: `docs/benchmark_2025_2026.md`.
 * **Calibration & Decision Policy Highlights:**
-  * **Temperature Scaling ($T^* = 1.0533$):** Softens raw ensemble overconfidence near probability boundaries, driving Expected Calibration Error down to **$0.0343$** (outperforming bookmaker closing odds at $0.0490$).
-  * **Asymmetric Draw Multiplier ($\alpha = 1.70$):** In discrete pick policy ($\arg\max [P_H, \alpha \cdot P_D, P_A]$), overcomes the draw dilemma by lifting draw recall from 0% to ~18%, attaining a balanced Macro F1 of **$37.78\%$** (vs. $36.52\%$ market baseline).
+  * **Temperature Scaling ($T^* = 0.973$):** fitted only on out-of-fold predictions from seasons before the holdout (1,520 matches); holdout Expected Calibration Error **0.036**.
+  * **Honest finding:** after removing a squad-selection leak and refreshing 2025/26 player data, the ensemble trails every bookmaker benchmark and is statistically indistinguishable from a one-feature Elo model. The model never predicts a draw by argmax.
 * **Core Technical Deliverables Completed:**
-  * Fully normalized 12-table relational schema and automated ETL ingestion pipeline.
-  * Automated 61-feature extraction engine with zero temporal lookahead leakage.
+  * Fully normalized relational schema and automated ETL ingestion pipeline that reports failures instead of skipping them.
+  * 61-feature extraction engine; Expected XI built only from information available before kick-off.
   * Multi-model ensemble (CatBoost, XGBoost, LightGBM, MatchOrdinalNet) with post-hoc calibration.
-  * Production-ready FastAPI scoring endpoint delivering sub-50ms inference.
+  * FastAPI scoring endpoint.
 
-#### Comparative Benchmark Results Table:
-| Evaluation Metric | Simple Form Baseline | Calibrated Production Ensemble | Commercial Market Odds | Benchmark Takeaway |
-| :--- | :---: | :---: | :---: | :--- |
-| **Probability Log Loss** | 1.1122 | **1.0426** | 1.0185 | Closes gap toward market ceiling |
-| **Expected Calibration Error (ECE)** | 0.0821 (Raw Net) | **0.0343** | 0.0490 | **Achieves reliable, calibrated confidences** |
-| **Macro F1 Score (Balanced)** | 34.66% | **37.78%** | 36.52% | **Outperforms market baseline on draw recall** |
-| **Inference Latency** | — | **< 50 ms** | Real-Time Feed | Fast matchday operational scoring |
+#### Comparative Benchmark Results Table (2025/26 holdout, 380 matches; lower is better):
+| Model / benchmark | Log Loss | RPS | Accuracy (argmax) |
+| :--- | :---: | :---: | :---: |
+| Uniform (1/3 each) | 1.0986 | 0.2322 | 42.63% |
+| Logistic regression on Elo difference | 1.0322 | 0.2106 | 47.37% |
+| **Calibrated production ensemble** | **1.0413** | **0.2121** | **49.21%** |
+| Bet365 pre-closing odds (Fri/Tue) | 1.0185 | 0.2057 | 48.95% |
+| Market average closing odds | 1.0118 | 0.2045 | 49.47% |
+
+Ensemble minus Bet365 pre-closing: +0.0228 log loss (95% paired-bootstrap interval +0.0032 to +0.0407), i.e. significantly worse. Ensemble minus Elo logistic regression: +0.0092 (interval -0.0069 to +0.0246), i.e. no detectable difference.

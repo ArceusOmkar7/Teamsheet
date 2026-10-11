@@ -89,6 +89,8 @@ Wikipedia Demographics ------->   availability (577 rows)
 ### 2.4 `availability` (577 rows)
 *Player fitness status, injury descriptions, and suspension tracking.*
 
+> **Limitation (2026-10-06):** this table is a single snapshot of the current FPL status at fetch time. There is no injury or suspension history, so it cannot be used as a historical feature and the project must not claim injury-aware predictions.
+
 | Column Name | Data Type | Data Source | Calculation / Derivation | Description & Domain Meaning |
 |---|---|---|---|---|
 | `player_id` | `VARCHAR(16)` | FPL API | Foreign key to `players.player_id` | Player ID. |

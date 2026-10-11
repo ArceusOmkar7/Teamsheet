@@ -1,5 +1,13 @@
 # Benchmark Results & Interpretation Guide
 
+> **Superseded (audit 2026-10-11).** Numbers in this report were produced before the Phase A fixes and are not
+> current: the Expected XI used a post-hoc squad pool (same-match leakage), 2025/26 player data was missing (21
+> constant features), the temperature scaler saw holdout labels, the Bet365 benchmark was B365H/D/A *pre-closing*
+> odds labelled as closing, and the Phase 6 'SoccerNet/SkillCorner/StatsBomb' features were hand-entered priors or
+> renamed proxies of goals/shots/rest days, not data from those sources. Current numbers:
+> `docs/benchmark_2025_2026.md` (2025/26 holdout: ensemble 1.0413 log loss vs Bet365 pre-closing 1.0185).
+
+
 This document explains every number in the Phase 4 evaluation suite: what each metric
 means, how the dataset was assembled, how the data flowed from raw sources to a test
 prediction, and what the results tell us about model quality.

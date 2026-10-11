@@ -877,11 +877,11 @@
                 <div class="flow-step" style="border-left: 3.5px solid var(--teal);">
                   <div class="flow-step-header">
                     <span class="flow-step-title">2. Pitch Geometry from Broadcast</span>
-                    <span class="flow-step-tag" style="background: #e0f2fe; color: #0369a1;">Spatial Tracking</span>
+                    <span class="flow-step-tag" style="background: #e0f2fe; color: #0369a1;">Spatial Tracking (planned)</span>
                   </div>
                   <div class="flow-step-desc">
-                    Planar homography and tracking map camera pixels to meter coordinates, measuring block compactness
-                    ($582\,\text{m}^2$) and transition pace ($6.8\,\text{m/s}$).
+                    Planned (Phase F): planar homography and tracking would map camera pixels to metre coordinates to measure
+                    block compactness and transition pace. Not implemented yet; no tracking data feeds the current model.
                   </div>
                 </div>
 
@@ -895,7 +895,7 @@
                   </div>
                   <div class="flow-step-desc">
                     Regularized bottleneck ($61 \to 64 \to 32$) with dual heads: 1X2 outcomes and discrete margins where
-                    margin 0 reinforces draws. Temperature scaling calibrates probabilities ($\text{ECE} = 0.0343$).
+                    margin 0 reinforces draws. Temperature scaling calibrates probabilities (holdout $\text{ECE} = 0.036$).
                   </div>
                 </div>
               </div>
@@ -973,7 +973,7 @@
               <div class="spec-card-kicker" style="color: var(--teal);">Data Sources &bull; 12-Table SQLite</div>
               <div class="spec-card-body">
                 <strong>Sources:</strong> Football-Data.co.uk (results/odds), Understat (shot $xG$), FPL API
-                (lineups/injuries). Ingested into 12 relational SQLite tables with strict $t < T$ cutoffs. </div>
+                (squads/current status; no injury history). Ingested into 12 relational SQLite tables with strict $t < T$ cutoffs. </div>
               </div>
 
               <div class="spec-card">
@@ -1037,28 +1037,28 @@
                     <td class="col-code">home_starter_avail_pct</td>
                     <td><span class="col-cat" style="background: #dcfce7;">Squad Depth</span></td>
                     <td>Float</td>
-                    <td>Percentage of regular starter minutes available (accounts for verified injuries and suspensions)
+                    <td>Average recent start rate of the expected XI (no injury or suspension data is available)
                     </td>
                   </tr>
                   <tr>
                     <td class="col-code">shot_box_congestion_edge</td>
-                    <td><span class="col-cat" style="background: #ffedd5;">Spatial Vision</span></td>
+                    <td><span class="col-cat" style="background: #ffedd5;">Spatial Vision (planned)</span></td>
                     <td>Float</td>
                     <td>Differential in defensive bodies packing the direct shooting cone extracted from broadcast video
                     </td>
                   </tr>
                   <tr>
                     <td class="col-code">def_block_compactness_m2</td>
-                    <td><span class="col-cat" style="background: #ffedd5;">Spatial Vision</span></td>
+                    <td><span class="col-cat" style="background: #ffedd5;">Spatial Vision (planned)</span></td>
                     <td>Float</td>
-                    <td>Defensive convex hull area ($582\,\text{m}^2$) mapped via planar homography to quantify
+                    <td>Planned (Phase F), not yet computed: defensive convex hull area mapped via planar homography to quantify
                       low-block density</td>
                   </tr>
                   <tr>
                     <td class="col-code">transition_pace_mps</td>
-                    <td><span class="col-cat" style="background: #ffedd5;">Spatial Vision</span></td>
+                    <td><span class="col-cat" style="background: #ffedd5;">Spatial Vision (planned)</span></td>
                     <td>Float</td>
-                    <td>ByteTrack Kalman-smoothed transition velocity ($6.8\,\text{m/s}$) measuring counter-attack
+                    <td>Planned (Phase F), not yet computed: ByteTrack Kalman-smoothed transition velocity measuring counter-attack
                       acceleration</td>
                   </tr>
                 </tbody>
@@ -1083,7 +1083,7 @@
                 stroke-width="2.5" />
             </svg>
 
-            <div class="kicker" style="color: var(--teal);">Computer Vision &bull; Spatial-Tactical Tracking</div>
+            <div class="kicker" style="color: var(--teal);">Computer Vision &bull; Spatial-Tactical Tracking &bull; Planned (Phase F)</div>
             <h2 class="slide-title">Stacked CNN Slabs, ByteTrack &amp; Planar Pitch Homography</h2>
 
             <!-- Maximized Hero Diagram Container (Edge-to-Edge Fit, No Letterboxing) -->
@@ -1106,7 +1106,7 @@
               <div class="legend-chip pink">
                 <div class="legend-chip-title">3. Homography &amp; Spacing Signals</div>
                 <div class="legend-chip-desc">Planar matrix $\mathbf{H}$ maps broadcast pixels to $105\,\text{m} \times
-                  68\,\text{m}$ pitch coordinates to extract hull area and pace ($6.8\,\text{m/s}$).</div>
+                  68\,\text{m}$ pitch coordinates to extract hull area and pace (planned).</div>
               </div>
             </div>
           </div>
@@ -1187,35 +1187,35 @@
                   <thead>
                     <tr>
                       <th>Evaluation Metric</th>
-                      <th>Form Baseline</th>
+                      <th>Elo Logistic Regression</th>
                       <th>Production Ensemble</th>
-                      <th>Bet365 Closing Odds</th>
+                      <th>Bet365 Pre-Closing Odds</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td><strong>Probability Log Loss</strong></td>
-                      <td>1.1122</td>
-                      <td style="color: #15803d; font-weight: 700;">1.0426</td>
-                      <td>1.0185</td>
-                    </tr>
-                    <tr class="highlight">
-                      <td><strong>Calibration Error ($\text{ECE}$)</strong></td>
-                      <td>0.0821 (Raw Net)</td>
-                      <td>0.0343 ★</td>
-                      <td>0.0490</td>
-                    </tr>
-                    <tr class="highlight">
-                      <td><strong>Macro F1 (Balanced)</strong></td>
-                      <td>34.66%</td>
-                      <td>37.78% ★</td>
-                      <td>36.52%</td>
+                      <td>1.0322</td>
+                      <td>1.0413</td>
+                      <td style="font-weight: 700;">1.0185</td>
                     </tr>
                     <tr>
-                      <td><strong>Inference Latency</strong></td>
-                      <td>—</td>
-                      <td style="color: #15803d; font-weight: 700;">&lt; 50 ms</td>
-                      <td>Live Feed</td>
+                      <td><strong>Ranked Probability Score</strong></td>
+                      <td>0.2106</td>
+                      <td>0.2121</td>
+                      <td style="font-weight: 700;">0.2057</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Accuracy (argmax)</strong></td>
+                      <td>47.37%</td>
+                      <td>49.21%</td>
+                      <td>48.95%</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Calibration Error ($\text{ECE}$)</strong></td>
+                      <td>&mdash;</td>
+                      <td>0.0359</td>
+                      <td>0.0490</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1231,19 +1231,19 @@
                   <div style="margin-bottom: 0.85rem;">
                     <div
                       style="font-family: 'Space Grotesk'; font-size: 13.5px; font-weight: 700; color: var(--black);">1.
-                      Calibration Quality ($\text{ECE} = 0.0343$)</div>
-                    <div style="font-size: 12.5px; color: var(--text-title); line-height: 1.45;">Post-hoc temperature
-                      scaling ($T^* = 1.0533$) softens overconfidence, reducing expected calibration error below
-                      bookmaker closing odds ($0.0343$ vs. $0.0490$).</div>
+                      Honest Holdout Result</div>
+                    <div style="font-size: 12.5px; color: var(--text-title); line-height: 1.45;">After removing a squad-selection
+                      leak, the ensemble trails Bet365 by 0.023 log loss (95% CI 0.003 to 0.041) and is statistically
+                      indistinguishable from a one-feature Elo model. Temperature ($T^* = 0.973$) is fitted without holdout data.</div>
                   </div>
 
                   <div style="margin-bottom: 0.85rem;">
                     <div
                       style="font-family: 'Space Grotesk'; font-size: 13.5px; font-weight: 700; color: var(--black);">2.
-                      Asymmetric Draw Policy ($\alpha = 1.70$)</div>
-                    <div style="font-size: 12.5px; color: var(--text-title); line-height: 1.45;">An asymmetric decision
-                      multiplier lifts draw recall from 0% to 18.2%, reaching a balanced Macro F1 of 37.78% (compared to
-                      36.52% for closing odds).</div>
+                      What Comes Next</div>
+                    <div style="font-size: 12.5px; color: var(--text-title); line-height: 1.45;">Simpler, stronger models
+                      (Dixon-Coles, tuned Elo, ordinal logit), more seasons of history and market-aware stacking before any
+                      added complexity. The model never predicts a draw by argmax.</div>
                   </div>
 
                   <div>

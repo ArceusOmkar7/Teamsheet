@@ -16,7 +16,7 @@ Teamsheet is a Premier League match-prediction engine. For any pairing of clubs 
 
 ## Positioning
 
-A leak-free, walk-forward-validated ensemble (CatBoost, XGBoost, LightGBM, MatchOrdinalNet, temperature-scaled) benchmarked on an untouched holdout season against Bet365 closing odds, with spatial-tactical features from StatsBomb 360 freeze frames fused into the match model. Calibration, not hype, is the claim.
+A leak-free, walk-forward-validated ensemble (CatBoost, XGBoost, LightGBM, MatchOrdinalNet, temperature-scaled) benchmarked on an untouched holdout season against bookmaker odds (Bet365 and market-average, pre-closing and closing; see docs/benchmark_2025_2026.md). On 2025/26 it trails the market and does not beat a one-feature Elo model. No tracking or video data feeds the match model, and there is no injury data. Calibration, not hype, is the claim.
 
 ## Operating Context
 
@@ -35,7 +35,7 @@ Four views: Match predictor, Fixtures archive (actual score vs xG, open any matc
 ## Evidence on Hand
 
 - Real benchmark numbers via `/api/models/overview` (holdout 2025/26, 380 matches).
-- Real StatsBomb 360 freeze frames via `/api/data/freeze-frames`.
+- StatsBomb 360 open-data freeze frames from two Euro 2024 matches via `/api/data/freeze-frames` (demo only; not Premier League, not a model input).
 - No club crests, player photos, or testimonials exist; do not invent them.
 
 ## Product Principles

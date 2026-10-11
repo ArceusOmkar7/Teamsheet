@@ -1,5 +1,13 @@
 # Phase 6 Ablation Report: Spatial-Tactical Feature Fusion
 
+> **Superseded (audit 2026-10-11).** Numbers in this report were produced before the Phase A fixes and are not
+> current: the Expected XI used a post-hoc squad pool (same-match leakage), 2025/26 player data was missing (21
+> constant features), the temperature scaler saw holdout labels, the Bet365 benchmark was B365H/D/A *pre-closing*
+> odds labelled as closing, and the Phase 6 'SoccerNet/SkillCorner/StatsBomb' features were hand-entered priors or
+> renamed proxies of goals/shots/rest days, not data from those sources. Current numbers:
+> `docs/benchmark_2025_2026.md` (2025/26 holdout: ensemble 1.0413 log loss vs Bet365 pre-closing 1.0185).
+
+
 ## Executive Summary
 This ablation benchmark compares the **Phase 5 Tabular Baseline (61 features)** against the **Phase 6 Spatial-Tactical Enriched Ensemble (67 features)** incorporating SoccerNet action spotting, SkillCorner open tracking coordinates, and StatsBomb 360 freeze-frame priors across 2,320 Premier League matches.
 

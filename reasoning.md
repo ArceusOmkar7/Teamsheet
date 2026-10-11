@@ -1,3 +1,11 @@
+
+> **Superseded (audit 2026-10-11).** Numbers in this report were produced before the Phase A fixes and are not
+> current: the Expected XI used a post-hoc squad pool (same-match leakage), 2025/26 player data was missing (21
+> constant features), the temperature scaler saw holdout labels, the Bet365 benchmark was B365H/D/A *pre-closing*
+> odds labelled as closing, and the Phase 6 'SoccerNet/SkillCorner/StatsBomb' features were hand-entered priors or
+> renamed proxies of goals/shots/rest days, not data from those sources. Current numbers:
+> `docs/benchmark_2025_2026.md` (2025/26 holdout: ensemble 1.0413 log loss vs Bet365 pre-closing 1.0185).
+
 Your system is already well-structured, and the benchmarking is honest. The main conclusion from your results is:
 
 > **You are close to the public-information ceiling, and the biggest remaining gains are probably not from “a deeper MLP”, but from better draw modelling, decision-threshold optimisation, ensembling, stricter leakage control, and stronger temporal/lineup features.**
