@@ -223,6 +223,7 @@ def run_phase5d():
     fold_weights_list = []
     oof_weighted_p_list = []
     oof_va_y_list = []
+    oof_va_seasons = []
 
     for fold, tr_idx, va_idx, tr_seas, va_seas in get_match_walk_forward_splits(merged, feature_mode="pre_lineup"):
         print(f"\n--- Walk-Forward Fold {fold}: Train {tr_seas} ({len(tr_idx)}) -> Val {va_seas} ({len(va_idx)}) ---")
@@ -329,6 +330,7 @@ def run_phase5d():
         fold_weighted_blend_metrics.append(m_weighted)
         oof_weighted_p_list.append(p_weighted)
         oof_va_y_list.append(y_va)
+        oof_va_seasons.append(va_seas[0])
         
         # C. Regularized Logistic Regression Stacker
         # Stack feature vector: [p_cb, p_xgb, p_lgb, p_ord] -> 12 dimensions
@@ -577,9 +579,11 @@ def run_phase5d():
     print(f"  Holdout GBDT Trio    -> LogLoss: {m_test_gbdt3['log_loss']:.4f} | Acc(Thresh): {m_test_gbdt3['acc_thresholded']:.2f}% | F1: {m_test_gbdt3['macro_f1_thresholded']:.2f}% | Draw Rec: {m_test_gbdt3['draw_recall_thresholded']:.2f}%")
     
     # 3. Post-Hoc Probability Calibration (Temperature Scaling)
-    # Fit TemperatureScaler on out-of-fold validation predictions across all 5 walk-forward folds (1,900 OOF matches)
-    all_oof_p = np.vstack(oof_weighted_p_list)
-    all_oof_y = np.concatenate(oof_va_y_list)
+    # Fit TemperatureScaler on out-of-fold predictions EXCLUDING the 2025/26 holdout fold (#0007 audit):
+    # folds 1-4 (2021/22-2024/25, 1,520 OOF matches). Including fold 5 leaked holdout labels into T.
+    calib_folds = [i for i, s in enumerate(oof_va_seasons) if s != "2025-2026"]
+    all_oof_p = np.vstack([oof_weighted_p_list[i] for i in calib_folds])
+    all_oof_y = np.concatenate([oof_va_y_list[i] for i in calib_folds])
     
     eps = 1e-7
     oof_logits = np.log(np.clip(all_oof_p, eps, 1.0 - eps))
