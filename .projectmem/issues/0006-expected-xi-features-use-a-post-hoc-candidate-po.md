@@ -1,3 +1,4 @@
 # #0006 Expected-XI features use a post-hoc candidate pool: pool = players with >=1 minute in that match (14.5/team, exactly 11 starters), so who was injured/rotated out leaks into training features; unavailable at T-24h inference
 
 - 2026-10-06T06:05:08Z `issue`: Expected-XI features use a post-hoc candidate pool: pool = players with >=1 minute in that match (14.5/team, exactly 11 starters), so who was injured/rotated out leaks into training features; unavailable at T-24h inference [src/features/match_features.py:82]
+- 2026-10-11T14:54:58Z `fix`: Expected-XI pool now built from appearances strictly before the match date (build_prematch_pool, 200-day window, previous-appearance features); tests in tests/test_expected_xi.py pass. Honest holdout effect: LGBM 1.0458->1.0520, LR(61) 1.0524->1.0756 (old numbers had same-match squad leakage); starter_availability_diff signal fell 0.061->0.019 (commit 6003fc9, data 9873ce3) [src/features/expected_xi.py]
