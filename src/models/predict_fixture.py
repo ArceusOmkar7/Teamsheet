@@ -34,6 +34,7 @@ from typing import Dict, Any, Optional, List, Tuple
 import numpy as np
 import pandas as pd
 import torch
+from src.features.expected_xi import select_expected_xi
 
 from src.utils.config import PROCESSED_DIR, MODELS_DIR, RAW_STATS_DIR
 from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
@@ -469,8 +470,8 @@ class FixturePredictor:
         m_players["pred_mins"] = np.round(mins_np).astype(int)
         m_players["pred_gi_pct"] = np.round(gi_np * 100, 1)
         
-        # Sort by expected minutes and impact, and take top 11 to form a starting lineup
-        top_players = m_players.sort_values(by=["pred_mins", "pred_perf"], ascending=[False, False]).head(11)
+        # Position-constrained XI (1 GK, >=3 defenders), ranked by predicted minutes then impact
+        top_players, _ = select_expected_xi(m_players, sort_by=["pred_mins", "pred_perf"])
         
         results = []
         for _, r in top_players.iterrows():

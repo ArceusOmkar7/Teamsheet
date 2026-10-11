@@ -29,6 +29,7 @@ import pandas as pd
 import numpy as np
 from src.utils.config import RAW_FOOTBALL_DATA_DIR
 from src.preprocessing.entity_resolver import resolve_team_id
+from src.features.expected_xi import build_prematch_pool, select_expected_xi
 
 def compute_match_features(
     matches_df: pd.DataFrame,
@@ -77,6 +78,9 @@ def compute_match_features(
     print("Aggregating Expected XI (T-24h) and Confirmed Lineup (T-60min) strength scores...")
     
     pf = player_features_df.copy()
+    # Pre-lineup pool uses only appearances before the match date (#0006); confirmed mode below uses the real sheet.
+    pool_groups = {k: g for k, g in build_prematch_pool(pf).groupby(["match_id", "is_home"])}
+    empty_pool = pf.iloc[0:0]
     
     agg_records = {}
     for (m_id, is_h), group in pf.groupby(["match_id", "is_home"]):
@@ -87,9 +91,8 @@ def compute_match_features(
         # ----------------------------------------------------------------------
         # A. PRE-LINEUP MODE (T-24h): Expected Starting XI weighted by start rates
         # ----------------------------------------------------------------------
-        # Sort squad by historical start rate to identify top 11 probable starters
-        expected_squad = group.sort_values(by=["start_rate_last_5", "perf_score_last_5"], ascending=False)
-        expected_starters = expected_squad.head(11).copy()
+        # Position-constrained XI (1 GK, >=3 defenders) from the pre-match pool
+        expected_starters, _ = select_expected_xi(pool_groups.get((m_id, is_h), empty_pool))
         
         # Attackers (ST_CF, AM_WING)
         exp_attackers = expected_starters[expected_starters["role_group"].isin(["ST_CF", "AM_WING"])]
@@ -310,14 +313,13 @@ def compute_match_features(
     # Squad depth, fatigue & star absence from player_features_df
     squad_metrics = {}
     if player_features_df is not None and not player_features_df.empty:
-        for (m_id, is_h), group in player_features_df.groupby(["match_id", "is_home"]):
+        for (m_id, is_h), group in pool_groups.items():
             prefix = "home" if is_h == 1 else "away"
             if m_id not in squad_metrics:
                 squad_metrics[m_id] = {}
                 
-            squad_sorted = group.sort_values(by=["start_rate_last_5", "perf_score_last_5"], ascending=False)
-            starters = squad_sorted.head(11)
-            bench = squad_sorted.iloc[11:18]
+            starters, bench = select_expected_xi(group)
+            bench = bench.head(7)
             
             starter_min_14 = float(starters["minutes_last_14_days"].mean()) if "minutes_last_14_days" in starters.columns else 180.0
             bench_quality = float(bench["perf_per_90_last_5"].mean()) if len(bench) > 0 and "perf_per_90_last_5" in bench.columns else 0.0
