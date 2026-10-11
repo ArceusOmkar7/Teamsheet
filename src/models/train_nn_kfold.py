@@ -455,19 +455,15 @@ def run_nn_pipeline(skip_search: bool = False):
 
     print("\n--- 1. MATCH OUTCOME (1X2) HOLDOUT BENCHMARK (2025/26 SEASON) ---")
     match_summary = pd.DataFrame([
-        {"Model": "Majority Class Baseline", "Horizon": "Pre-Match", "Log Loss": 1.0789, "Brier": 0.6539, "Accuracy": "40.79%", "ECE": "-"},
-        {"Model": "Dynamic Elo Gap Baseline", "Horizon": "Pre-Match", "Log Loss": 0.9939, "Brier": 0.5934, "Accuracy": "51.32%", "ECE": "-"},
-        {"Model": "Bet365 Pre-Closing Odds (2024/25)", "Horizon": "Fri/Tue", "Log Loss": 0.9708, "Brier": 0.5787, "Accuracy": "53.95%", "ECE": "-"},
         {"Model": "MatchMLP (Pre-Lineup Raw)", "Horizon": "T-24h", "Log Loss": round(test_cls_m_pre_raw["log_loss"], 4), "Brier": round(test_cls_m_pre_raw["brier_score"], 4), "Accuracy": f"{test_cls_m_pre_raw['accuracy_pct']:.2f}%", "ECE": f"{test_cls_m_pre_raw['ece']:.4f}"},
         {"Model": "MatchMLP (Pre-Lineup Calibrated)", "Horizon": "T-24h", "Log Loss": round(test_cls_m_pre_cal["log_loss"], 4), "Brier": round(test_cls_m_pre_cal["brier_score"], 4), "Accuracy": f"{test_cls_m_pre_cal['accuracy_pct']:.2f}%", "ECE": f"{test_cls_m_pre_cal['ece']:.4f}"},
         {"Model": "MatchMLP (Confirmed Lineup Calibrated)", "Horizon": "T-60min", "Log Loss": round(test_cls_m_conf_cal["log_loss"], 4), "Brier": round(test_cls_m_conf_cal["brier_score"], 4), "Accuracy": f"{test_cls_m_conf_cal['accuracy_pct']:.2f}%", "ECE": f"{test_cls_m_conf_cal['ece']:.4f}"},
     ])
     print(match_summary.to_string(index=False))
+    print("Baselines and bookmaker benchmarks are computed from data by: python -m src.models.benchmark")
 
     print("\n--- 2. PLAYER PERFORMANCE SCORE HOLDOUT BENCHMARK (2024/25 SEASON) ---")
     player_summary = pd.DataFrame([
-        {"Model": "Positional Group Average", "MAE": 1.366, "RMSE": 2.038, "Spearman r": -0.002, "Top-5 Precision": "27.05%"},
-        {"Model": "Rolling 5-Match Average", "MAE": 1.318, "RMSE": 1.960, "Spearman r": 0.418, "Top-5 Precision": "40.37%"},
         {"Model": "Dual-MLP Player Neural Net", "MAE": round(test_perf_p["mae"], 3), "RMSE": round(test_perf_p["rmse"], 3), "Spearman r": round(test_perf_p["spearman_r"], 3), "Top-5 Precision": f"{test_perf_p['top_5_precision_pct']:.2f}%"},
     ])
     print(player_summary.to_string(index=False))

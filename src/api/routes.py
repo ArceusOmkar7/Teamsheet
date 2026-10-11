@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from src.utils.config import DB_PATH, MODELS_DIR, PROCESSED_DIR
 from src.preprocessing.entity_resolver import FULL_TEAM_NAMES, resolve_team_id
-from src.data_collection.statsbomb_fetcher import load_canonical_freeze_frames
+from src.data_collection.statsbomb_fetcher import load_freeze_frames
 from src.pipeline.fixture_pipeline import get_latest_scheduled_predictions, run_automated_fixture_predictions
 from src.api.schemas import (
     CustomPredictionRequest,
@@ -292,7 +292,7 @@ def get_system_overview():
 @router.get("/data/freeze-frames", response_model=List[FreezeFrameItem])
 def get_freeze_frames():
     """Returns canonical StatsBomb 360 freeze frames with 2D player coordinates."""
-    return load_canonical_freeze_frames()
+    return load_freeze_frames()
 
 
 @router.get("/data/features/summary")
