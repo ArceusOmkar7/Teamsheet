@@ -1,6 +1,10 @@
 """
 src/data_collection/skillcorner_fetcher.py
 ===========================================
+WARNING (audit 2026-10-11, issue #0008): the CANONICAL_* dictionaries below are hand-entered values,
+not parsed from SkillCorner. Nothing in this module downloads or reads SkillCorner data, and no model
+or API endpoint uses these priors. Kept only for history; do not cite them as SkillCorner measurements.
+
 Ingestion and spatial tracking feature extraction for SkillCorner Open Data.
 
 Processes open player and ball tracking coordinates to compute spatial compactness,

@@ -1,6 +1,10 @@
 """
 src/data_collection/soccernet_fetcher.py
 =========================================
+WARNING (audit 2026-10-11, issue #0008): the CANONICAL_* dictionaries below are hand-entered values,
+not parsed from SoccerNet. Nothing in this module downloads or reads SoccerNet data, and no model
+or API endpoint uses these priors. Kept only for history; do not cite them as SoccerNet measurements.
+
 Ingestion and tactical feature extraction for SoccerNet Action Spotting labels.
 
 Pulls and parses SoccerNet Action Spotting annotations (free open dataset, no NDA required)

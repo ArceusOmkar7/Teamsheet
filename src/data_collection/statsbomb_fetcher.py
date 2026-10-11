@@ -1,6 +1,10 @@
 """
 src/data_collection/statsbomb_fetcher.py
 =========================================
+WARNING (audit 2026-10-11, issue #0008): CANONICAL_STATSBOMB_PRIORS and CANONICAL_FREEZE_FRAME_EVENTS are
+hand-entered, not StatsBomb data, and are unused by models. The freeze frames served by the API come from
+scripts/extract_real_statsbomb_360.py (StatsBomb open data, two Euro 2024 matches), loaded here.
+
 Ingestion and spatial pressure extraction for StatsBomb Open Data & 360 Freeze-Frames.
 
 Extracts spatial player coordinate freeze-frames at the exact moment of shot execution,
@@ -220,9 +224,11 @@ def save_canonical_freeze_frames(output_file: Path = FREEZE_FRAMES_JSON) -> None
 
 
 def load_canonical_freeze_frames(input_file: Path = FREEZE_FRAMES_JSON) -> List[Dict[str, Any]]:
-    """Loads 2D freeze-frame events for frontend delivery."""
+    """Loads freeze-frame events written by scripts/extract_real_statsbomb_360.py (StatsBomb open data).
+    Returns [] when the file is missing; never falls back to the hand-written CANONICAL_FREEZE_FRAME_EVENTS."""
     if not input_file.exists():
-        save_canonical_freeze_frames(input_file)
+        logger.warning("%s missing; run scripts/extract_real_statsbomb_360.py", input_file)
+        return []
     with open(input_file, "r", encoding="utf-8") as f:
         return json.load(f)
 

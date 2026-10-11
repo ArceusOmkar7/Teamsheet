@@ -12,12 +12,12 @@ interface DataExplorerViewProps {
 }
 
 const PROFILE_DIMENSIONS = [
-  { key: 'attack', label: 'Attack' },
-  { key: 'defense', label: 'Defence' },
-  { key: 'transition_tempo', label: 'Transition pace' },
-  { key: 'compactness', label: 'Compactness' },
-  { key: 'sprint_load', label: 'Sprint load' },
-  { key: 'set_piece_threat', label: 'Set pieces' },
+  { key: 'attack', label: 'Attack (from Elo)' },
+  { key: 'defense', label: 'Defence (from Elo)' },
+  { key: 'transition_tempo', label: 'Shots per goal' },
+  { key: 'compactness', label: 'Opp. xG per shot' },
+  { key: 'sprint_load', label: 'Rest and congestion' },
+  { key: 'set_piece_threat', label: 'Corner edge' },
 ] as const;
 
 type NumericFeature =
@@ -34,11 +34,11 @@ const AXIS_OPTIONS: { key: NumericFeature; label: string }[] = [
   { key: 'elo_diff', label: 'Elo difference' },
   { key: 'xg_diff_form_last_5', label: 'xG difference, last 5' },
   { key: 'points_diff_last_5', label: 'Points difference, last 5' },
-  { key: 'tactical_transition_pace_diff', label: 'Transition pace difference' },
-  { key: 'high_speed_running_diff', label: 'Sprint load difference' },
-  { key: 'late_game_intensity_ratio', label: 'Late-game intensity ratio' },
-  { key: 'shot_box_congestion_edge', label: 'Shot congestion edge' },
-  { key: 'defensive_compactness_home', label: 'Home compactness (m²)' },
+  { key: 'tactical_transition_pace_diff', label: 'Shots-per-goal difference (proxy)' },
+  { key: 'high_speed_running_diff', label: 'Rest and congestion difference (proxy)' },
+  { key: 'late_game_intensity_ratio', label: 'Clean-sheet ratio (proxy)' },
+  { key: 'shot_box_congestion_edge', label: 'Shot quality edge (proxy)' },
+  { key: 'defensive_compactness_home', label: 'Home opp. xG per shot (proxy, scaled)' },
 ];
 
 const RESULT_COLOURS: Record<string, string> = { H: '#1F7A4D', D: '#A2A5A8', A: '#B42318' };
@@ -323,7 +323,7 @@ export const DataExplorerView: React.FC<DataExplorerViewProps> = ({ teams, seaso
       <PageHeader
         title="Data explorer"
       >
-        What the model sees: StatsBomb 360 freeze frames, club style profiles, and the features behind every match.
+        The features behind every match, simple club profiles, and a StatsBomb 360 freeze-frame demo. Profile and proxy columns are formulas over goals, shots, xG and rest days; no tracking data feeds the model.
       </PageHeader>
 
       {error ? <div className="mb-8"><ErrorNote message={error} /></div> : null}
@@ -331,7 +331,7 @@ export const DataExplorerView: React.FC<DataExplorerViewProps> = ({ teams, seaso
       {freezeFrames.length > 0 ? (
         <Section>
           <SectionTitle title="Shot freeze frames">
-            Where every player stood at the moment of the shot, from StatsBomb 360 data. Widen the radius to see who was pressing.
+            Where every player stood at the moment of the shot, from StatsBomb 360 open data for two Euro 2024 matches (not Premier League, not used by the model). Widen the radius to see who was pressing.
           </SectionTitle>
           <FreezeFramePitch events={freezeFrames} />
         </Section>
@@ -352,7 +352,7 @@ export const DataExplorerView: React.FC<DataExplorerViewProps> = ({ teams, seaso
             </div>
           }
         >
-          Six style dimensions from each club's last five matches, on a 0–100 scale.
+          Six indicators from each club's last five matches, on a 0–100 scale. Attack and defence are rescaled Elo; the rest are proxies computed from goals, shots, xG, rest days and corners.
         </SectionTitle>
 
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">

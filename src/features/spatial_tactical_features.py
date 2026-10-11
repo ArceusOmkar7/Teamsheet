@@ -3,6 +3,12 @@ src/features/spatial_tactical_features.py
 ==========================================
 Dynamic spatial-tactical feature engineering computed strictly from genuine historical match logs.
 
+NAMING WARNING (audit 2026-10-11, issue #0008): despite the column names, these are NOT spatial or tracking
+measurements. Each is a formula over existing rolling team stats: shots/goals (transition_pace), opponent xG per
+shot rescaled to 700-900 (defensive_compactness, not m^2), rest days and fixture counts (high_speed_running, not
+km), clean sheets/goals conceded (late_game_intensity), xG per shot (shot_box_congestion). They are not in the
+61-feature production model; the Phase 6 ablation gain (+0.0024 log loss on 380 matches) is within noise.
+
 Replaces static heuristic lookup tables with 100% empirical, leak-free rolling match signals:
   1. tactical_transition_pace_diff: Dynamic vertical transition pace & counter edge derived from rolling shot conversion velocity.
   2. defensive_compactness_home: Spatial defensive block density derived from opponent xG-per-shot suppression.
