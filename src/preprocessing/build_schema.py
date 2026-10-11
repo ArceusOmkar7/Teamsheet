@@ -19,7 +19,7 @@ Output Tables (data/processed/):
   player_match_stats.csv — 55,174 player-match logs (xG, xA, minutes, shots, ...)
   player_labels.csv      — 55,174 rows: performance_score, minutes, plays, goal_involvement
   match_labels.csv       — 1,900 rows: result_label, goal_difference, total_goals, over_2.5
-  odds.csv               — 1,900 rows: Bet365 home/draw/away closing odds + implied probs
+  odds.csv               — 1,900 rows: Bet365 home/draw/away pre-closing odds (B365H/D/A, Fri/Tue) + implied probs
 
 Performance Score Formula (from PLAN.md §5):
   score = 2*(min/90) + 4*goals + 3*assists + 0.5*sot + 0.3*kp + ... − 1*yellow − 3*red

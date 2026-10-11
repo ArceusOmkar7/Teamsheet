@@ -223,7 +223,7 @@ def get_system_overview():
         "ensemble_gbdt_trio": "GBDT Trio Ensemble",
         "calibrated_gbdt_ensemble": "Calibrated GBDT Ensemble (Temp Scaled)",
         "ensemble_simple_blend": "Simple Average Blend",
-        "bet365_market_odds": "Bet365 Closing Market Odds (Baseline)",
+        "bet365_market_odds": "Bet365 Pre-Closing Odds (Baseline)",
     }
 
     benchmarks: List[BenchmarkMetric] = []

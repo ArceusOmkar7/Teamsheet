@@ -98,7 +98,7 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ overview }) => {
   return (
     <div>
       <PageHeader title="Benchmarks">
-        How the model scores on an untouched holdout season, next to Bet365 closing odds. Trained on earlier seasons only, so nothing
+        How the model scores on an untouched holdout season, next to Bet365 pre-closing odds (collected Friday/Tuesday). Trained on earlier seasons only, so nothing
         from the future leaks into the test.
       </PageHeader>
 
@@ -111,8 +111,8 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ overview }) => {
             </div>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink-2">
               {(production.log_loss ?? 0) <= (market.log_loss ?? 0)
-                ? `Ahead of the closing market by ${((market.log_loss ?? 0) - (production.log_loss ?? 0)).toFixed(4)} on log loss.`
-                : `The closing market still leads on log loss, by ${((production.log_loss ?? 0) - (market.log_loss ?? 0)).toFixed(4)}.`}{' '}
+                ? `Ahead of the Bet365 pre-closing market by ${((market.log_loss ?? 0) - (production.log_loss ?? 0)).toFixed(4)} on log loss.`
+                : `The Bet365 pre-closing market still leads on log loss, by ${((production.log_loss ?? 0) - (market.log_loss ?? 0)).toFixed(4)}.`}{' '}
               Lower is better; it rewards probabilities that are both confident and right.
             </p>
           </div>

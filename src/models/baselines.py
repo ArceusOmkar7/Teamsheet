@@ -11,7 +11,7 @@ feature engineering, data splits, or model design.
     MajorityClassMatchBaseline   — always predicts training-set outcome distribution
     TeamFormMatchBaseline        — softmax over last-5 points differential
     EloMatchBaseline             — classic Elo formula with +65 HFA constant
-    BookmakerOddsBaseline        — Bet365 closing implied probs (industry ceiling)
+    BookmakerOddsBaseline        — Bet365 pre-closing implied probs (Fri/Tue odds, B365H/D/A)
 
   Goal Difference Baselines (predict scoreline margin):
     GoalDifferenceBaseline       — Elo gap linear rule: 100 Elo pts ≈ 0.35 goal margin
@@ -77,7 +77,7 @@ class EloMatchBaseline:
         return probs / probs.sum(axis=1, keepdims=True)
 
 class BookmakerOddsBaseline:
-    """Extracts closing Bet365 implied probabilities as the benchmark."""
+    """Extracts Bet365 pre-closing (B365H/D/A) implied probabilities as the benchmark."""
     def predict_proba(self, odds_probs: np.ndarray) -> np.ndarray:
         return odds_probs
 

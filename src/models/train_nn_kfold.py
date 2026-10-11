@@ -457,7 +457,7 @@ def run_nn_pipeline(skip_search: bool = False):
     match_summary = pd.DataFrame([
         {"Model": "Majority Class Baseline", "Horizon": "Pre-Match", "Log Loss": 1.0789, "Brier": 0.6539, "Accuracy": "40.79%", "ECE": "-"},
         {"Model": "Dynamic Elo Gap Baseline", "Horizon": "Pre-Match", "Log Loss": 0.9939, "Brier": 0.5934, "Accuracy": "51.32%", "ECE": "-"},
-        {"Model": "Bet365 Closing Odds", "Horizon": "Kickoff", "Log Loss": 0.9708, "Brier": 0.5787, "Accuracy": "53.95%", "ECE": "-"},
+        {"Model": "Bet365 Pre-Closing Odds (2024/25)", "Horizon": "Fri/Tue", "Log Loss": 0.9708, "Brier": 0.5787, "Accuracy": "53.95%", "ECE": "-"},
         {"Model": "MatchMLP (Pre-Lineup Raw)", "Horizon": "T-24h", "Log Loss": round(test_cls_m_pre_raw["log_loss"], 4), "Brier": round(test_cls_m_pre_raw["brier_score"], 4), "Accuracy": f"{test_cls_m_pre_raw['accuracy_pct']:.2f}%", "ECE": f"{test_cls_m_pre_raw['ece']:.4f}"},
         {"Model": "MatchMLP (Pre-Lineup Calibrated)", "Horizon": "T-24h", "Log Loss": round(test_cls_m_pre_cal["log_loss"], 4), "Brier": round(test_cls_m_pre_cal["brier_score"], 4), "Accuracy": f"{test_cls_m_pre_cal['accuracy_pct']:.2f}%", "ECE": f"{test_cls_m_pre_cal['ece']:.4f}"},
         {"Model": "MatchMLP (Confirmed Lineup Calibrated)", "Horizon": "T-60min", "Log Loss": round(test_cls_m_conf_cal["log_loss"], 4), "Brier": round(test_cls_m_conf_cal["brier_score"], 4), "Accuracy": f"{test_cls_m_conf_cal['accuracy_pct']:.2f}%", "ECE": f"{test_cls_m_conf_cal['ece']:.4f}"},

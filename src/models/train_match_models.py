@@ -5,7 +5,7 @@ Phase 4 Match-Level Model Training & Benchmarking Suite.
 
 Trains and evaluates three categories of models on the 2024/25 holdout test set:
   1. Baselines: Majority class, team form (5-game points), dynamic Elo gap
-  2. Industry benchmark: Bet365 closing-odds implied probabilities
+  2. Industry benchmark: Bet365 pre-closing-odds implied probabilities (B365H/D/A)
   3. ML models: Logistic Regression, LightGBM, XGBoost (team-only vs combined)
 
 Also runs the core ablation experiment: adding Expected XI lineup aggregations
@@ -90,10 +90,10 @@ def train_and_evaluate_match_models():
     metrics_elo = evaluate_match_classification(y_res_test, elo_base.predict_proba(X_test_c))
     print(f"  [Baseline 3] Elo Rating Gap      -> Log Loss: {metrics_elo['log_loss']}, Brier: {metrics_elo['brier_score']}, Acc: {metrics_elo['accuracy_pct']}%")
 
-    # Bet365 closing implied probabilities (overround-removed) — industry ceiling
+    # Bet365 pre-closing implied probabilities (overround-removed)
     odds_base = BookmakerOddsBaseline()
     metrics_odds = evaluate_match_classification(y_res_test, odds_base.predict_proba(odds_test))
-    print(f"  [Benchmark]  Bet365 Closing Odds -> Log Loss: {metrics_odds['log_loss']}, Brier: {metrics_odds['brier_score']}, Acc: {metrics_odds['accuracy_pct']}%")
+    print(f"  [Benchmark]  Bet365 Pre-Closing Odds -> Log Loss: {metrics_odds['log_loss']}, Brier: {metrics_odds['brier_score']}, Acc: {metrics_odds['accuracy_pct']}%")
 
     # --------------------------------------------------------------------------
     # 3. CORE ABLATION: TEAM-ONLY vs COMBINED (TEAM + EXPECTED XI AGGREGATES)
