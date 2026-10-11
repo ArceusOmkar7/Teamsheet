@@ -9,14 +9,15 @@ Inputs:
   data/raw/reep/reep_player_keys.csv  (trimmed Reep register, CC0: github.com/withqwerty/reep)
 Outputs (data/processed/):
   player_crosswalk.csv         fpl_id, fpl_code, understat_id, method, name_score
-  player_crosswalk_review.csv  low-confidence fuzzy candidates, NOT used until a human promotes them
+  player_crosswalk_rejected.csv  candidates that failed the rules below (kept for audit, never linked)
   squad_membership.csv         player_id (UND_*), team_id, from_date, to_date, source
 
 Design decisions:
   - Primary link: FPL `code` == Reep key_opta_numeric -> Reep key_understat (verified 2026-10-11: 471 of 662
     FPL players link to Understat players we hold; the 4 low name-similarity links were nicknames, all correct).
-  - Fallback: exact normalized full-name match, unique within Understat, same current club as the last
-    Understat appearance. Anything weaker goes to the review file, never into the crosswalk.
+  - Fallback 1: exact normalized full-name match, unique within Understat, same current club as the last
+    Understat appearance. Fallback 2: fuzzy name similarity >= FUZZY_ACCEPT AND same club. Everything else
+    (e.g. same name at another club, Alfie vs Charlie Cresswell) is written to the rejected file, never linked.
   - Squad spells come from Understat appearances (a spell = consecutive appearances for one club). The
     current FPL snapshot adds an open spell (to_date empty) for linked players, which is what fixes
     players being shown at clubs they left (#0004).
@@ -40,6 +41,7 @@ REEP_PEOPLE_URL = "https://raw.githubusercontent.com/withqwerty/reep/main/data/p
 REEP_KEYS_PATH = RAW_DIR / "reep" / "reep_player_keys.csv"
 REEP_COLUMNS = ["reep_id", "name", "date_of_birth", "key_opta_numeric", "key_understat"]
 REVIEW_THRESHOLD = 85
+FUZZY_ACCEPT = 90  # same club + this similarity: verified 2026-10-11 to accept only true matches (Alysson, Yarmoliuk, John Victor)
 
 
 def download_reep_keys(timeout_s: int = 120) -> pd.DataFrame:
@@ -126,9 +128,16 @@ def build_crosswalk(fpl: pd.DataFrame, und: pd.DataFrame, reep: pd.DataFrame):
             best = scores.idxmax()
             if scores[best] >= REVIEW_THRESHOLD:
                 u = last_by_name.loc[best]
-                review.append({"fpl_id": p["fpl_id"], "fpl_code": p["code"], "understat_id": "UND_" + u["player_id"],
-                               "method": "fuzzy", "name_score": round(float(scores[best]), 1),
-                               "understat_name": u["player"], "understat_last_team": u["team"], "fpl_team": p["team_id"]})
+                uid = "UND_" + u["player_id"]
+                row = {"fpl_id": p["fpl_id"], "fpl_code": p["code"], "understat_id": uid,
+                       "method": "fuzzy_same_club", "name_score": round(float(scores[best]), 1)}
+                same_club = resolve_team_id(u["team"]) == p["team_id"]
+                if same_club and scores[best] >= FUZZY_ACCEPT and uid not in taken:
+                    fallback.append(row)
+                    taken.add(uid)
+                else:
+                    review.append({**row, "method": "fuzzy", "understat_name": u["player"],
+                                   "understat_last_team": u["team"], "fpl_team": p["team_id"]})
 
     xwalk = pd.concat([xwalk, pd.DataFrame(fallback)], ignore_index=True)
     return xwalk, pd.DataFrame(review)
@@ -166,7 +175,7 @@ def build_all():
     xwalk, review = build_crosswalk(fpl, und, reep)
     squads = build_squad_membership(und, fpl, xwalk, _snapshot_date())
     xwalk.to_csv(PROCESSED_DIR / "player_crosswalk.csv", index=False)
-    review.to_csv(PROCESSED_DIR / "player_crosswalk_review.csv", index=False)
+    review.to_csv(PROCESSED_DIR / "player_crosswalk_rejected.csv", index=False)
     squads.to_csv(PROCESSED_DIR / "squad_membership.csv", index=False)
     return xwalk, review, squads
 
@@ -174,5 +183,5 @@ def build_all():
 if __name__ == "__main__":
     xw, rv, sq = build_all()
     print(f"crosswalk: {len(xw)} links {xw['method'].value_counts().to_dict()}")
-    print(f"review candidates: {len(rv)}")
+    print(f"rejected candidates: {len(rv)}")
     print(f"squad spells: {len(sq)} ({sq['source'].value_counts().to_dict()})")
