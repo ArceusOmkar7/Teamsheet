@@ -45,7 +45,7 @@ def build_prematch_pool(pf: pd.DataFrame, window_days: int = POOL_WINDOW_DAYS) -
     rows_by_date = {d: g for d, g in pf.groupby("_date")}
     for date, day_sides in sides.groupby("_date", sort=True):
         for m_id, team, is_home in day_sides[["match_id", "team_id", "is_home"]].itertuples(index=False):
-            for p in members.get(team, ()):
+            for p in sorted(members.get(team, ())):  # sorted: set order is hash-randomized per process (#0009)
                 _, last_date, idx = latest[p]
                 if (date - last_date).days <= window_days:
                     out_idx.append(idx)
@@ -65,11 +65,12 @@ def build_prematch_pool(pf: pd.DataFrame, window_days: int = POOL_WINDOW_DAYS) -
 
 def select_expected_xi(pool: pd.DataFrame, sort_by: List[str] = DEFAULT_SORT) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """Picks 1 GK, at least MIN_DEFENDERS defenders, then the best remaining outfield players up to 11."""
-    ranked = pool.sort_values(by=sort_by, ascending=False)
+    # player_id is the final tie-break so the XI never depends on row or set order (#0009)
+    ranked = pool.sort_values(by=sort_by + ["player_id"], ascending=[False] * len(sort_by) + [True], kind="mergesort")
     gk = ranked[ranked["role_group"] == "GK"].head(1)
     outfield = ranked[ranked["role_group"] != "GK"]
     defenders = outfield[outfield["role_group"].isin(DEFENDER_ROLES)].head(MIN_DEFENDERS)
     rest = outfield.drop(defenders.index).head(11 - len(gk) - len(defenders))
-    starters = pd.concat([gk, defenders, rest]).sort_values(by=sort_by, ascending=False)
+    starters = ranked.loc[ranked.index.isin(pd.concat([gk, defenders, rest]).index)]
     bench = ranked.drop(starters.index)
     return starters, bench

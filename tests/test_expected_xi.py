@@ -45,3 +45,12 @@ def test_xi_has_one_keeper_and_minimum_defenders():
     assert (starters.role_group == "GK").sum() == 1 and starters.loc[starters.role_group == "GK", "player_id"].item() == "gk0"
     assert (starters.role_group == "CB").sum() == 3
     assert len(bench) == 20 - 11
+
+
+def test_xi_is_independent_of_input_row_order():
+    rows = [_row("m", "d", f"p{i:02d}", "T", 1, 0.5, "CM") for i in range(15)]   # every player tied
+    rows += [_row("m", "d", "gk", "T", 1, 0.5, "GK")] + [_row("m", "d", f"cb{i}", "T", 1, 0.5, "CB") for i in range(3)]
+    df = pd.DataFrame(rows)
+    a, _ = select_expected_xi(df)
+    b, _ = select_expected_xi(df.sample(frac=1, random_state=7))
+    assert a["player_id"].tolist() == b["player_id"].tolist()
