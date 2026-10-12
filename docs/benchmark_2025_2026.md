@@ -5,7 +5,7 @@ Market odds are de-vigged proportionally. 'Pre-closing' odds are collected Frida
 
 | Model / benchmark | n | Log loss | RPS | Brier | Accuracy (argmax) | Draws predicted |
 |---|---|---|---|---|---|---|
-| Production ensemble (calibrated) | 380 | 1.0413 | 0.2121 | 0.6263 | 49.21% | 0 |
+| Production ensemble (calibrated) | 380 | 1.0402 | 0.2119 | 0.6256 | 49.21% | 0 |
 | Bet365 pre-closing (Fri/Tue) | 380 | 1.0185 | 0.2057 | 0.6115 | 48.95% | 0 |
 | Bet365 closing | 380 | 1.0131 | 0.2046 | 0.6082 | 49.74% | 0 |
 | Market average pre-closing | 380 | 1.0153 | 0.2053 | 0.6100 | 49.47% | 0 |
@@ -20,12 +20,12 @@ Market odds are de-vigged proportionally. 'Pre-closing' odds are collected Frida
 
 | Baseline | n | Log loss diff [95% CI] | RPS diff [95% CI] |
 |---|---|---|---|
-| Bet365 pre-closing (Fri/Tue) | 380 | +0.0228 [+0.0032, +0.0407] | +0.0063 [+0.0004, +0.0122] |
-| Bet365 closing | 380 | +0.0282 [+0.0091, +0.0460] | +0.0075 [+0.0014, +0.0130] |
-| Market average pre-closing | 380 | +0.0261 [+0.0069, +0.0438] | +0.0068 [+0.0010, +0.0126] |
-| Market average closing | 380 | +0.0296 [+0.0104, +0.0473] | +0.0076 [+0.0017, +0.0133] |
-| Pinnacle closing | 210 | +0.0260 [-0.0017, +0.0515] | +0.0065 [-0.0020, +0.0144] |
-| Uniform (1/3 each) | 380 | -0.0573 [-0.1029, -0.0121] | -0.0201 [-0.0337, -0.0070] |
-| Class frequency (dev seasons) | 380 | -0.0448 [-0.0786, -0.0122] | -0.0160 [-0.0282, -0.0040] |
-| Logistic regression on Elo difference | 380 | +0.0092 [-0.0069, +0.0246] | +0.0015 [-0.0035, +0.0064] |
-| Time-decayed Poisson team strength | 380 | -0.0012 [-0.0381, +0.0274] | +0.0017 [-0.0053, +0.0084] |
+| Bet365 pre-closing (Fri/Tue) | 380 | +0.0216 [+0.0020, +0.0399] | +0.0061 [+0.0002, +0.0121] |
+| Bet365 closing | 380 | +0.0271 [+0.0078, +0.0450] | +0.0072 [+0.0012, +0.0128] |
+| Market average pre-closing | 380 | +0.0249 [+0.0054, +0.0427] | +0.0066 [+0.0006, +0.0125] |
+| Market average closing | 380 | +0.0284 [+0.0095, +0.0463] | +0.0074 [+0.0013, +0.0130] |
+| Pinnacle closing | 210 | +0.0240 [-0.0042, +0.0498] | +0.0058 [-0.0029, +0.0138] |
+| Uniform (1/3 each) | 380 | -0.0584 [-0.1048, -0.0127] | -0.0203 [-0.0339, -0.0073] |
+| Class frequency (dev seasons) | 380 | -0.0459 [-0.0802, -0.0129] | -0.0162 [-0.0286, -0.0042] |
+| Logistic regression on Elo difference | 380 | +0.0080 [-0.0080, +0.0230] | +0.0012 [-0.0037, +0.0060] |
+| Time-decayed Poisson team strength | 380 | -0.0023 [-0.0397, +0.0262] | +0.0015 [-0.0056, +0.0083] |
