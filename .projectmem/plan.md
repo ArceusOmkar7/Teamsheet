@@ -37,17 +37,18 @@
   - [x] 6D: Automated Fixture Prediction Pipeline (T-24h Expected XI & T-60min Confirmed XI)
   - [x] 6E: Interactive Data Explorer & Freeze-Frame Tactical Pitch Visualizer (Frontend & FastAPI)
 
-## Status snapshot (2026-10-11, end of Phase A; branch `phase-a-data-integrity`, not merged/pushed)
-- Phase A complete (A0-A6). Issues #0004-#0008 closed. Current benchmark: `docs/benchmark_2025_2026.md` (`python -m src.models.benchmark`).
-- 2025/26 holdout (380): production ensemble log loss 1.0402 / RPS 0.2119 / argmax acc 49.21% / 0 draws predicted (retrained 2026-10-12 on regenerated data);
-  Bet365 pre-closing 1.0185; Bet365 closing 1.0131; market-average closing 1.0118; LR(elo_diff) 1.0322; time-decayed Poisson 1.0425.
-  Ensemble is significantly worse than every full-coverage market and indistinguishable from LR(elo_diff).
-- Known open items: 2026/27 lineup features constant (Understat has no 2026/27 matches with data yet; guard test is strict xfail);
-  MatchOrdinalNet overconfident (1.1906, worse than uniform) yet 2.7% blend weight; 7 crosswalk candidates in data/processed/player_crosswalk_review.csv
-  await a human check; pytest writes to tracked data files (restore with git checkout before data commits); dead hand-entered prior modules
-  (soccernet_fetcher.py, skillcorner_fetcher.py, statsbomb priors) kept with warnings, deletion is the user's call.
-- Pending user decisions: remove data/ from git + history rewrite (needs force-push to origin ArceusOmkar7/Teamsheet; do last, after a full
-  regeneration test and a git bundle backup; ask first). No injury data exists: never claim injury-aware predictions.
+## Status snapshot (2026-10-12, Phase A complete and pushed to origin/main)
+- Phase A (A0-A6) done; issues #0004 and #0006-#0009 closed. #0005 stays open only because Understat has no 2026/27 player data yet (strict xfail guard test).
+- data/ is NOT in git (gitignored, removed from history, force-pushed 2026-10-12). Rebuild: docs/DATA_SETUP.md
+  (`python -m src.data_collection.update_pipeline` then `python scripts/extract_real_statsbomb_360.py`). Old history incl. data:
+  Documents/Projects/football_pred_backup_2026-10-12.bundle.
+- Current benchmark (docs/benchmark_2025_2026.md, `python -m src.models.benchmark`), 2025/26 holdout (380): ensemble log loss 1.0402 /
+  RPS 0.2119 / argmax acc 49.21% / 0 draws predicted, T=0.9723; Bet365 pre-closing 1.0185; Bet365 closing 1.0131; market-average closing
+  1.0118; LR(elo_diff) 1.0322; time-decayed Poisson 1.0425. Ensemble significantly worse than every full-coverage market
+  (vs Bet365 pre-closing +0.0216 [+0.0020, +0.0399]); not distinguishable from LR(elo_diff) (+0.0080 [-0.0080, +0.0230]).
+- Known open items: MatchOrdinalNet overconfident (1.19 log loss, worse than uniform) yet ~2.9% blend weight; MatchMLP/PlayerMLP
+  checkpoints not retrained since Phase A; predict_fixture custom fixtures still hard-code matchweek=28 and fixed weather;
+  pytest writes to data/ files (harmless now data/ is untracked); no injury data exists - never claim injury-aware predictions.
 - Next: Phase B (simpler, stronger models + more history), see roadmap below.
 
 ## Active roadmap (audit 2026-10-06; see issues #0004-#0008 and the audit note)
