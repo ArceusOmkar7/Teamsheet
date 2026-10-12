@@ -5,7 +5,7 @@
 > constant features), the temperature scaler saw holdout labels, the Bet365 benchmark was B365H/D/A *pre-closing*
 > odds labelled as closing, and the Phase 6 'SoccerNet/SkillCorner/StatsBomb' features were hand-entered priors or
 > renamed proxies of goals/shots/rest days, not data from those sources. Current numbers:
-> `docs/benchmark_2025_2026.md` (2025/26 holdout: ensemble 1.0413 log loss vs Bet365 pre-closing 1.0185).
+> `docs/benchmark_2025_2026.md` (2025/26 holdout: ensemble 1.0402 log loss vs Bet365 pre-closing 1.0185).
 
 
 This document records the official benchmarking numbers for the retrained model suite following the ingestion of the 2025/26 season (380 matches) and early 2026/27 matches (40 matches, bringing total matches to **2,320**).

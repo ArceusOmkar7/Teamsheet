@@ -39,7 +39,7 @@
 
 ## Status snapshot (2026-10-11, end of Phase A; branch `phase-a-data-integrity`, not merged/pushed)
 - Phase A complete (A0-A6). Issues #0004-#0008 closed. Current benchmark: `docs/benchmark_2025_2026.md` (`python -m src.models.benchmark`).
-- 2025/26 holdout (380): production ensemble log loss 1.0413 / RPS 0.2121 / argmax acc 49.21% / 0 draws predicted;
+- 2025/26 holdout (380): production ensemble log loss 1.0402 / RPS 0.2119 / argmax acc 49.21% / 0 draws predicted (retrained 2026-10-12 on regenerated data);
   Bet365 pre-closing 1.0185; Bet365 closing 1.0131; market-average closing 1.0118; LR(elo_diff) 1.0322; time-decayed Poisson 1.0425.
   Ensemble is significantly worse than every full-coverage market and indistinguishable from LR(elo_diff).
 - Known open items: 2026/27 lineup features constant (Understat has no 2026/27 matches with data yet; guard test is strict xfail);

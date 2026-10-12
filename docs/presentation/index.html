@@ -895,7 +895,7 @@
                   </div>
                   <div class="flow-step-desc">
                     Regularized bottleneck ($61 \to 64 \to 32$) with dual heads: 1X2 outcomes and discrete margins where
-                    margin 0 reinforces draws. Temperature scaling calibrates probabilities (holdout $\text{ECE} = 0.036$).
+                    margin 0 reinforces draws. Temperature scaling calibrates probabilities (holdout $\text{ECE} = 0.037$).
                   </div>
                 </div>
               </div>
@@ -1196,13 +1196,13 @@
                     <tr>
                       <td><strong>Probability Log Loss</strong></td>
                       <td>1.0322</td>
-                      <td>1.0413</td>
+                      <td>1.0402</td>
                       <td style="font-weight: 700;">1.0185</td>
                     </tr>
                     <tr>
                       <td><strong>Ranked Probability Score</strong></td>
                       <td>0.2106</td>
-                      <td>0.2121</td>
+                      <td>0.2119</td>
                       <td style="font-weight: 700;">0.2057</td>
                     </tr>
                     <tr>
@@ -1214,7 +1214,7 @@
                     <tr>
                       <td><strong>Calibration Error ($\text{ECE}$)</strong></td>
                       <td>&mdash;</td>
-                      <td>0.0359</td>
+                      <td>0.0367</td>
                       <td>0.0490</td>
                     </tr>
                   </tbody>
@@ -1233,8 +1233,8 @@
                       style="font-family: 'Space Grotesk'; font-size: 13.5px; font-weight: 700; color: var(--black);">1.
                       Honest Holdout Result</div>
                     <div style="font-size: 12.5px; color: var(--text-title); line-height: 1.45;">After removing a squad-selection
-                      leak, the ensemble trails Bet365 by 0.023 log loss (95% CI 0.003 to 0.041) and is statistically
-                      indistinguishable from a one-feature Elo model. Temperature ($T^* = 0.973$) is fitted without holdout data.</div>
+                      leak, the ensemble trails Bet365 by 0.022 log loss (95% CI 0.002 to 0.040) and is statistically
+                      indistinguishable from a one-feature Elo model. Temperature ($T^* = 0.972$) is fitted without holdout data.</div>
                   </div>
 
                   <div style="margin-bottom: 0.85rem;">

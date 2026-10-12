@@ -11,7 +11,7 @@
 3. **Slide 3: Data Ecosystem & Feature Schema** — Canonical feature dictionary across 2,320 fixtures, 61 signals, and real sample records.
 4. **Slide 4: Computer Vision: Spatial-Tactical Pipeline (planned, Phase F)** — Stacked CNN feature pyramids, ByteTrack tracking, planar homography, and tactical visual cues.
 5. **Slide 5: Predictive Modeling Architecture** — Multi-task MatchOrdinalNet with explicit neuron bottlenecks, dual outcome/margin heads, and joint loss.
-6. **Slide 6: Preliminary Proof-of-Concept & Benchmark Validation** — Holdout benchmark against bookmaker and simple baselines (log loss 1.0413 vs Bet365 pre-closing 1.0185), calibration findings, and project deliverables.
+6. **Slide 6: Preliminary Proof-of-Concept & Benchmark Validation** — Holdout benchmark against bookmaker and simple baselines (log loss 1.0402 vs Bet365 pre-closing 1.0185), calibration findings, and project deliverables.
 
 ---
 
@@ -181,7 +181,7 @@
   * Evaluated across 2,320 completed Premier League matches (2020/21 through 2025/26), enforcing expanding chronological walk-forward splits to prevent lookahead leakage.
   * Models evaluated against naive baselines (uniform, class frequency), simple public methods (logistic regression on Elo difference, time-decayed Poisson team strength) and bookmaker odds (Bet365 and market average, pre-closing and closing; Pinnacle closing where available). Full table: `docs/benchmark_2025_2026.md`.
 * **Calibration & Decision Policy Highlights:**
-  * **Temperature Scaling ($T^* = 0.973$):** fitted only on out-of-fold predictions from seasons before the holdout (1,520 matches); holdout Expected Calibration Error **0.036**.
+  * **Temperature Scaling ($T^* = 0.972$):** fitted only on out-of-fold predictions from seasons before the holdout (1,520 matches); holdout Expected Calibration Error **0.037**.
   * **Honest finding:** after removing a squad-selection leak and refreshing 2025/26 player data, the ensemble trails every bookmaker benchmark and is statistically indistinguishable from a one-feature Elo model. The model never predicts a draw by argmax.
 * **Core Technical Deliverables Completed:**
   * Fully normalized relational schema and automated ETL ingestion pipeline that reports failures instead of skipping them.
@@ -194,8 +194,8 @@
 | :--- | :---: | :---: | :---: |
 | Uniform (1/3 each) | 1.0986 | 0.2322 | 42.63% |
 | Logistic regression on Elo difference | 1.0322 | 0.2106 | 47.37% |
-| **Calibrated production ensemble** | **1.0413** | **0.2121** | **49.21%** |
+| **Calibrated production ensemble** | **1.0402** | **0.2119** | **49.21%** |
 | Bet365 pre-closing odds (Fri/Tue) | 1.0185 | 0.2057 | 48.95% |
 | Market average closing odds | 1.0118 | 0.2045 | 49.47% |
 
-Ensemble minus Bet365 pre-closing: +0.0228 log loss (95% paired-bootstrap interval +0.0032 to +0.0407), i.e. significantly worse. Ensemble minus Elo logistic regression: +0.0092 (interval -0.0069 to +0.0246), i.e. no detectable difference.
+Ensemble minus Bet365 pre-closing: +0.0216 log loss (95% paired-bootstrap interval +0.0020 to +0.0399), i.e. significantly worse. Ensemble minus Elo logistic regression: +0.0080 (interval -0.0080 to +0.0230), i.e. no detectable difference.
