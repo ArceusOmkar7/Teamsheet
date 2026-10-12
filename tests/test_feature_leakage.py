@@ -23,10 +23,11 @@ def test_dataset_shapes_and_completeness(datasets):
     pf = datasets["player_features"]
     tf = datasets["team_features"]
     
-    assert len(mf) == 2320, f"Expected 2320 match features, got {len(mf)}"
+    n_matches = len(datasets["matches"])
+    assert len(mf) == n_matches, f"Expected {n_matches} match features (one per match), got {len(mf)}"
     n_player_rows = len(pd.read_csv(PROCESSED_DIR / "player_match_stats.csv", usecols=["player_match_id"]))
     assert len(pf) == n_player_rows, f"Expected {n_player_rows} player features (one per player-match), got {len(pf)}"
-    assert len(tf) == 4640, f"Expected 4640 team features, got {len(tf)}"
+    assert len(tf) == 2 * n_matches, f"Expected {2 * n_matches} team features (two per match), got {len(tf)}"
 
 def test_positional_taxonomy_coverage(datasets):
     """Verifies that 100% of player feature records belong to the 7-role taxonomy."""
