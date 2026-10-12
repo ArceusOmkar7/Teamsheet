@@ -59,3 +59,11 @@ def test_validate_flags_short_squad():
     df = _player_rows(1, n_per_team=14)
     df = df[~((df.team_id == 2) & (df.player_id % 1000 >= 5))]  # team 2 left with 5 rows
     assert any("team 2" in p for p in upf.validate_match_rows(df))
+
+
+def test_merge_into_raw_creates_combined_file_on_fresh_setup(tmp_path):
+    new = tmp_path / "new.csv"
+    raw = tmp_path / "raw.csv"
+    _player_rows(10).to_csv(new, index=False)
+    assert upf.merge_into_raw(new, raw) == 28
+    assert upf.merge_into_raw(new, raw) == 0  # idempotent

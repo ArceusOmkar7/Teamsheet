@@ -124,7 +124,7 @@ def merge_into_raw(
 ) -> int:
     """Appends validated new logs to the combined raw file (dedupe on game_id+player_id). Returns rows added."""
     new = pd.read_csv(new_path)
-    old = pd.read_csv(raw_path)
+    old = pd.read_csv(raw_path) if raw_path.exists() else new.iloc[0:0]  # fresh setup: no combined file yet
     combined = pd.concat([old, new], ignore_index=True).drop_duplicates(subset=["game_id", "player_id"])
     combined.to_csv(raw_path, index=False)
     return len(combined) - len(old)
