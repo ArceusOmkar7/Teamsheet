@@ -8,7 +8,7 @@ from scipy.stats import poisson
 
 from src.data_collection.historical_backfill import merge_xg, normalize_results, team_id
 from src.models.phase_b_models import (
-    MarketResidual, OrdinalLogit, _objective, elo_features, fit_strengths, outcome_probs,
+    MarketResidual, OrdinalLogit, _objective, elo_features, fit_strengths, outcome_probs, strength_forecasts,
 )
 from src.utils.config import DATA_DIR
 
@@ -110,3 +110,30 @@ def test_ordinal_and_market_residual_probability_contract():
               MarketResidual().fit(x, y, market).predict_proba(x, market)]:
         assert (p > 0).all()
         np.testing.assert_allclose(p.sum(axis=1), 1)
+
+
+def test_selection_refuses_holdout_and_closing_odds_are_not_residual_inputs():
+    from experiments.run_phase_b import HOLDOUT, market_probabilities, validate
+    with pytest.raises(ValueError, match="Holdout"):
+        validate(pd.DataFrame({"season": [HOLDOUT]}))
+    raw = pd.DataFrame({"B365H": [2.0], "B365D": [3.0], "B365A": [4.0],
+                        "B365CH": [1.5], "B365CD": [4.0], "B365CA": [6.0]})
+    original = market_probabilities(raw)
+    changed = raw.assign(B365CH=20.0, B365CD=1.1, B365CA=20.0)
+    pd.testing.assert_frame_equal(original, market_probabilities(changed))
+
+
+@pytest.mark.parametrize("dc,use_xg", [(False, False), (True, False), (False, True)])
+def test_week_forecasts_ignore_target_week_results(dc, use_xg):
+    path = DATA_DIR / "phase_b/history.csv"
+    if not path.exists():
+        pytest.skip("Run historical_backfill to enable local real-source integration tests")
+    matches = pd.read_csv(path, parse_dates=["date"])
+    ids = matches.loc[matches.date.between("2024-01-01", "2024-01-07"), "match_id"]
+    assert len(ids)
+    original = strength_forecasts(matches, ids, 0.004, use_xg=use_xg, dc=dc)
+    changed = matches.copy()
+    future = changed.date >= pd.Timestamp("2024-01-01")
+    changed.loc[future, ["home_goals", "away_goals", "home_xg", "away_xg"]] = [9, 0, 8., 0.1]
+    again = strength_forecasts(changed, ids, 0.004, use_xg=use_xg, dc=dc)
+    pd.testing.assert_frame_equal(original, again)
