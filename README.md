@@ -9,6 +9,7 @@ the mandatory projectmem workflow before making changes.
 
 - [Live coverage and prospective evaluation](docs/live_evaluation.md)
 - [Player projection contract and recovery](docs/player_projection_recovery.md)
+- [Data explorer expansion plan](docs/data_explorer_plan.md)
 - [Phase B research findings](docs/phase_b_findings.md)
 - [Canonical 2025/26 benchmark](docs/benchmark_2025_2026.md)
 - [Local data setup](docs/DATA_SETUP.md)

@@ -1,5 +1,12 @@
 # Handoff: 18 October 2026
 
+New user priority after this handoff: plan a fan-first data explorer centred on
+team/player comparisons, with advanced options and FPL profiles/photo references.
+The local data and current explorer were audited; see
+[the expansion plan](data_explorer_plan.md). Implementation is pending. Issues #0027
+and #0028 describe existing explorer defects to include. FotMob ingestion remains
+a separate later task, to start only when the user asks.
+
 Continue in `C:\Users\hp\Documents\Projects\football_pred`, on
 `codex/live-evaluation`. The latest implementation commit is `b3c92cf`;
 player recovery commits are `4ded2c3` and `5ae5879`. These changes have not been
