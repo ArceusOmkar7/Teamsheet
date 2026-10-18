@@ -26,6 +26,7 @@ import sys
 import time
 import requests
 import datetime
+import json
 import pandas as pd
 from pathlib import Path
 from typing import Dict, Any, List
@@ -312,4 +313,6 @@ def run_ingestion_pipeline(force: bool = False, evaluate_live: bool = True) -> D
 
 if __name__ == "__main__":
     force_run = "--force" in sys.argv
-    run_ingestion_pipeline(force=force_run, evaluate_live="--no-live-evaluation" not in sys.argv)
+    outcome = run_ingestion_pipeline(force=force_run, evaluate_live="--no-live-evaluation" not in sys.argv)
+    print(json.dumps(outcome, indent=2, default=str))
+    sys.exit(0 if outcome.get("success") else 2)

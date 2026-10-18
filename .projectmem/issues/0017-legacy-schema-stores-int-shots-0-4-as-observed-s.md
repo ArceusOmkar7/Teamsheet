@@ -1,0 +1,5 @@
+# #0017 Legacy schema stores int(shots*0.4) as observed shots_on_target and defaults missing cards to zero; refreshed source statistics must distinguish these from derived performance-index proxies.
+
+- 2026-10-18T09:14:35Z `issue`: Legacy schema stores int(shots*0.4) as observed shots_on_target and defaults missing cards to zero; refreshed source statistics must distinguish these from derived performance-index proxies. [src/preprocessing/build_schema.py]
+- 2026-10-18T09:35:39Z `attempt`: Observed SOT remains NaN; legacy shot activity is explicitly named/flagged as a derived proxy. All 66,664 shared historical performance-index values are unchanged. Legacy player projections are withheld when required observed inputs are unavailable. [src/preprocessing/build_schema.py] (worked)
+- 2026-10-18T09:35:42Z `fix`: Stopped publishing shot proxies as observed SOT; missing optional measurements stay missing, legacy derived-index provenance is explicit, and PlayerMLP cannot emit projections from unsourced required history. [src/preprocessing/build_schema.py]

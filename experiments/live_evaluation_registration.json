@@ -1,0 +1,21 @@
+{
+  "protocol_id": "d64b067bbb99d0c8ac38cea3962f6403a676baf12368aaf30531b69cacc5d4a8",
+  "created_at_utc": "2026-10-18T09:39:29.065110+00:00",
+  "contract": {
+    "season": "2026-2027",
+    "family": "Opponent-adjusted xG Poisson",
+    "configuration": {
+      "xi": 0.008
+    },
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "phase_b_results_sha256": "c57b168b102443a338b89dc40c6f019246b19ec194dc57305b402bdb0e244d09",
+    "model_code_sha256": "e6c5a7e8a8e3d370e29a5a2517927ab0499cfa65b7f67f3aca750d89efb96d45",
+    "evaluation_code_sha256": "b76453a725b709054d5dd2ca89293d8eda0df90a0254a8dd79320702b80d3b4f",
+    "source_code_sha256": "0fb31e4773bb00937964d5b7460734d2a449681edf7513dce8e7de3d5c21a95f",
+    "training_history_days": 1095,
+    "forecast_window_hours": 24,
+    "max_snapshot_age_seconds": 900,
+    "first_forecast_only": true,
+    "primary_analysis": "After the 2026/27 season; interim metrics descriptive only, no tuning or promotion."
+  }
+}

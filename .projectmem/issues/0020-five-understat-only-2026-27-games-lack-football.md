@@ -1,0 +1,5 @@
+# #0020 Five Understat-only 2026/27 games lack Football-Data match metadata; player feature fallback assigns their 154 rows to training season 2020/21 (train split grows 32223 ->32377), leaking live outcomes into historical training.
+
+- 2026-10-18T09:36:50Z `issue`: Five Understat-only 2026/27 games lack Football-Data match metadata; player feature fallback assigns their 154 rows to training season 2020/21 (train split grows 32223 ->32377), leaking live outcomes into historical training. [src/features/player_features.py]
+- 2026-10-18T09:48:30Z `attempt`: Removed invented date/season/score metadata; unmatched player rows are quarantined (154 rows across five provider-lag games). Rebuilt 68,517 eligible rows; full 65-test suite passes, including historical split counts and exact per-player match date/season joins. [src/features/player_features.py] (worked)
+- 2026-10-18T09:48:33Z `fix`: Live rows can no longer fall into 2020/21 via missing match metadata. Historical training counts are restored, quarantined rows are accounted for separately, and metadata/date leakage regressions pass. [src/features/player_features.py]
