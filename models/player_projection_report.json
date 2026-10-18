@@ -1,0 +1,76 @@
+{
+  "generated_at_utc": "2026-10-18T12:39:23.060080+00:00",
+  "features": [
+    "mean_minutes_played",
+    "mean_starts",
+    "mean_goals",
+    "mean_assists",
+    "mean_xg",
+    "mean_xa",
+    "mean_shots",
+    "mean_key_passes",
+    "last_minutes"
+  ],
+  "condition": "appearance_only",
+  "note": "Estimates assume the player appears; they do not predict selection or injuries. Contribution index = minutes/90 + 4\u00d7goals + 3\u00d7assists + 0.2\u00d7shots + 0.5\u00d7key passes; not FPL points.",
+  "metrics": {
+    "impact": {
+      "metric": "mae",
+      "selected": "lightgbm",
+      "validation_candidate": 1.2183694510853336,
+      "validation_rolling_mean": 1.2450232799597671,
+      "validation": {
+        "selected": 1.2183694510853336,
+        "rolling_mean": 1.2450232799597671
+      },
+      "retrospective": {
+        "selected": 1.16316637322634,
+        "rolling_mean": 1.1931126881973217
+      }
+    },
+    "minutes": {
+      "metric": "mae",
+      "selected": "rolling_mean",
+      "validation_candidate": 19.599394908789083,
+      "validation_rolling_mean": 18.399748868447947,
+      "validation": {
+        "selected": 18.399748868447947,
+        "rolling_mean": 18.399748868447947
+      },
+      "retrospective": {
+        "selected": 19.17746040142232,
+        "rolling_mean": 19.17746040142232
+      }
+    },
+    "goal_involvement": {
+      "metric": "brier",
+      "selected": "lightgbm",
+      "validation_candidate": 0.11120692125963186,
+      "validation_rolling_mean": 0.12840273519248555,
+      "validation": {
+        "selected": 0.11120692125963186,
+        "rolling_mean": 0.12840273519248555
+      },
+      "retrospective": {
+        "selected": 0.10627424895275651,
+        "rolling_mean": 0.1251151958623527
+      }
+    }
+  },
+  "split_rows": {
+    "train": 42531,
+    "validation": 11415,
+    "retrospective": 11343
+  },
+  "fit_through": "2024-05-19",
+  "limitations": [
+    "Only appearances observed; no nonappearance/selection or injury model.",
+    "2025/26 is retrospective, not a fresh confirmatory evaluation.",
+    "Metrics score appearance rows, not selection of the displayed eleven."
+  ],
+  "data_sha256": {
+    "player_match_stats.csv": "b9b9efefd6232bf191cc95aeb938394c9ea5b7d4befe5ce43796efe3f0fe732d",
+    "player_features.csv": "59ba1db98f18f06ae3b6235a317ba3c0b3dd540d7e405b2bd9f1425daaed0e8f"
+  },
+  "artifact_sha256": "1a4f7e3c9596647b33a009c7558d5ce9b6832f7a142339a7bb73f340210aa529"
+}
