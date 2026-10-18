@@ -19,6 +19,12 @@ from src.utils.config import PROCESSED_DIR, RAW_STATS_DIR
 def coverage_report(processed_dir=PROCESSED_DIR, raw_stats_dir=RAW_STATS_DIR, season=None):
     report = {"checked_at_utc": datetime.now(timezone.utc).isoformat(), "season": season,
               "processed_data_complete": False, "errors": []}
+    state_path = processed_dir / "ingestion_status.json"
+    try:
+        report["last_ingestion"] = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else None
+    except (OSError, ValueError) as exc:
+        report["last_ingestion"] = None
+        report["errors"].append(f"Ingestion status unavailable: {exc}")
     try:
         matches = pd.read_csv(processed_dir / "matches.csv")
         if matches.empty:
@@ -70,12 +76,30 @@ def coverage_report(processed_dir=PROCESSED_DIR, raw_stats_dir=RAW_STATS_DIR, se
                       constant_lineup_features=constant)
         quarantine_path = processed_dir / "player_features_quarantine.csv"
         report["quarantined_player_feature_rows"] = len(pd.read_csv(quarantine_path)) if quarantine_path.exists() else 0
+        if extra:
+            report["source_gap_reason"] = "These results are not yet in Football-Data. Provisional completion is separate from final confirmation; unmatched player rows remain quarantined."
         report["processed_data_complete"] = not (xg_missing or player_missing or missing_features or extra)
         report["status"] = "complete" if report["processed_data_complete"] else "incomplete"
     except (OSError, ValueError, KeyError) as exc:
         report["errors"].append(str(exc))
         report["status"] = "unverified"
     return report
+
+
+def source_reconciliation(snapshot):
+    """Audit a hash-verified snapshot; never turn unconfirmed results into matches."""
+    from src.data_collection.live_sources import load_snapshot
+    manifest, fixtures, results, coverage = load_snapshot(snapshot)
+    from pathlib import Path
+    raw_fixtures = {int(row["id"]): row for row in json.loads(
+        (Path(snapshot) / "fpl_fixtures.json").read_text(encoding="utf-8"))}
+    pending = results[results.result_source.eq("Understat")]
+    return {"snapshot": str(snapshot), "captured_at_utc": manifest["captured_at_utc"],
+            "coverage": coverage, "pending": [
+                {"match_id": row.match_id, "date": str(row.date.date()),
+                 "fpl_finished": bool(fixtures.loc[row.match_id, "fpl_finished"]),
+                 "fpl_finished_provisional": raw_fixtures[int(fixtures.loc[row.match_id, "fpl_id"])].get("finished_provisional"),
+                 "settlement_confirmed": bool(row.settlement_confirmed)} for row in pending.itertuples()]}
 
 
 if __name__ == "__main__":

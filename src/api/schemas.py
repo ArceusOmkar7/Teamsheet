@@ -41,6 +41,8 @@ class PlayerProjection(BaseModel):
     role: str
     expected_minutes: int
     projected_fantasy_score: float
+    projected_impact_score: Optional[float] = None
+    history_as_of: Optional[str] = None
     goal_involvement_pct: float
 
 class FixtureMetadata(BaseModel):
@@ -88,6 +90,7 @@ class PredictionResponse(BaseModel):
     market_comparison: MarketComparison
     players: Dict[str, List[PlayerProjection]]
     player_projection_warning: Optional[str] = None
+    player_projection_note: Optional[str] = None
     relegation_warning: Optional[str] = None
 
 class BenchmarkMetric(BaseModel):

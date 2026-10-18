@@ -140,7 +140,7 @@ const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, s
             <th className="label py-2 font-medium">Player</th>
             <th className="label py-2 font-medium">Role</th>
             <th className="label py-2 text-right font-medium">Mins</th>
-            <th className="label py-2 text-right font-medium">Score</th>
+            <th className="label py-2 text-right font-medium">Impact</th>
             <th className="label py-2 text-right font-medium">Goal inv.</th>
           </tr>
         </thead>
@@ -167,10 +167,11 @@ const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, s
                   >
                     {p.name}
                   </button>
+                  {p.history_as_of ? <div className="mt-1 text-xs text-ink-3">History through {p.history_as_of}</div> : null}
                 </td>
                 <td className="py-2.5 text-ink-3">{roleLabel(p.role)}</td>
                 <td className="num py-2.5 text-right text-ink-2">{p.expected_minutes}</td>
-                <td className="num py-2.5 text-right font-medium text-ink">{p.projected_fantasy_score.toFixed(1)}</td>
+                <td className="num py-2.5 text-right font-medium text-ink">{(p.projected_impact_score ?? p.projected_fantasy_score).toFixed(1)}</td>
                 <td className="num py-2.5 text-right text-ink-2">{p.goal_involvement_pct.toFixed(0)}%</td>
               </tr>
             );
@@ -245,6 +246,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
 
   const homePlayers = players?.home_players ?? [];
   const awayPlayers = players?.away_players ?? [];
+  const hasPlayerProjections = homePlayers.length > 0 || awayPlayers.length > 0;
   const selectedSide = selected ? (homePlayers.some((p) => p.name === selected.name) ? homeName : awayName) : null;
 
   return (
@@ -267,8 +269,8 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
           </p>
           <p className="mt-1 text-sm text-ink-3">
             {fixture.horizon === 'confirmed_lineup'
-              ? 'Confirmed line-ups, one hour before kick-off.'
-              : 'Estimated line-ups, 24 hours before kick-off.'}
+              ? 'One-hour model horizon. Confirmed line-ups are not supplied.'
+              : '24-hour model horizon. Player selection is not predicted.'}
           </p>
 
           <div className="mt-10 grid grid-cols-3 gap-4 sm:gap-8">
@@ -384,10 +386,23 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
       {/* Players */}
       <Section className="pb-4">
         <SectionTitle title="Player impact">
-          Each side's eleven highest-projected players, placed by listed role (a ranking, not a predicted formation). Pick a
-          player on the pitch or in the tables.
+          {hasPlayerProjections
+            ? "Up to eleven players per side, ranked by minutes if they appear and placed by historical role. This is not a predicted formation or confirmed line-up."
+            : 'Player projections unavailable'}
         </SectionTitle>
 
+        {prediction.player_projection_note && hasPlayerProjections ? (
+          <p className="mb-6 max-w-prose text-sm text-ink-2">{prediction.player_projection_note}</p>
+        ) : null}
+
+        {prediction.player_projection_warning || !hasPlayerProjections ? (
+          <div role="status" className="mb-6 max-w-prose text-sm text-ink-2">
+            <p>{prediction.player_projection_warning || 'No player projections were returned for this fixture.'}</p>
+          </div>
+        ) : null}
+
+        {hasPlayerProjections ? (
+          <>
         <Pitch
           homePlayers={homePlayers}
           awayPlayers={awayPlayers}
@@ -414,9 +429,9 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
                   </div>
                 </div>
                 {[
-                  ['Expected minutes', `${selected.expected_minutes}`],
-                  ['Projected score', `${selected.projected_fantasy_score.toFixed(1)} pts`],
-                  ['Goal involvement', `${selected.goal_involvement_pct.toFixed(0)}%`],
+                  ['Minutes if appearing', `${selected.expected_minutes}`],
+                  ['Contribution index', `${(selected.projected_impact_score ?? selected.projected_fantasy_score).toFixed(1)}`],
+                  ['Goal involvement if appearing', `${selected.goal_involvement_pct.toFixed(0)}%`],
                 ].map(([k, v]) => (
                   <div key={k}>
                     <div className="text-xs text-ink-3">{k}</div>
@@ -440,6 +455,8 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
           <SquadTable teamName={homeName} teamCode={fixture.home_team_code} players={homePlayers} selected={selected} onSelect={handleSelect} />
           <SquadTable teamName={awayName} teamCode={fixture.away_team_code} players={awayPlayers} selected={selected} onSelect={handleSelect} />
         </div>
+          </>
+        ) : null}
       </Section>
     </div>
   );

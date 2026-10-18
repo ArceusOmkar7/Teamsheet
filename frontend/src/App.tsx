@@ -1,10 +1,11 @@
-import React, { useState, useEffect, startTransition } from 'react';
+import React, { useState, useEffect, useCallback, startTransition } from 'react';
 import { Navbar } from './components/Navbar';
 import type { NavTab } from './components/Navbar';
 import { PredictorView } from './components/PredictorView';
 import { FixturesView } from './components/FixturesView';
 import { BenchmarksView } from './components/BenchmarksView';
-import type { Team, SystemOverview, PredictionResult } from './types';
+import type { Team, SystemOverview, PredictionResult, DataCoverage } from './types';
+import { DataStatus } from './components/DataStatus';
 import { fetchHealth, fetchTeams, fetchSystemOverview } from './api';
 import { DataExplorerView } from './components/DataExplorerView';
 import { ErrorNote, LoadingNote } from './components/ui';
@@ -17,6 +18,9 @@ export const App: React.FC = () => {
   const [selectedPrediction, setSelectedPrediction] = useState<PredictionResult | null>(null);
   const [initialLoading, setInitialLoading] = useState<boolean>(true);
   const [initError, setInitError] = useState<string | null>(null);
+  const [dataQuality, setDataQuality] = useState<DataCoverage | null>(null);
+  const [coverageError, setCoverageError] = useState<string | null>(null);
+  const [refreshingCoverage, setRefreshingCoverage] = useState(false);
 
   const initData = async () => {
     setInitialLoading(true);
@@ -31,6 +35,7 @@ export const App: React.FC = () => {
 
       const online = health.status === 'online' && health.predictor_initialized;
       setIsBackendOnline(online);
+      setDataQuality('data_quality' in health ? health.data_quality ?? null : null);
       setTeams(teamsData);
       setSystemOverview(overviewData);
       if (!online && teamsData.length === 0) {
@@ -46,6 +51,27 @@ export const App: React.FC = () => {
   useEffect(() => {
     initData();
   }, []);
+
+  const refreshCoverage = useCallback(async () => {
+    setRefreshingCoverage(true);
+    try {
+      const health = await fetchHealth();
+      setDataQuality(health.data_quality ?? null);
+      setIsBackendOnline(health.status === 'online' && health.predictor_initialized);
+      setCoverageError(null);
+    } catch {
+      setCoverageError('Could not refresh data status. Any values shown are from the previous check.');
+      setIsBackendOnline(false);
+    } finally {
+      setRefreshingCoverage(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // Periodic status reconciliation picks up the background ingestion completion.
+    const timer = window.setInterval(refreshCoverage, 30_000);
+    return () => window.clearInterval(timer);
+  }, [refreshCoverage]);
 
   const handleTabChange = (tab: NavTab) => {
     startTransition(() => {
@@ -71,6 +97,7 @@ export const App: React.FC = () => {
       />
 
       <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-10 sm:px-6 sm:pt-14">
+        <DataStatus coverage={dataQuality} error={coverageError} refreshing={refreshingCoverage} onRefresh={refreshCoverage} />
         {initError ? (
           <div className="mb-8">
             <ErrorNote message={initError} onRetry={initData} />

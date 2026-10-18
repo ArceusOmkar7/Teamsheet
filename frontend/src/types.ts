@@ -31,7 +31,27 @@ export interface PlayerProjection {
   role: string;
   expected_minutes: number;
   projected_fantasy_score: number;
+  projected_impact_score?: number | null;
+  history_as_of?: string | null;
   goal_involvement_pct: number;
+}
+
+export interface DataCoverage {
+  checked_at_utc: string;
+  latest_result_date?: string;
+  status: string;
+  processed_data_complete: boolean;
+  processed_matches?: number;
+  understat_results_not_in_processed?: number;
+  quarantined_player_feature_rows?: number;
+  source_gap_reason?: string;
+  errors: string[];
+  last_ingestion?: {
+    started_at_utc: string;
+    completed_at_utc: string | null;
+    status: string;
+    errors: string[];
+  } | null;
 }
 
 export interface FixtureMetadata {
@@ -87,6 +107,8 @@ export interface PredictionResult {
     away_players: PlayerProjection[];
   };
   relegation_warning?: string | null;
+  player_projection_warning?: string | null;
+  player_projection_note?: string | null;
 }
 
 export interface BenchmarkMetric {

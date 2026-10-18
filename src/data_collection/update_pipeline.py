@@ -149,7 +149,7 @@ def check_for_missing_data() -> Dict[str, Any]:
                                 "missing_seasons": [active_season_name], "latest_db_date": str(latest_date),
                                 "reason": "Results cache unchanged but player/xG coverage is incomplete."}
                     return {
-                        "status": "UP_TO_DATE",
+                        "status": "SOURCE_GAP" if not quality["processed_data_complete"] else "UP_TO_DATE",
                         "missing_games_estimate": 0,
                         "missing_seasons": [],
                         "latest_db_date": str(latest_date),
@@ -219,6 +219,10 @@ def _with_live_evaluation(result, enabled):
         try:
             from src.pipeline.live_evaluation import run
             result["live_evaluation"] = run()
+            from src.data_collection.data_quality import source_reconciliation
+            reconciliation = source_reconciliation(result["live_evaluation"]["snapshot"])
+            (PROCESSED_DIR / "source_reconciliation.json").write_text(
+                json.dumps(reconciliation, indent=2), encoding="utf-8")
         except Exception as exc:
             result["live_evaluation"] = {"status": "blocked", "error": str(exc)}
             result["success"] = False
@@ -226,7 +230,7 @@ def _with_live_evaluation(result, enabled):
     return result
 
 
-def run_ingestion_pipeline(force: bool = False, evaluate_live: bool = True) -> Dict[str, Any]:
+def _run_ingestion_pipeline(force: bool = False, evaluate_live: bool = True) -> Dict[str, Any]:
     """
     Main orchestration entry point:
     1. Checks delta.
@@ -246,7 +250,7 @@ def run_ingestion_pipeline(force: bool = False, evaluate_live: bool = True) -> D
     from src.data_collection.data_quality import coverage_report
     if delta["status"] == "REMOTE_UNVERIFIED" and not force:
         return {"success": False, "updated": False, "errors": [delta["reason"]], "data_quality": coverage_report()}
-    if delta["status"] == "UP_TO_DATE" and not force:
+    if delta["status"] in ("UP_TO_DATE", "SOURCE_GAP") and not force:
         quality = coverage_report()
         print("\n[Ingestion] Results cache verified by HTTP headers; see data_quality for source gaps.")
         print("=======================================================\n")
@@ -310,6 +314,41 @@ def run_ingestion_pipeline(force: bool = False, evaluate_live: bool = True) -> D
         "latest_db_date": str(new_info["latest_date"]),
         "elapsed_seconds": elapsed
     }, evaluate_live)
+
+def run_ingestion_pipeline(force: bool = False, evaluate_live: bool = True) -> Dict[str, Any]:
+    """Persist the real ingestion run time separately from result/coverage dates."""
+    path = PROCESSED_DIR / "ingestion_status.json"
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    state = {"started_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+             "completed_at_utc": None, "status": "running", "errors": []}
+
+    def save():
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        temp.replace(path)
+
+    save()
+    try:
+        result = _run_ingestion_pipeline(force, evaluate_live)
+        quality = result.get("data_quality", {})
+        state.update(status="complete" if result.get("success") else "incomplete",
+                     latest_result_date=result.get("latest_db_date"),
+                     updated=bool(result.get("updated")), errors=result.get("errors", []),
+                     source_gap_matches=quality.get("understat_results_not_in_processed"))
+        if result.get("live_evaluation", {}).get("status") == "blocked":
+            state["errors"].append(result["live_evaluation"]["error"])
+        return result
+    except Exception as exc:
+        state.update(status="failed", errors=[str(exc)])
+        raise
+    finally:
+        state["completed_at_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        save()
+        print(f"[Ingestion Summary] Checked: {state['completed_at_utc']}")
+        print(f"  Status: {state['status'].upper()}; latest processed result: {state.get('latest_result_date', 'unknown')}")
+        if state.get("source_gap_matches"):
+            print(f"  {state['source_gap_matches']} Understat results are not in the processed dataset; source confirmation is pending.")
+
 
 if __name__ == "__main__":
     force_run = "--force" in sys.argv

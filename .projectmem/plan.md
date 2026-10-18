@@ -13,6 +13,7 @@
 - Graph Neural Network (GNN) modeling inter-player passing networks and tactical matchups
 
 ## Active plans
+- [x] Restore sourced appearance-conditional player projections, validate chronologically, expose freshness/coverage in the UI, and audit the five unconfirmed results (2026-10-18; docs/player_projection_recovery.md). The source gap remains pending provider completion confirmation; no forced merge.
 - [x] Phase 5A: Fast Wins (No New Features, Training Changes Only)
   - [x] 5A-1: Class-weighted Loss & Draw Weight Tuning (Neural Net + Tree/LogReg baselines)
   - [x] 5A-2: Decision Threshold Tuning & Probability Rebalancing on validation folds

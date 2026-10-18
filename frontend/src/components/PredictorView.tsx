@@ -23,8 +23,8 @@ const QUICK_PICKS = [
 ];
 
 const HORIZONS: { id: Horizon; label: string; hint: string }[] = [
-  { id: 'pre_lineup', label: '24h before', hint: 'Starting eleven estimated from recent availability and form.' },
-  { id: 'confirmed_lineup', label: '1h before', hint: 'Confirmed line-ups, including fatigue, key absences and bench depth.' },
+  { id: 'pre_lineup', label: '24h before', hint: 'Player impact uses prior appearances. Selection and injuries are not predicted.' },
+  { id: 'confirmed_lineup', label: '1h before', hint: 'One-hour model horizon. Confirmed line-ups are not supplied by the current sources.' },
 ];
 
 const ClubSelect: React.FC<{

@@ -3,11 +3,12 @@ import type {
   FixtureSummary,
   PredictionResult,
   SystemOverview,
+  DataCoverage,
 } from './types';
 
 const API_BASE = '/api';
 
-export async function fetchHealth(): Promise<{ status: string; predictor_initialized: boolean }> {
+export async function fetchHealth(): Promise<{ status: string; predictor_initialized: boolean; data_quality?: DataCoverage }> {
   const res = await fetch(`${API_BASE}/health`);
   if (!res.ok) {
     throw new Error(`Health check failed (${res.status})`);

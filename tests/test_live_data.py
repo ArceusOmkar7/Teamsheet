@@ -66,6 +66,45 @@ def test_network_failure_never_reports_up_to_date(monkeypatch):
     assert pipeline.check_for_missing_data()["status"] == "REMOTE_UNVERIFIED"
 
 
+def test_ingestion_records_check_time_without_inventing_result_date(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pipeline, "PROCESSED_DIR", tmp_path)
+    monkeypatch.setattr(pipeline, "_run_ingestion_pipeline", lambda *args: {
+        "success": False, "updated": False, "latest_db_date": "2026-10-12",
+        "data_quality": {"understat_results_not_in_processed": 5}})
+    result = pipeline.run_ingestion_pipeline(evaluate_live=False)
+    state = json.loads((tmp_path / "ingestion_status.json").read_text())
+    assert result["success"] is False
+    assert state["status"] == "incomplete"
+    assert state["completed_at_utc"] >= state["started_at_utc"]
+    assert state["latest_result_date"] == "2026-10-12"
+    assert "5 Understat results" in capsys.readouterr().out
+
+
+def test_ingestion_failure_is_persisted_and_raised(tmp_path, monkeypatch):
+    monkeypatch.setattr(pipeline, "PROCESSED_DIR", tmp_path)
+    def fail(*args):
+        raise RuntimeError("unit source failure")
+    monkeypatch.setattr(pipeline, "_run_ingestion_pipeline", fail)
+    with pytest.raises(RuntimeError, match="unit source failure"):
+        pipeline.run_ingestion_pipeline()
+    state = json.loads((tmp_path / "ingestion_status.json").read_text())
+    assert state["status"] == "failed"
+    assert state["completed_at_utc"]
+    assert state["errors"] == ["unit source failure"]
+
+
+def test_verified_cache_with_unmerged_results_reports_source_gap(tmp_path, monkeypatch):
+    from src.data_collection import data_quality
+    pd.DataFrame({"Date": ["12/10/2026"], "HomeTeam": ["Arsenal"], "AwayTeam": ["Chelsea"]}).to_csv(tmp_path / "E0_2627.csv", index=False)
+    monkeypatch.setattr(pipeline, "RAW_FOOTBALL_DATA_DIR", tmp_path)
+    monkeypatch.setattr(pipeline, "FOOTBALL_DATA_SEASONS", {"2026-2027": "2627"})
+    monkeypatch.setattr(pipeline, "get_latest_db_info", lambda: {"latest_date": pd.Timestamp("2026-10-12").date()})
+    monkeypatch.setattr(pipeline.requests, "head", lambda *a, **k: SimpleNamespace(status_code=200, headers={}))
+    monkeypatch.setattr(pipeline, "remote_matches_cache", lambda *a: True)
+    monkeypatch.setattr(data_quality, "coverage_report", lambda: {"processed_data_complete": False})
+    assert pipeline.check_for_missing_data()["status"] == "SOURCE_GAP"
+
+
 def test_invalid_download_does_not_overwrite_last_good_csv(tmp_path, monkeypatch):
     from src.data_collection import football_data_fetcher as fetcher
     path = tmp_path / "E0_2627.csv"

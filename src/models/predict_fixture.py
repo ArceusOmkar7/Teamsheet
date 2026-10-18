@@ -19,7 +19,7 @@ Both return a structured dict:
   probabilities  — home_win_pct, draw_pct, away_win_pct, fair odds,
                    expected_goal_diff, over/under 2.5 pct
   market_comparison — market odds + betting edge vs model
-  players        — top 5 PlayerMLP projections per team
+  players        — sourced, appearance-conditional player projections per team
 
 CLI:
   uv run python -m src.models.predict_fixture --home Arsenal --away Chelsea
@@ -41,11 +41,10 @@ from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
 from src.models.neural_net import MatchMLP, PlayerMLP
 from src.models.calibration import TemperatureScaler
 from src.models.ensemble import ProductionEnsemble
+from src.models.player_projection import PlayerProjector, NOTE as PLAYER_PROJECTION_NOTE
 from src.models.splits import (
     PRE_LINEUP_MATCH_FEATURES,
     CONFIRMED_LINEUP_MATCH_FEATURES,
-    PLAYER_NUMERICAL_FEATURES,
-    PLAYER_CATEGORICAL_FEATURES,
 )
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -87,10 +86,12 @@ class FixturePredictor:
         self.players_df = pd.read_csv(PROCESSED_DIR / "players.csv")
         self.squads_df = pd.read_csv(PROCESSED_DIR / "squad_membership.csv")
         self.player_projection_warning = None
-        observations = pd.read_csv(PROCESSED_DIR / "player_match_stats.csv",
-                                   usecols=lambda col: col == "shots_on_target")
-        if observations.empty or "shots_on_target" not in observations or observations.shots_on_target.notna().sum() == 0:
-            self.player_projection_warning = "Player projections are unavailable because required historical inputs are missing."
+        self.player_projector = None
+        try:
+            self.player_projector = PlayerProjector(models_dir=self.models_dir)
+        except (FileNotFoundError, ValueError, KeyError) as exc:
+            self.player_projection_warning = "Player projections are unavailable; the sourced player model must be built and validated."
+            print(f"[Player projections] {exc}")
 
         # Build comprehensive player name map (Understat + FPL)
         self.player_name_map = {}
@@ -386,8 +387,8 @@ class FixturePredictor:
         a_code = match_row["away_team_id"]
         
         player_projections = {
-            "home_players": self._predict_team_players(h_code, match_row.get("match_id", "")),
-            "away_players": self._predict_team_players(a_code, match_row.get("match_id", ""))
+            "home_players": self._predict_team_players(h_code, match_row.get("match_id", ""), match_row.get("date")),
+            "away_players": self._predict_team_players(a_code, match_row.get("match_id", ""), match_row.get("date"))
         }
         
         return {
@@ -426,75 +427,37 @@ class FixturePredictor:
             },
             "players": player_projections,
             "player_projection_warning": self.player_projection_warning,
+            "player_projection_note": PLAYER_PROJECTION_NOTE + " Players without recent matched history are omitted.",
             "relegation_warning": match_row.get("relegation_warning", None)
         }
 
-    def _predict_team_players(self, team_code: str, match_id: str) -> List[Dict[str, Any]]:
-        """Extracts top squad players and runs PlayerMLP projections."""
-        if getattr(self, "player_projection_warning", None):
+    def _predict_team_players(self, team_code: str, match_id: str, as_of=None) -> List[Dict[str, Any]]:
+        """Rank sourced, appearance-conditional projections using strictly past history."""
+        if getattr(self, "player_projection_warning", None) or self.player_projector is None:
             return []
-        # Find player rows for this match, or latest available for this team
-        m_players = self.pf_df[self.pf_df["match_id"] == match_id]
-        if m_players.empty or len(m_players[m_players["team_id"] == team_code]) == 0:
-            # Current squad = open spells from the FPL snapshot, linked to Understat ids via player_crosswalk (#0004).
-            # Never fall back to "last club seen": that resurrected players who left years ago.
+        cutoff = pd.Timestamp(as_of or pd.Timestamp.today()).strftime("%Y-%m-%d")
+        if cutoff >= pd.Timestamp.today().strftime("%Y-%m-%d"):
             squad_pids = set(self.squads_df.loc[
-                self.squads_df["to_date"].isna() & (self.squads_df["team_id"] == team_code), "player_id"
-            ])
-            latest_pfs = self.pf_df.sort_values(by="date").groupby("player_id").last().reset_index()
-            # Rolling form follows the player across transfers; team_id is overwritten to the current club.
-            m_players = latest_pfs[latest_pfs["player_id"].isin(squad_pids)].copy()
-            m_players["team_id"] = team_code
+                self.squads_df["to_date"].isna() & self.squads_df["team_id"].eq(team_code), "player_id"])
         else:
-            m_players = m_players[m_players["team_id"] == team_code]
-
-        if m_players.empty:
+            # Historical candidates come from previous club appearances, never
+            # from the players who actually appeared in the requested match.
+            past = self.player_projector.observations
+            past = past[past.date.lt(cutoff)].sort_values(["player_id", "date"])
+            latest = past.groupby("player_id", sort=False).tail(1)
+            squad_pids = set(latest.loc[latest.team_id.eq(team_code), "player_id"])
+        frame = self.player_projector.predict(squad_pids, cutoff)
+        if frame.empty:
             return []
-            
-        # Map player names
-        m_players["player_name"] = m_players["player_id"].map(self.player_name_map).fillna(m_players["player_id"])
-        
-        # Encode categoricals
-        cat_encoded = pd.get_dummies(m_players[["role_group", "position_group", "preferred_foot"]], drop_first=True, dtype=float)
-        x_p_full = pd.concat([m_players[PLAYER_NUMERICAL_FEATURES], cat_encoded], axis=1)
-        
-        # Align with trained feature columns
-        expected_cols = self.metadata["player_features"]
-        for col in expected_cols:
-            if col not in x_p_full.columns:
-                x_p_full[col] = 0.0
-        x_p_full = x_p_full[expected_cols]
-        if not np.isfinite(x_p_full.to_numpy(dtype=float)).all():
-            self.player_projection_warning = "Player projections are unavailable because required historical inputs are missing."
-            return []
-        
-        x_p_scaled = self.scaler_p.transform(x_p_full.values)
-        
-        with torch.no_grad():
-            x_t = torch.tensor(x_p_scaled, dtype=torch.float32).to(DEVICE)
-            p_perf, p_mins, p_gi = self.model_player(x_t)
-            perf_np = p_perf.squeeze(1).cpu().numpy()
-            mins_np = np.clip(p_mins.squeeze(1).cpu().numpy(), 0, 90)
-            gi_np = torch.sigmoid(p_gi).squeeze(1).cpu().numpy()
-            
-        m_players["pred_perf"] = np.round(perf_np, 1)
-        m_players["pred_mins"] = np.round(mins_np).astype(int)
-        m_players["pred_gi_pct"] = np.round(gi_np * 100, 1)
-        
-        # Position-constrained XI (1 GK, >=3 defenders), ranked by predicted minutes then impact
-        top_players, _ = select_expected_xi(m_players, sort_by=["pred_mins", "pred_perf"])
-        
-        results = []
-        for _, r in top_players.iterrows():
-            results.append({
-                "player_id": r["player_id"],
-                "name": r["player_name"],
-                "role": r.get("role_group", "MID"),
-                "expected_minutes": int(r["pred_mins"]),
-                "projected_fantasy_score": float(r["pred_perf"]),
-                "goal_involvement_pct": float(r["pred_gi_pct"])
-            })
-        return results
+        top, _ = select_expected_xi(frame, sort_by=["pred_mins", "pred_perf"])
+        return [{"player_id": r.player_id,
+                 "name": self.player_name_map.get(r.player_id, r.player_id),
+                 "role": r.role_group, "expected_minutes": int(round(r.pred_mins)),
+                 "projected_fantasy_score": round(float(r.pred_perf), 1),
+                 "projected_impact_score": round(float(r.pred_perf), 1),
+                 "goal_involvement_pct": round(float(r.pred_gi_pct), 1),
+                 "history_as_of": r.history_as_of}
+                for r in top.itertuples()]
 
     def format_card(self, pred: Dict[str, Any]) -> str:
         """Renders an ASCII / Unicode Match Prediction Card."""
