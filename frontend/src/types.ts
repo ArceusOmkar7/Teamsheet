@@ -43,6 +43,14 @@ export interface DataCoverage {
   processed_data_complete: boolean;
   processed_matches?: number;
   understat_results_not_in_processed?: number;
+  understat_completed_matches?: number;
+  football_data_results?: number;
+  coverage_source?: 'verified_live_snapshot' | 'raw_understat_cache';
+  source_captured_at_utc?: string;
+  latest_source_result_date?: string;
+  provisionally_finished_results?: number;
+  results_awaiting_final_confirmation?: number;
+  confirmed_results_not_processed?: number;
   quarantined_player_feature_rows?: number;
   source_gap_reason?: string;
   errors: string[];

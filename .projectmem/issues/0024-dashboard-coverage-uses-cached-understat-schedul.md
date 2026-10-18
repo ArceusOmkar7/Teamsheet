@@ -1,0 +1,5 @@
+# #0024 Dashboard coverage uses cached Understat schedule (65 completed) while latest live snapshot has 68; missing-result count can show five instead of eight.
+
+- 2026-10-18T15:25:59Z `issue`: Dashboard coverage uses cached Understat schedule (65 completed) while latest live snapshot has 68; missing-result count can show five instead of eight. [src/data_collection/data_quality.py]
+- 2026-10-18T15:33:29Z `attempt`: Regression reproduced stale raw count; coverage now revalidates the live snapshot and recomputes missing IDs. Red test (1 vs2) is green; actual report now shows68 Understat vs60 processed, eight missing, with source capture time. [src/data_collection/data_quality.py] (worked)
+- 2026-10-18T15:43:38Z `fix`: API, dashboard and post-capture ingestion summary now use hash-verified live snapshot IDs, show68 source vs60 processed/eight missing, expose capture time and provisional counts, and fail unverified on corrupt snapshots. Regression, real refresh and in-app desktop/mobile checks pass. [src/data_collection/data_quality.py]

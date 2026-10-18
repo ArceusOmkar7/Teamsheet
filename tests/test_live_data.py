@@ -77,6 +77,8 @@ def test_ingestion_records_check_time_without_inventing_result_date(tmp_path, mo
     assert state["status"] == "incomplete"
     assert state["completed_at_utc"] >= state["started_at_utc"]
     assert state["latest_result_date"] == "2026-10-12"
+    assert result["data_quality"]["last_ingestion"]["completed_at_utc"] == state["completed_at_utc"]
+    assert result["data_quality"]["last_ingestion"]["status"] == "incomplete"
     assert "5 Understat results" in capsys.readouterr().out
 
 
@@ -158,6 +160,41 @@ def test_coverage_resolves_understat_and_canonical_match_ids(tmp_path):
     assert report["processed_data_complete"]
 
 
+def test_coverage_uses_verified_live_results_instead_of_stale_raw_cache(tmp_path, monkeypatch):
+    from src.data_collection import data_quality
+    processed, raw = tmp_path / "processed", tmp_path / "raw"
+    processed.mkdir()
+    raw.mkdir()
+    canonical = "2026_ARS_VS_CHE"
+    pd.DataFrame([dict(match_id=canonical, season="2026-2027", date="2026-10-12",
+                       home_team_id="ARS", away_team_id="CHE", home_xg=1., away_xg=1.)]).to_csv(processed / "matches.csv", index=False)
+    pd.DataFrame([dict(match_id="M_123", team_id=t, player_id=f"{t}_{i}")
+                  for t in ["ARS", "CHE"] for i in range(11)]).to_csv(processed / "player_match_stats.csv", index=False)
+    pd.DataFrame({"match_id": [canonical]}).to_csv(processed / "match_features.csv", index=False)
+    pd.DataFrame([dict(game_id=123, season_id=2026, home_team="Arsenal", away_team="Chelsea", is_result=True)]).to_csv(raw / "understat_matches_raw.csv", index=False)
+    (processed / "source_reconciliation.json").write_text(json.dumps({"snapshot": "unit-snapshot"}))
+    monkeypatch.setattr(data_quality, "source_reconciliation", lambda path: {
+        "season": "2026-2027", "captured_at_utc": "2026-10-18T15:29:00+00:00",
+        "result_match_ids": [canonical, "2026_BOU_VS_SUN"],
+        "latest_result_date": "2026-10-18", "pending": [], "coverage": {}})
+    report = data_quality.coverage_report(processed, raw)
+    assert report["understat_completed_matches"] == 2
+    assert report["understat_results_not_in_processed"] == 1
+    assert report["unmerged_result_match_ids"] == ["2026_BOU_VS_SUN"]
+    assert report["coverage_source"] == "verified_live_snapshot"
+    assert report["latest_result_date"] == "2026-10-12"
+    assert report["latest_source_result_date"] == "2026-10-18"
+    assert report["processed_data_complete"] is False
+    # A damaged snapshot cannot silently fall back to a stale complete cache.
+    def corrupt(path):
+        raise ValueError("Source hash changed")
+    monkeypatch.setattr(data_quality, "source_reconciliation", corrupt)
+    report = data_quality.coverage_report(processed, raw)
+    assert report["status"] == "unverified"
+    assert report["processed_data_complete"] is False
+    assert "Source hash changed" in report["errors"][0]
+
+
 def test_optional_player_measurements_stay_missing_and_legacy_index_is_explicit():
     from src.preprocessing.build_schema import observed_understat_counts, calculate_performance_score
     fields = observed_understat_counts({"shots": 5, "yellow_cards": 0})
@@ -208,3 +245,21 @@ def test_live_evaluation_hook_surfaces_failure_without_claiming_success(monkeypa
     assert result["live_evaluation"]["status"] == "blocked"
     assert "missing xG" in result["live_evaluation"]["error"]
     assert pipeline._with_live_evaluation({"success": True}, False) == {"success": True}
+
+
+def test_ingestion_summary_uses_post_capture_coverage(tmp_path, monkeypatch):
+    from src.pipeline import live_evaluation
+    from src.data_collection import data_quality
+    monkeypatch.setattr(pipeline, "PROCESSED_DIR", tmp_path)
+    monkeypatch.setattr(live_evaluation, "run", lambda: {"snapshot": "unit-new-snapshot"})
+    monkeypatch.setattr(data_quality, "source_reconciliation", lambda path: {"snapshot": path})
+    monkeypatch.setattr(data_quality, "coverage_report", lambda: {
+        "processed_data_complete": False, "understat_results_not_in_processed": 8})
+    def run(*args):
+        return pipeline._with_live_evaluation({"success": False, "latest_db_date": "2026-10-12",
+                                             "data_quality": {"understat_results_not_in_processed": 5}}, True)
+    monkeypatch.setattr(pipeline, "_run_ingestion_pipeline", run)
+    result = pipeline.run_ingestion_pipeline()
+    assert result["data_quality"]["understat_results_not_in_processed"] == 8
+    state = json.loads((tmp_path / "ingestion_status.json").read_text())
+    assert state["source_gap_matches"] == 8

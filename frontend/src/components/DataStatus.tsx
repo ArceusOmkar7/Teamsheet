@@ -39,17 +39,36 @@ export function DataStatus({ coverage, error, refreshing, onRefresh }: {
                 {coverage.processed_matches !== undefined ? ` · ${coverage.processed_matches} processed matches this season` : ''}
               </dd></div>
           </dl>
+          {coverage.coverage_source === 'verified_live_snapshot' ? (
+            <p className="mt-3 text-xs text-ink-3">
+              Source snapshot: {formatTime(coverage.source_captured_at_utc)} (local time).
+              {' '}Latest source result: {coverage.latest_source_result_date ?? 'Unavailable'}.
+              {coverage.understat_completed_matches !== undefined && coverage.football_data_results !== undefined
+                ? ` Understat: ${coverage.understat_completed_matches} results. Football-Data: ${coverage.football_data_results}.` : ''}
+            </p>
+          ) : coverage.coverage_source === 'raw_understat_cache' ? (
+            <p className="mt-3 text-xs text-ink-3">Coverage uses the local Understat cache. No verified live snapshot is available for this season.</p>
+          ) : null}
           {coverage.understat_results_not_in_processed ? (
             <p className="mt-3 max-w-prose text-ink-2">
-              {coverage.understat_results_not_in_processed} additional Understat results are outside the processed dataset.
+              {coverage.understat_results_not_in_processed} Understat results are still missing from this dataset.
               {' '}{coverage.source_gap_reason}
             </p>
           ) : null}
-          {run?.status === 'running' ? <p role="status" className="mt-3 text-ink-2">Ingestion is running. Status refreshes every 30 seconds.</p> : null}
+          {coverage.results_awaiting_final_confirmation ? (
+            <p className="mt-2 text-sm text-ink-2">
+              {coverage.results_awaiting_final_confirmation} results await final confirmation.
+              {coverage.provisionally_finished_results ? ` ${coverage.provisionally_finished_results} are marked provisionally finished.` : ''}
+            </p>
+          ) : null}
+          {coverage.confirmed_results_not_processed ? (
+            <p className="mt-2 text-sm text-ink-2">{coverage.confirmed_results_not_processed} confirmed source results still need to enter the processed dataset.</p>
+          ) : null}
+          {run?.status === 'running' ? <p role="status" className="mt-3 text-ink-2">The data update is running. Status refreshes every 30 seconds.</p> : null}
           {run?.errors?.map((message, index) => <p key={`run-${index}`} className="mt-2 text-warn">{message}</p>)}
           {coverage.errors.map((message, index) => <p key={`coverage-${index}`} className="mt-2 text-warn">{message}</p>)}
         </>
-      ) : !error ? <p className="mt-3 text-ink-3">Coverage status is not available yet.</p> : null}
+      ) : !error ? <p className="mt-3 text-ink-3">Data coverage is not available yet.</p> : null}
     </aside>
   );
 }

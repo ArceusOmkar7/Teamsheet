@@ -9,6 +9,7 @@ Run: python -m src.data_collection.data_quality
 
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pandas as pd
 
@@ -69,6 +70,25 @@ def coverage_report(processed_dir=PROCESSED_DIR, raw_stats_dir=RAW_STATS_DIR, se
             ids = {f"{season[:4]}_{resolve_team_id(m.home_team)}_VS_{resolve_team_id(m.away_team)}" for m in source.itertuples()}
             extra = sorted(ids - expected)
             report["understat_completed_matches"] = len(ids)
+        report["coverage_source"] = "raw_understat_cache"
+        audit_path = processed_dir / "source_reconciliation.json"
+        if audit_path.exists():
+            # Trust the immutable source bytes, not cached summary counts.
+            pointer = json.loads(audit_path.read_text(encoding="utf-8"))
+            audit = source_reconciliation(pointer["snapshot"])
+            if audit["season"] == season:
+                ids = set(audit["result_match_ids"])
+                extra = sorted(ids - expected)
+                report.update(understat_completed_matches=len(ids),
+                              coverage_source="verified_live_snapshot",
+                              source_captured_at_utc=audit["captured_at_utc"],
+                              latest_source_result_date=audit["latest_result_date"],
+                              football_data_results=audit["coverage"].get("football_data_results"))
+                missing = [row for row in audit["pending"] if row["match_id"] in extra]
+                unconfirmed = [row for row in missing if not row["settlement_confirmed"]]
+                report["results_awaiting_final_confirmation"] = len(unconfirmed)
+                report["provisionally_finished_results"] = sum(bool(row.get("fpl_finished_provisional")) for row in unconfirmed)
+                report["confirmed_results_not_processed"] = len(extra) - len(unconfirmed)
         report.update(missing_xg_matches=len(xg_missing), missing_xg_match_ids=xg_missing,
                       missing_player_matches=len(player_missing), missing_player_match_ids=player_missing,
                       missing_feature_matches=len(missing_features), missing_feature_match_ids=missing_features,
@@ -77,10 +97,10 @@ def coverage_report(processed_dir=PROCESSED_DIR, raw_stats_dir=RAW_STATS_DIR, se
         quarantine_path = processed_dir / "player_features_quarantine.csv"
         report["quarantined_player_feature_rows"] = len(pd.read_csv(quarantine_path)) if quarantine_path.exists() else 0
         if extra:
-            report["source_gap_reason"] = "These results are not yet in Football-Data. Provisional completion is separate from final confirmation; unmatched player rows remain quarantined."
+            report["source_gap_reason"] = "Newer source results still need the ingestion checks. Final confirmation and full match coverage are checked separately. Player records without a matching processed result stay out of the model features."
         report["processed_data_complete"] = not (xg_missing or player_missing or missing_features or extra)
         report["status"] = "complete" if report["processed_data_complete"] else "incomplete"
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         report["errors"].append(str(exc))
         report["status"] = "unverified"
     return report
@@ -90,11 +110,13 @@ def source_reconciliation(snapshot):
     """Audit a hash-verified snapshot; never turn unconfirmed results into matches."""
     from src.data_collection.live_sources import load_snapshot
     manifest, fixtures, results, coverage = load_snapshot(snapshot)
-    from pathlib import Path
     raw_fixtures = {int(row["id"]): row for row in json.loads(
         (Path(snapshot) / "fpl_fixtures.json").read_text(encoding="utf-8"))}
     pending = results[results.result_source.eq("Understat")]
-    return {"snapshot": str(snapshot), "captured_at_utc": manifest["captured_at_utc"],
+    return {"snapshot": str(Path(snapshot).resolve()), "captured_at_utc": manifest["captured_at_utc"],
+            "season": f"{manifest['year']}-{manifest['year'] + 1}",
+            "result_match_ids": sorted(results.match_id.tolist()),
+            "latest_result_date": str(results.date.max().date()),
             "coverage": coverage, "pending": [
                 {"match_id": row.match_id, "date": str(row.date.date()),
                  "fpl_finished": bool(fixtures.loc[row.match_id, "fpl_finished"]),

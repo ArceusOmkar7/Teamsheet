@@ -92,9 +92,37 @@ the latest processed result remains **12 October 2026** and coverage is incomple
 
 - Saved-artifact regression reproduces all reported retrospective metrics.
 - Chronology and counterfactual checks prevent own-match inputs and future rows.
-- 61 unique targeted tests pass across player, live-evaluation, inference, fixture,
+- 63 unique targeted tests pass across player, live-evaluation, inference, fixture,
   ingestion and feature-integrity suites.
 - TypeScript and the Vite production build pass; design detector reports no findings.
-- Desktop browser verified: pitch populated, player selection works, freshness dates
-  and incomplete coverage are visible. Mobile browser layout has not been tested.
+- In-app browser verified at desktop size and a 390-pixel mobile viewport: pitch
+  populated, final tooltip copy visible, keyboard focus and Escape work, tooltips
+  stay inside the viewport, and the page has no horizontal overflow. This is
+  browser viewport testing, not a physical-device touch test.
 - Existing frontend lint warnings and Windows/joblib warnings remain nonblocking.
+
+## Coverage correction and settlement recheck, 18 October evening
+
+Issue #0024 is fixed. Coverage now reloads the hash-verified live snapshot rather
+than counting only the older production Understat cache. The snapshot's IDs are
+compared against actual processed match IDs; a damaged snapshot yields an
+unverified status instead of silently falling back to a stale complete report.
+The API and ingestion summary use the same coverage after capture. Returned
+ingestion JSON also includes the completed run state, rather than its earlier
+running state (#0025).
+
+The source snapshot captured at 15:38 UTC (21:08 IST) contains 68 Understat results
+and 60 Football-Data results. Eight sourced results are outside the processed
+dataset, and all eight have FPL provisional completion with the final completion
+flag still false. The dashboard shows these counts, capture time, and the latest
+source result date (18 October), separately from the processed date (12 October).
+
+At that check, Brighton–Crystal Palace, Bournemouth–Sunderland, and Leeds–Manchester
+United have provisional full-time results. Nottingham Forest–Arsenal has no
+completed result in the snapshot. All four original forecasts remain unscored;
+the final-confirmation rule and registered source/evaluator/model hashes have not
+changed. No scores, probabilities or metrics were filled in to force settlement.
+
+The tooltips for minutes, impact and goal involvement work in both player tables.
+Their text and the longer player/freshness explanations were edited with the
+Humanizer skill while preserving the calculation and appearance-only limits.

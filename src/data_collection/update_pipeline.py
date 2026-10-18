@@ -223,6 +223,11 @@ def _with_live_evaluation(result, enabled):
             reconciliation = source_reconciliation(result["live_evaluation"]["snapshot"])
             (PROCESSED_DIR / "source_reconciliation.json").write_text(
                 json.dumps(reconciliation, indent=2), encoding="utf-8")
+            # The capture can discover results absent from the raw-cache check
+            # above. Return the same post-capture coverage the API will display.
+            from src.data_collection.data_quality import coverage_report
+            result["data_quality"] = coverage_report()
+            result["success"] = bool(result.get("success")) and result["data_quality"]["processed_data_complete"]
         except Exception as exc:
             result["live_evaluation"] = {"status": "blocked", "error": str(exc)}
             result["success"] = False
@@ -328,6 +333,7 @@ def run_ingestion_pipeline(force: bool = False, evaluate_live: bool = True) -> D
         temp.replace(path)
 
     save()
+    result = None
     try:
         result = _run_ingestion_pipeline(force, evaluate_live)
         quality = result.get("data_quality", {})
@@ -344,6 +350,8 @@ def run_ingestion_pipeline(force: bool = False, evaluate_live: bool = True) -> D
     finally:
         state["completed_at_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         save()
+        if result is not None and "data_quality" in result:
+            result["data_quality"]["last_ingestion"] = dict(state)
         print(f"[Ingestion Summary] Checked: {state['completed_at_utc']}")
         print(f"  Status: {state['status'].upper()}; latest processed result: {state.get('latest_result_date', 'unknown')}")
         if state.get("source_gap_matches"):

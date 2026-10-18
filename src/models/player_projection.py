@@ -26,8 +26,9 @@ ARTIFACT = "player_projection.joblib"
 RAW_COLUMNS = ["minutes_played", "starts", "goals", "assists", "xg", "xa", "shots", "key_passes"]
 FEATURES = [f"mean_{c}" for c in RAW_COLUMNS] + ["last_minutes"]
 TARGETS = ["impact", "minutes", "goal_involvement"]
-NOTE = ("Estimates assume the player appears; they do not predict selection or injuries. "
-        "Contribution index = minutes/90 + 4×goals + 3×assists + 0.2×shots + 0.5×key passes; not FPL points.")
+NOTE = ("These estimates assume the player plays. They do not predict selection or injuries. "
+        "The model predicts a custom contribution index: minutes/90 + 4×goals + 3×assists + 0.2×shots + 0.5×key passes. "
+        "The score does not represent FPL points.")
 
 
 def load_observations(processed_dir=PROCESSED_DIR):

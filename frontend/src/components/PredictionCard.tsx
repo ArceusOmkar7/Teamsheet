@@ -1,7 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useId } from 'react';
 import type { PredictionResult, PlayerProjection } from '../types';
 import { inkOn, pairColours } from '../utils/teamUtils';
-import { TriangleAlert, X } from 'lucide-react';
+import { CircleHelp, TriangleAlert, X } from 'lucide-react';
 import { KitStrip, Section, SectionTitle } from './ui';
 import { fmtSigned } from '../utils/format';
 
@@ -125,6 +125,26 @@ interface SquadTableProps {
   onSelect: (p: PlayerProjection | null) => void;
 }
 
+function MetricHeading({ label, explanation }: { label: string; explanation: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" aria-label={`How ${label} is calculated`} aria-describedby={open ? id : undefined}
+        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}
+        onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false); }}
+        className="inline-flex items-center gap-1 py-1 underline decoration-dotted underline-offset-4 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime">
+        {label}<CircleHelp aria-hidden="true" className="h-3 w-3" strokeWidth={1.75} />
+      </button>
+      {open ? (
+        <span id={id} role="tooltip" className="absolute right-0 top-full z-50 w-56 max-w-[55vw] pt-2 text-left text-sm font-normal normal-case leading-relaxed tracking-normal text-ink-2 sm:w-72">
+          <span className="block rounded-lg border border-line bg-paper p-3 shadow-lg">{explanation}</span>
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, selected, onSelect }) => (
   <div>
     <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-ink">
@@ -139,9 +159,15 @@ const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, s
           <tr className="border-b border-line text-left">
             <th className="label py-2 font-medium">Player</th>
             <th className="label py-2 font-medium">Role</th>
-            <th className="label py-2 text-right font-medium">Mins</th>
-            <th className="label py-2 text-right font-medium">Impact</th>
-            <th className="label py-2 text-right font-medium">Goal inv.</th>
+            <th scope="col" className="label py-2 text-right font-medium">
+              <MetricHeading label="Mins" explanation="Average minutes across the player's last five appearances, using fewer if that's all we have. Rounded to a whole minute between 0 and 90. This assumes the player plays; it does not predict selection." />
+            </th>
+            <th scope="col" className="label py-2 text-right font-medium">
+              <MetricHeading label="Impact" explanation="Expected contribution score if the player plays. The model learns this score from recorded matches: minutes/90 + 4×goals + 3×assists + 0.2×shots + 0.5×key passes. It predicts the score from past appearances, without applying the formula to predicted events. This custom score is separate from FPL points and provider ratings." />
+            </th>
+            <th scope="col" className="label py-2 text-right font-medium">
+              <MetricHeading label="Goal inv." explanation="Chance of scoring or assisting at least once, if the player plays. The model learns from past appearances using minutes, starts, goals, assists, xG, xA, shots and key passes. The percentage describes the chance of any goal involvement, rather than how many goals the player will score." />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -340,7 +366,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
       <Section>
         <SectionTitle title="Prices">
           {hasMarket
-            ? 'Model fair odds against the bookmaker. A positive edge means the model rates the outcome likelier than the price implies.'
+            ? "Compare the model's fair odds with the bookmaker's prices. A positive edge means the model gives the outcome a higher chance than the price implies."
             : 'Model fair odds. No bookmaker prices are available for this fixture.'}
         </SectionTitle>
         <div className="overflow-x-auto">
@@ -387,7 +413,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
       <Section className="pb-4">
         <SectionTitle title="Player impact">
           {hasPlayerProjections
-            ? "Up to eleven players per side, ranked by minutes if they appear and placed by historical role. This is not a predicted formation or confirmed line-up."
+            ? "Up to eleven players per side, ranked by expected minutes if they play. Positions follow past roles. The pitch does not show a predicted formation or confirmed line-up."
             : 'Player projections unavailable'}
         </SectionTitle>
 

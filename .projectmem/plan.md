@@ -13,6 +13,8 @@
 - Graph Neural Network (GNN) modeling inter-player passing networks and tactical matchups
 
 ## Active plans
+- [x] Fix live-snapshot coverage mismatch and completed-ingestion metadata; finish player tooltips/Humanizer copy and in-app desktop/mobile checks (2026-10-18 evening, issues #0024/#0025; docs/player_projection_recovery.md).
+- [ ] Settle the four registered forecasts when final source confirmation arrives and ingest the missing results when required match coverage is published. Evening 2026-10-18 check: eight source results missing from processed data; keep the registered protocol unchanged.
 - [x] Restore sourced appearance-conditional player projections, validate chronologically, expose freshness/coverage in the UI, and audit the five unconfirmed results (2026-10-18; docs/player_projection_recovery.md). The source gap remains pending provider completion confirmation; no forced merge.
 - [x] Phase 5A: Fast Wins (No New Features, Training Changes Only)
   - [x] 5A-1: Class-weighted Loss & Draw Weight Tuning (Neural Net + Tree/LogReg baselines)
