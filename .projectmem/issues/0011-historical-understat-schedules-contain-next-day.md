@@ -1,0 +1,5 @@
+# #0011 Historical Understat schedules contain next-day midnight timestamps for some evening EPL fixtures, disagreeing with Football-Data; preserve source dates and exclude uncertain xG rather than silently shifting.
+
+- 2026-10-18T08:32:12Z `issue`: Historical Understat schedules contain next-day midnight timestamps for some evening EPL fixtures, disagreeing with Football-Data; preserve source dates and exclude uncertain xG rather than silently shifting. [src/data_collection/historical_backfill.py]
+- 2026-10-18T08:33:20Z `attempt`: Preserved original Understat dates, quarantined date-disputed xG as NaN with explicit rejection reasons, retained strict score/uniqueness checks; offline backfill now passes. [src/data_collection/historical_backfill.py] (worked)
+- 2026-10-18T08:33:22Z `fix`: Phase B excludes date-disputed xG and exports rejected_xg.csv; unresolved provider timestamps remain visible in provenance rather than being silently shifted. [src/data_collection/historical_backfill.py]

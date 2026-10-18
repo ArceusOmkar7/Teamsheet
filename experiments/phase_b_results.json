@@ -1,0 +1,1425 @@
+{
+  "generated_at_utc": "2026-10-18T08:44:25.251377+00:00",
+  "selection": {
+    "selected_at_utc": "2026-10-18T08:43:15.433417+00:00",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "code_sha256": "46d82c23b06767436fc17c4fb9c9ac68c71bafd6a589c878c83473a7bae8b321",
+    "folds": [
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "retrospective_season": "2025-2026",
+    "selected": {
+      "Elo expanded history": {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 20,
+          "home_advantage": 90
+        },
+        "n": 1140,
+        "log_loss": 0.9639553773552646,
+        "by_season": {
+          "2022-2023": 0.9707786133756257,
+          "2023-2024": 0.9305349067186368,
+          "2024-2025": 0.9905526119715315
+        }
+      },
+      "Elo 2020 history": {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 20,
+          "home_advantage": 90
+        },
+        "n": 1140,
+        "log_loss": 0.967959477667833,
+        "by_season": {
+          "2022-2023": 0.9826784905992811,
+          "2023-2024": 0.9296537974723833,
+          "2024-2025": 0.9915461449318341
+        }
+      },
+      "Poisson": {
+        "family": "Poisson",
+        "config": {
+          "xi": 0.004
+        },
+        "n": 1140,
+        "log_loss": 0.9702660589280155,
+        "by_season": {
+          "2022-2023": 0.999010040584819,
+          "2023-2024": 0.9352900126038156,
+          "2024-2025": 0.9764981235954119
+        }
+      },
+      "Dixon-Coles": {
+        "family": "Dixon-Coles",
+        "config": {
+          "xi": 0.004
+        },
+        "n": 1140,
+        "log_loss": 0.9702341679070402,
+        "by_season": {
+          "2022-2023": 1.000752543936631,
+          "2023-2024": 0.9343196774267456,
+          "2024-2025": 0.9756302823577438
+        }
+      },
+      "Opponent-adjusted xG Poisson": {
+        "family": "Opponent-adjusted xG Poisson",
+        "config": {
+          "xi": 0.008
+        },
+        "n": 1140,
+        "log_loss": 0.9594934614912904,
+        "by_season": {
+          "2022-2023": 0.9695684364837542,
+          "2023-2024": 0.9400179673440406,
+          "2024-2025": 0.9688939806460762
+        }
+      },
+      "Ordinal logit (10 features)": {
+        "family": "Ordinal logit (10 features)",
+        "config": {
+          "penalty": 1.0
+        },
+        "n": 1140,
+        "log_loss": 0.9603154148431159,
+        "by_season": {
+          "2022-2023": 0.9800067784901758,
+          "2023-2024": 0.9274167682264504,
+          "2024-2025": 0.9735226978127212
+        }
+      },
+      "Market residual (pre-closing)": {
+        "family": "Market residual (pre-closing)",
+        "config": {
+          "penalty": 1000.0
+        },
+        "n": 1140,
+        "log_loss": 0.9483401880238513,
+        "by_season": {
+          "2022-2023": 0.9674585123402144,
+          "2023-2024": 0.9078816801046101,
+          "2024-2025": 0.969680371626729
+        }
+      },
+      "Bet365 pre-closing": {
+        "family": "Bet365 pre-closing",
+        "config": {},
+        "n": 1140,
+        "log_loss": 0.9487094733216309,
+        "by_season": {
+          "2022-2023": 0.9661582704386319,
+          "2023-2024": 0.9092124760895899,
+          "2024-2025": 0.9707576734366715
+        }
+      }
+    },
+    "candidate_ledger": [
+      {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 10,
+          "home_advantage": 40
+        },
+        "n": 1140,
+        "log_loss": 0.9684073843699051,
+        "by_season": {
+          "2022-2023": 0.9819464625454662,
+          "2023-2024": 0.925270368519762,
+          "2024-2025": 0.9980053220444873
+        }
+      },
+      {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 10,
+          "home_advantage": 65
+        },
+        "n": 1140,
+        "log_loss": 0.9684711242522003,
+        "by_season": {
+          "2022-2023": 0.9820860619426505,
+          "2023-2024": 0.9252570845956298,
+          "2024-2025": 0.9980702262183208
+        }
+      },
+      {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 10,
+          "home_advantage": 90
+        },
+        "n": 1140,
+        "log_loss": 0.9686754500044011,
+        "by_season": {
+          "2022-2023": 0.982384473036746,
+          "2023-2024": 0.925269481004389,
+          "2024-2025": 0.9983723959720686
+        }
+      },
+      {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 20,
+          "home_advantage": 40
+        },
+        "n": 1140,
+        "log_loss": 0.9641524363883207,
+        "by_season": {
+          "2022-2023": 0.9707597579777171,
+          "2023-2024": 0.9307514211184453,
+          "2024-2025": 0.9909461300687997
+        }
+      },
+      {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 20,
+          "home_advantage": 65
+        },
+        "n": 1140,
+        "log_loss": 0.9640126513289075,
+        "by_season": {
+          "2022-2023": 0.970708909495989,
+          "2023-2024": 0.930650621107953,
+          "2024-2025": 0.9906784233827807
+        }
+      },
+      {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 20,
+          "home_advantage": 90
+        },
+        "n": 1140,
+        "log_loss": 0.9639553773552646,
+        "by_season": {
+          "2022-2023": 0.9707786133756257,
+          "2023-2024": 0.9305349067186368,
+          "2024-2025": 0.9905526119715315
+        }
+      },
+      {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 40,
+          "home_advantage": 40
+        },
+        "n": 1140,
+        "log_loss": 0.9667068346334946,
+        "by_season": {
+          "2022-2023": 0.9682735597790113,
+          "2023-2024": 0.939724802672093,
+          "2024-2025": 0.9921221414493796
+        }
+      },
+      {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 40,
+          "home_advantage": 65
+        },
+        "n": 1140,
+        "log_loss": 0.966240087036805,
+        "by_season": {
+          "2022-2023": 0.9678150519277038,
+          "2023-2024": 0.9395675129277412,
+          "2024-2025": 0.9913376962549705
+        }
+      },
+      {
+        "family": "Elo expanded history",
+        "config": {
+          "k": 40,
+          "home_advantage": 90
+        },
+        "n": 1140,
+        "log_loss": 0.9657679960527822,
+        "by_season": {
+          "2022-2023": 0.9673828192090154,
+          "2023-2024": 0.9393384993893751,
+          "2024-2025": 0.9905826695599561
+        }
+      },
+      {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 10,
+          "home_advantage": 40
+        },
+        "n": 1140,
+        "log_loss": 0.9733698202430867,
+        "by_season": {
+          "2022-2023": 0.9978718187311625,
+          "2023-2024": 0.9225632039696712,
+          "2024-2025": 0.999674438028426
+        }
+      },
+      {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 10,
+          "home_advantage": 65
+        },
+        "n": 1140,
+        "log_loss": 0.9735105854812709,
+        "by_season": {
+          "2022-2023": 0.9981632683913331,
+          "2023-2024": 0.9225063696226868,
+          "2024-2025": 0.9998621184297932
+        }
+      },
+      {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 10,
+          "home_advantage": 90
+        },
+        "n": 1140,
+        "log_loss": 0.9738149126241648,
+        "by_season": {
+          "2022-2023": 0.998645019998845,
+          "2023-2024": 0.9224670041779548,
+          "2024-2025": 1.0003327136956945
+        }
+      },
+      {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 20,
+          "home_advantage": 40
+        },
+        "n": 1140,
+        "log_loss": 0.9680636074237423,
+        "by_season": {
+          "2022-2023": 0.9826331245309722,
+          "2023-2024": 0.9298559234926933,
+          "2024-2025": 0.9917017742475608
+        }
+      },
+      {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 20,
+          "home_advantage": 65
+        },
+        "n": 1140,
+        "log_loss": 0.9679596813505714,
+        "by_season": {
+          "2022-2023": 0.9825861052906771,
+          "2023-2024": 0.929756233529187,
+          "2024-2025": 0.9915367052318501
+        }
+      },
+      {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 20,
+          "home_advantage": 90
+        },
+        "n": 1140,
+        "log_loss": 0.967959477667833,
+        "by_season": {
+          "2022-2023": 0.9826784905992811,
+          "2023-2024": 0.9296537974723833,
+          "2024-2025": 0.9915461449318341
+        }
+      },
+      {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 40,
+          "home_advantage": 40
+        },
+        "n": 1140,
+        "log_loss": 0.970080832811187,
+        "by_season": {
+          "2022-2023": 0.9789141473113366,
+          "2023-2024": 0.939320885131708,
+          "2024-2025": 0.992007465990516
+        }
+      },
+      {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 40,
+          "home_advantage": 65
+        },
+        "n": 1140,
+        "log_loss": 0.9695974486232305,
+        "by_season": {
+          "2022-2023": 0.9782952280529661,
+          "2023-2024": 0.9391945684181818,
+          "2024-2025": 0.9913025493985435
+        }
+      },
+      {
+        "family": "Elo 2020 history",
+        "config": {
+          "k": 40,
+          "home_advantage": 90
+        },
+        "n": 1140,
+        "log_loss": 0.9691190583455687,
+        "by_season": {
+          "2022-2023": 0.9777031654216632,
+          "2023-2024": 0.9390098828053154,
+          "2024-2025": 0.9906441268097272
+        }
+      },
+      {
+        "family": "Poisson",
+        "config": {
+          "xi": 0.001
+        },
+        "n": 1140,
+        "log_loss": 0.9753368220382026,
+        "by_season": {
+          "2022-2023": 1.013036722423976,
+          "2023-2024": 0.9239085127205399,
+          "2024-2025": 0.9890652309700918
+        }
+      },
+      {
+        "family": "Poisson",
+        "config": {
+          "xi": 0.004
+        },
+        "n": 1140,
+        "log_loss": 0.9702660589280155,
+        "by_season": {
+          "2022-2023": 0.999010040584819,
+          "2023-2024": 0.9352900126038156,
+          "2024-2025": 0.9764981235954119
+        }
+      },
+      {
+        "family": "Poisson",
+        "config": {
+          "xi": 0.008
+        },
+        "n": 1140,
+        "log_loss": 0.9774442802929235,
+        "by_season": {
+          "2022-2023": 1.001285830447104,
+          "2023-2024": 0.9502315163016363,
+          "2024-2025": 0.9808154941300308
+        }
+      },
+      {
+        "family": "Dixon-Coles",
+        "config": {
+          "xi": 0.001
+        },
+        "n": 1140,
+        "log_loss": 0.9754927410731759,
+        "by_season": {
+          "2022-2023": 1.013758165264273,
+          "2023-2024": 0.923719597180901,
+          "2024-2025": 0.9890004607743531
+        }
+      },
+      {
+        "family": "Dixon-Coles",
+        "config": {
+          "xi": 0.004
+        },
+        "n": 1140,
+        "log_loss": 0.9702341679070402,
+        "by_season": {
+          "2022-2023": 1.000752543936631,
+          "2023-2024": 0.9343196774267456,
+          "2024-2025": 0.9756302823577438
+        }
+      },
+      {
+        "family": "Dixon-Coles",
+        "config": {
+          "xi": 0.008
+        },
+        "n": 1140,
+        "log_loss": 0.9776153774008371,
+        "by_season": {
+          "2022-2023": 1.0048900362246371,
+          "2023-2024": 0.9483900331964411,
+          "2024-2025": 0.9795660627814333
+        }
+      },
+      {
+        "family": "Opponent-adjusted xG Poisson",
+        "config": {
+          "xi": 0.001
+        },
+        "n": 1140,
+        "log_loss": 0.9723821779353932,
+        "by_season": {
+          "2022-2023": 1.0003957397652403,
+          "2023-2024": 0.9299210107419301,
+          "2024-2025": 0.9868297832990092
+        }
+      },
+      {
+        "family": "Opponent-adjusted xG Poisson",
+        "config": {
+          "xi": 0.004
+        },
+        "n": 1140,
+        "log_loss": 0.9604115522041188,
+        "by_season": {
+          "2022-2023": 0.9782776498918003,
+          "2023-2024": 0.9324638290800208,
+          "2024-2025": 0.9704931776405351
+        }
+      },
+      {
+        "family": "Opponent-adjusted xG Poisson",
+        "config": {
+          "xi": 0.008
+        },
+        "n": 1140,
+        "log_loss": 0.9594934614912904,
+        "by_season": {
+          "2022-2023": 0.9695684364837542,
+          "2023-2024": 0.9400179673440406,
+          "2024-2025": 0.9688939806460762
+        }
+      },
+      {
+        "family": "Ordinal logit (10 features)",
+        "config": {
+          "penalty": 0.1
+        },
+        "n": 1140,
+        "log_loss": 0.9605763127237994,
+        "by_season": {
+          "2022-2023": 0.9802223007954746,
+          "2023-2024": 0.9281614153144955,
+          "2024-2025": 0.9733452220614275
+        }
+      },
+      {
+        "family": "Ordinal logit (10 features)",
+        "config": {
+          "penalty": 1.0
+        },
+        "n": 1140,
+        "log_loss": 0.9603154148431159,
+        "by_season": {
+          "2022-2023": 0.9800067784901758,
+          "2023-2024": 0.9274167682264504,
+          "2024-2025": 0.9735226978127212
+        }
+      },
+      {
+        "family": "Ordinal logit (10 features)",
+        "config": {
+          "penalty": 10.0
+        },
+        "n": 1140,
+        "log_loss": 0.9604110740883542,
+        "by_season": {
+          "2022-2023": 0.9807123276252544,
+          "2023-2024": 0.9260223195646474,
+          "2024-2025": 0.974498575075161
+        }
+      },
+      {
+        "family": "Market residual (pre-closing)",
+        "config": {
+          "penalty": 10.0
+        },
+        "n": 1140,
+        "log_loss": 0.9490753865878028,
+        "by_season": {
+          "2022-2023": 0.9698895808943543,
+          "2023-2024": 0.9105669615475664,
+          "2024-2025": 0.9667696173214873
+        }
+      },
+      {
+        "family": "Market residual (pre-closing)",
+        "config": {
+          "penalty": 100.0
+        },
+        "n": 1140,
+        "log_loss": 0.9487075787434784,
+        "by_season": {
+          "2022-2023": 0.968654547286818,
+          "2023-2024": 0.9083123005304152,
+          "2024-2025": 0.9691558884132022
+        }
+      },
+      {
+        "family": "Market residual (pre-closing)",
+        "config": {
+          "penalty": 1000.0
+        },
+        "n": 1140,
+        "log_loss": 0.9483401880238513,
+        "by_season": {
+          "2022-2023": 0.9674585123402144,
+          "2023-2024": 0.9078816801046101,
+          "2024-2025": 0.969680371626729
+        }
+      },
+      {
+        "family": "Bet365 pre-closing",
+        "config": {},
+        "n": 1140,
+        "log_loss": 0.9487094733216309,
+        "by_season": {
+          "2022-2023": 0.9661582704386319,
+          "2023-2024": 0.9092124760895899,
+          "2024-2025": 0.9707576734366715
+        }
+      }
+    ],
+    "features": [
+      "elo_diff",
+      "goal_log_home",
+      "goal_log_away",
+      "xg_log_home",
+      "xg_log_away",
+      "xg_home_attack",
+      "xg_away_attack",
+      "xg_home_defence",
+      "xg_away_defence",
+      "home_advantage"
+    ],
+    "validation_winner_standalone": "Opponent-adjusted xG Poisson",
+    "caution": "2025/26 was inspected before Phase B; it is not a fresh confirmatory holdout."
+  },
+  "data_coverage": [
+    {
+      "season": "2005-2006",
+      "matches": 380,
+      "xg_matches": 0,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2006-2007",
+      "matches": 380,
+      "xg_matches": 0,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2007-2008",
+      "matches": 380,
+      "xg_matches": 0,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2008-2009",
+      "matches": 380,
+      "xg_matches": 0,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2009-2010",
+      "matches": 380,
+      "xg_matches": 0,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2010-2011",
+      "matches": 380,
+      "xg_matches": 0,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2011-2012",
+      "matches": 380,
+      "xg_matches": 0,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2012-2013",
+      "matches": 380,
+      "xg_matches": 0,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2013-2014",
+      "matches": 380,
+      "xg_matches": 0,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2014-2015",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2015-2016",
+      "matches": 380,
+      "xg_matches": 367,
+      "xg_date_rejections": 13,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2016-2017",
+      "matches": 380,
+      "xg_matches": 367,
+      "xg_date_rejections": 13,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2017-2018",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2018-2019",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2019-2020",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2020-2021",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2021-2022",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2022-2023",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2023-2024",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2024-2025",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    },
+    {
+      "season": "2025-2026",
+      "matches": 380,
+      "xg_matches": 380,
+      "xg_date_rejections": 0,
+      "bet365_preclosing_matches": 380
+    }
+  ],
+  "source_provenance": {
+    "created_at_utc": "2026-10-18T08:33:03.738035+00:00",
+    "sources": [
+      {
+        "file": "phase_b\\raw\\E0_0506.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/0506/E0.csv",
+        "sha256": "b497db70d969f2370f1b09d354ca23880e62f0e9b9a641b02591c40b22ab7971",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_0607.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/0607/E0.csv",
+        "sha256": "947b2c56da7837ccd0d31fa65cf7bca7b78851ce32f7b820c98da0e9d8ee5ca8",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_0708.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/0708/E0.csv",
+        "sha256": "5945e40bef4334a98f73e71b2e3fa9d075c2c2205d96eb611a1ae8e98511d7f2",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_0809.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/0809/E0.csv",
+        "sha256": "b78dcd1c522feafb44bcce1c459eb09911618460787cfe9ab478b2957c7ae294",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_0910.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/0910/E0.csv",
+        "sha256": "e8349af783aa262dddb1dbb84de088c15bf43e4fae85f6da4ec30a5c4d62c324",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1011.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1011/E0.csv",
+        "sha256": "8f5d37651aca8498d8041088835e3a734b79e2fcc34f66ca8516c650970810ce",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1112.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1112/E0.csv",
+        "sha256": "6cdb9963c311ca2e7d07eb429df721a2593cbd9c9fec55b9af82bca1a457b987",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1213.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1213/E0.csv",
+        "sha256": "1df561d34a9b79ff8cb1fccd4fd279d183e74cd871063a307ecf18f01e0d622f",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1314.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1314/E0.csv",
+        "sha256": "3cf16078fde2e0e6c6cb07ebdb20ca98d1a755c9508a18bbeb4ad6837fad2b42",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1415.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1415/E0.csv",
+        "sha256": "76b7858051ff6b17f46f49f26fdc70c1f29537270492606f5cc63d67fad5d149",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1516.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1516/E0.csv",
+        "sha256": "bd3502a18c38a1597fd9af62e2366b4015006d3528dd4d18b311bd6237bbc085",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1617.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1617/E0.csv",
+        "sha256": "9625a7652b5f98fbd3e2e4d378c851fc246693f3343e34a72428d5b6e864d3e0",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1718.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1718/E0.csv",
+        "sha256": "4f3389365ef3f7ac966764ed8ba67cf3b79f5aebed18dd224099c4b2c98bc67b",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1819.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1819/E0.csv",
+        "sha256": "7c096b3c2ecd54c6993d22eeea73450c2bde11e3457238b226b8f43c62dfc35e",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\E0_1920.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/1920/E0.csv",
+        "sha256": "100037618b94f94057400bb02bf6bac4ef74ddaa58cde4b38370839c39caee61",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "raw\\football_data\\E0_2021.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/2021/E0.csv",
+        "sha256": "5afe63f69401457b8354eaacee24f9a3e520b3c3af6329564a9783e20d789c62",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "raw\\football_data\\E0_2122.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/2122/E0.csv",
+        "sha256": "335afcbabeb2939fa10ab39ba3e8215072d0b577cb8d0705c1e44c56e934e703",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "raw\\football_data\\E0_2223.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/2223/E0.csv",
+        "sha256": "8442792d3b614c94ea3cf381bd2736805889cc1713169035368fff19c3d02380",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "raw\\football_data\\E0_2324.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/2324/E0.csv",
+        "sha256": "b2e057b0ed959f198b0f63d2391c01239f3608e6de5db68edab3f88e04d07ff3",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "raw\\football_data\\E0_2425.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/2425/E0.csv",
+        "sha256": "d0c8ce4a96d886cf60cf101f570f4a3893844226f91c7bd769eb568c49edbfa4",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "raw\\football_data\\E0_2526.csv",
+        "source_url": "https://football-data.co.uk/mmz4281/2526/E0.csv",
+        "sha256": "3e3a8352f9ada6789c508d6ca184424421fed56a30400904a4a327c583407e62",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "raw\\stats\\understat_matches_raw.csv",
+        "source_url": "https://understat.com/league/EPL",
+        "sha256": "46ce8d34037d9825ba31f0d002dfec9a91717a8683660d7ead047f50b6995e38",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\understat_schedule_2014.csv",
+        "source_url": "https://understat.com/league/EPL/2014",
+        "sha256": "e65abdb0b37cf39a456bde52f302cd39a1279f80d6522d25fe1a8521f24c2ea0",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\understat_schedule_2015.csv",
+        "source_url": "https://understat.com/league/EPL/2015",
+        "sha256": "afe70eb58e52f4f5ecc41a16ceccdeddde65e022b3cbc6af454e94101029e15c",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\understat_schedule_2016.csv",
+        "source_url": "https://understat.com/league/EPL/2016",
+        "sha256": "a71868a3f50a69bdcfe1f87d00f275afcf4bec31a93cb943df10a54e905a3bfb",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\understat_schedule_2017.csv",
+        "source_url": "https://understat.com/league/EPL/2017",
+        "sha256": "541b528590b722a10625c37eef714ae8aeee3beeb4d4e0b3b6d4b0d214a0d0de",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\understat_schedule_2018.csv",
+        "source_url": "https://understat.com/league/EPL/2018",
+        "sha256": "37e41c37da5c4d8e0fca08a4440ae7d3ec1393e83045b3cc8fcd8dbed3327118",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      },
+      {
+        "file": "phase_b\\raw\\understat_schedule_2019.csv",
+        "source_url": "https://understat.com/league/EPL/2019",
+        "sha256": "0d6d302ded2c3d4f450d0d9840baa54f3968d8c4c2f6d49fc84f0e6e2d080c2e",
+        "downloaded_this_run": false,
+        "retrieved_at_utc": null
+      }
+    ],
+    "coverage": [
+      {
+        "season": "2005-2006",
+        "matches": 380,
+        "xg_matches": 0,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2006-2007",
+        "matches": 380,
+        "xg_matches": 0,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2007-2008",
+        "matches": 380,
+        "xg_matches": 0,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2008-2009",
+        "matches": 380,
+        "xg_matches": 0,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2009-2010",
+        "matches": 380,
+        "xg_matches": 0,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2010-2011",
+        "matches": 380,
+        "xg_matches": 0,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2011-2012",
+        "matches": 380,
+        "xg_matches": 0,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2012-2013",
+        "matches": 380,
+        "xg_matches": 0,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2013-2014",
+        "matches": 380,
+        "xg_matches": 0,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2014-2015",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2015-2016",
+        "matches": 380,
+        "xg_matches": 367,
+        "xg_date_rejections": 13,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2016-2017",
+        "matches": 380,
+        "xg_matches": 367,
+        "xg_date_rejections": 13,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2017-2018",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2018-2019",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2019-2020",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2020-2021",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2021-2022",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2022-2023",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2023-2024",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2024-2025",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      },
+      {
+        "season": "2025-2026",
+        "matches": 380,
+        "xg_matches": 380,
+        "xg_date_rejections": 0,
+        "bet365_preclosing_matches": 380
+      }
+    ],
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "policy": "No imputation of observed data; pre-2014 and date-disputed xG are missing. Original Understat dates retained. Cached source retrieval times unknown (null)."
+  },
+  "results": {
+    "Elo expanded history": {
+      "n": 380,
+      "log_loss": 1.0278118118337323,
+      "rps": 0.20964499992224425,
+      "brier": 0.6185235111313554,
+      "accuracy_argmax_pct": 47.37,
+      "draws_predicted": 0
+    },
+    "Elo 2020 history": {
+      "n": 380,
+      "log_loss": 1.0303944201999553,
+      "rps": 0.2100975985168802,
+      "brier": 0.6203633895532549,
+      "accuracy_argmax_pct": 47.63,
+      "draws_predicted": 0
+    },
+    "Poisson": {
+      "n": 380,
+      "log_loss": 1.0369791843354632,
+      "rps": 0.21014960795698504,
+      "brier": 0.619997772974709,
+      "accuracy_argmax_pct": 46.58,
+      "draws_predicted": 0
+    },
+    "Dixon-Coles": {
+      "n": 380,
+      "log_loss": 1.0363479833856701,
+      "rps": 0.21010743213887664,
+      "brier": 0.6194765288395504,
+      "accuracy_argmax_pct": 46.32,
+      "draws_predicted": 0
+    },
+    "Opponent-adjusted xG Poisson": {
+      "n": 380,
+      "log_loss": 1.03493924739768,
+      "rps": 0.21003151981131693,
+      "brier": 0.6216302380977203,
+      "accuracy_argmax_pct": 48.68,
+      "draws_predicted": 0
+    },
+    "Ordinal logit (10 features)": {
+      "n": 380,
+      "log_loss": 1.027959696966019,
+      "rps": 0.20925764481834544,
+      "brier": 0.6185101141892182,
+      "accuracy_argmax_pct": 47.89,
+      "draws_predicted": 0
+    },
+    "Market residual (pre-closing)": {
+      "n": 380,
+      "log_loss": 1.020239338934668,
+      "rps": 0.20609685460653282,
+      "brier": 0.612784430383359,
+      "accuracy_argmax_pct": 49.74,
+      "draws_predicted": 0
+    },
+    "Bet365 pre-closing": {
+      "n": 380,
+      "log_loss": 1.018547433594444,
+      "rps": 0.20574653794193815,
+      "brier": 0.6115122077213379,
+      "accuracy_argmax_pct": 48.95,
+      "draws_predicted": 0
+    },
+    "Bet365 closing": {
+      "n": 380,
+      "log_loss": 1.013128138181448,
+      "rps": 0.20462532574423786,
+      "brier": 0.608242745873826,
+      "accuracy_argmax_pct": 49.74,
+      "draws_predicted": 0
+    },
+    "Market average closing": {
+      "n": 380,
+      "log_loss": 1.0117668726695337,
+      "rps": 0.20449146861486855,
+      "brier": 0.6077370146246498,
+      "accuracy_argmax_pct": 49.47,
+      "draws_predicted": 0
+    },
+    "Existing production ensemble": {
+      "n": 380,
+      "log_loss": 1.0401959419250488,
+      "rps": 0.21185667951657994,
+      "brier": 0.6256302534218975,
+      "accuracy_argmax_pct": 49.21,
+      "draws_predicted": 0
+    },
+    "Existing CatBoost (uncalibrated)": {
+      "n": 380,
+      "log_loss": 1.036651838960259,
+      "rps": 0.2111246287812721,
+      "brier": 0.6235391852233946,
+      "accuracy_argmax_pct": 49.21,
+      "draws_predicted": 0
+    },
+    "Existing XGBoost (uncalibrated)": {
+      "n": 380,
+      "log_loss": 1.044445514678955,
+      "rps": 0.21310042974991944,
+      "brier": 0.6277634573608915,
+      "accuracy_argmax_pct": 48.68,
+      "draws_predicted": 0
+    },
+    "Existing LightGBM (uncalibrated)": {
+      "n": 380,
+      "log_loss": 1.046636855771794,
+      "rps": 0.21416012777392257,
+      "brier": 0.6295929342500185,
+      "accuracy_argmax_pct": 49.21,
+      "draws_predicted": 2
+    },
+    "Existing MatchOrdinalNet (uncalibrated)": {
+      "n": 380,
+      "log_loss": 1.1925748586654663,
+      "rps": 0.23906020241101947,
+      "brier": 0.7118007998972323,
+      "accuracy_argmax_pct": 46.32,
+      "draws_predicted": 46
+    }
+  },
+  "comparisons": [
+    {
+      "model": "Opponent-adjusted xG Poisson",
+      "reference": "Existing production ensemble",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.005256785973442428,
+        "ci95": [
+          -0.020074789710104842,
+          0.01078406319417487
+        ]
+      },
+      "rps": {
+        "difference": -0.0018251597052630784,
+        "ci95": [
+          -0.006825469446332353,
+          0.0034837999854900907
+        ]
+      }
+    },
+    {
+      "model": "Opponent-adjusted xG Poisson",
+      "reference": "Bet365 pre-closing",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.016391813803235778,
+        "ci95": [
+          -0.0030716605329174393,
+          0.03588175378466702
+        ]
+      },
+      "rps": {
+        "difference": 0.004284981869378793,
+        "ci95": [
+          -0.001740710739352403,
+          0.010352976141093841
+        ]
+      }
+    },
+    {
+      "model": "Opponent-adjusted xG Poisson",
+      "reference": "Market average closing",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.02317237472814621,
+        "ci95": [
+          0.004834758545256011,
+          0.041601728327313986
+        ]
+      },
+      "rps": {
+        "difference": 0.005540051196448361,
+        "ci95": [
+          -0.00037464564367775834,
+          0.011679554571053187
+        ]
+      }
+    },
+    {
+      "model": "Market residual (pre-closing)",
+      "reference": "Bet365 pre-closing",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0016919053402240098,
+        "ci95": [
+          -0.0007865859558480021,
+          0.004283589938224888
+        ]
+      },
+      "rps": {
+        "difference": 0.0003503166645947014,
+        "ci95": [
+          -0.00027538085502689644,
+          0.0010248248726158035
+        ]
+      }
+    },
+    {
+      "model": "Elo expanded history",
+      "reference": "Elo 2020 history",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0025826083662229206,
+        "ci95": [
+          -0.008003985740708493,
+          0.0028774438074205197
+        ]
+      },
+      "rps": {
+        "difference": -0.00045259859463598517,
+        "ci95": [
+          -0.0018488150896024203,
+          0.0009490390869758329
+        ]
+      }
+    },
+    {
+      "model": "Opponent-adjusted xG Poisson",
+      "reference": "Existing CatBoost (uncalibrated)",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0017125915625793254,
+        "ci95": [
+          -0.017183701217541356,
+          0.01440973016907296
+        ]
+      },
+      "rps": {
+        "difference": -0.0010931089699551715,
+        "ci95": [
+          -0.006183755404300902,
+          0.0042270770795135625
+        ]
+      }
+    },
+    {
+      "model": "Opponent-adjusted xG Poisson",
+      "reference": "Existing XGBoost (uncalibrated)",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.00950614344478301,
+        "ci95": [
+          -0.023582840180769428,
+          0.005683463035387725
+        ]
+      },
+      "rps": {
+        "difference": -0.0030689099386025363,
+        "ci95": [
+          -0.007883449593869604,
+          0.001869599447168628
+        ]
+      }
+    },
+    {
+      "model": "Opponent-adjusted xG Poisson",
+      "reference": "Existing LightGBM (uncalibrated)",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.011697608374114233,
+        "ci95": [
+          -0.028791618756659157,
+          0.00531221576880471
+        ]
+      },
+      "rps": {
+        "difference": -0.004128607962605671,
+        "ci95": [
+          -0.009273351194699296,
+          0.0011011700627842822
+        ]
+      }
+    },
+    {
+      "model": "Opponent-adjusted xG Poisson",
+      "reference": "Existing MatchOrdinalNet (uncalibrated)",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.15763563824673096,
+        "ci95": [
+          -0.21621263715133457,
+          -0.10106479956368866
+        ]
+      },
+      "rps": {
+        "difference": -0.02902868259970256,
+        "ci95": [
+          -0.042789511315561364,
+          -0.015390732519615275
+        ]
+      }
+    }
+  ],
+  "production_reference_sha256": {
+    "best_ensemble_meta.json": "339cb666c27ed7cac3cebd8e2331dee3d7696b3a2d8ba7bec6981c8175bd2d30",
+    "catboost_production.joblib": "07b1f4543c971939e49bcf047d61580d168b66fca6103a40b96bbd8f4e290847",
+    "xgboost_production.joblib": "672673a275b9c6e3fc9d9b156bcb35cf9443165963f183cea12291be2fa67c3c",
+    "lightgbm_production.joblib": "d0037857d97e379ef5683af367c061e2134e293281432ae42712db5a6acda389",
+    "scaler_production_61feat.joblib": "c53f98858401fd7cda0e75b5e8fdb57b3d8c8958cc42793b967c974490d0b893",
+    "ordinal_net_production.pt": "53dad20671438006bb6cf9c0edff1fb3e9fbe08a62be20df7a460899c54a284d",
+    "calibrator_phase5d.pt": "f295b63689e7043f9b4af06d5198eda298515d4a14edbb15c6393d1f6ee135e7"
+  },
+  "environment": {
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "scipy": "1.18.0",
+    "scikit-learn": "1.9.0",
+    "soccerdata": "1.9.1"
+  },
+  "production_changed": false
+}
