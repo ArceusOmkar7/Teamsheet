@@ -48,16 +48,21 @@ def _objective(theta, h, a, gh, ga, weights, n, dc, l2=0.1):
     if dc:
         rho = theta[-1]
         tau = dc_tau(gh, ga, lh, la, rho)
-        if (tau <= 0).any():
-            return np.inf, np.zeros_like(theta)
+        # A finite, differentiable barrier lets line search recover from invalid
+        # trial steps. Returning inf + zero gradient can falsely signal convergence.
+        eps = 1e-4
+        safe_tau = np.maximum(tau, eps)
+        delta = (tau - eps) / eps
+        log_tau = np.where(tau >= eps, np.log(safe_tau), np.log(eps) + delta - 0.5 * delta ** 2)
+        slope = np.where(tau >= eps, 1 / safe_tau, (1 - delta) / eps)
         m00, m01 = (gh == 0) & (ga == 0), (gh == 0) & (ga == 1)
         m10, m11 = (gh == 1) & (ga == 0), (gh == 1) & (ga == 1)
         dh = np.select([m00, m01], [-lh * la * rho, lh * rho], default=0.0)
         da = np.select([m00, m10], [-lh * la * rho, la * rho], default=0.0)
         dr = np.select([m00, m01, m10, m11], [-lh * la, lh, la, -np.ones_like(lh)], default=0.0)
-        rh, ra = rh + dh / tau, ra + da / tau
-        ll = ll + np.log(tau)
-        g_rho = [-np.sum(weights * dr / tau)]
+        rh, ra = rh + dh * slope, ra + da * slope
+        ll = ll + log_tau
+        g_rho = [-np.sum(weights * dr * slope)]
     rh, ra = weights * rh, weights * ra
     g_att = -(np.bincount(h, rh, minlength=n) + np.bincount(a, ra, minlength=n)) + 2 * l2 * att
     g_def = np.bincount(a, rh, minlength=n) + np.bincount(h, ra, minlength=n) + 2 * l2 * dfn
@@ -87,9 +92,16 @@ def fit_strengths(train, ref_date, xi, use_xg=False, dc=False):
         initial = np.r_[initial, 0.0]
         bounds += [(-0.2, 0.2)]
     result = minimize(_objective, initial, args=(h, a, gh, ga, weights, n, dc), jac=True,
-                      method="L-BFGS-B", bounds=bounds, options={"maxiter": 500, "ftol": 1e-10})
+                      method="L-BFGS-B", bounds=bounds,
+                      options={"maxiter": 1000, "maxls": 100, "ftol": 1e-12, "gtol": 1e-6})
     if not result.success or not np.isfinite(result.fun):
         raise RuntimeError(f"Strength fit failed at {ref_date}: {result.message}")
+    projected = result.jac.copy()
+    for i, (lower, upper) in enumerate(bounds):
+        if (result.x[i] <= lower + 1e-7 and projected[i] > 0) or (result.x[i] >= upper - 1e-7 and projected[i] < 0):
+            projected[i] = 0
+    if np.abs(projected).max() > max(.001, 1e-4 * weights.sum()):
+        raise RuntimeError(f"False strength convergence at {ref_date}: projected gradient {np.abs(projected).max()}")
     return idx, result.x
 
 

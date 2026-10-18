@@ -90,6 +90,21 @@ def test_fits_refuse_future_or_same_day_results():
         fit_strengths(frame, pd.Timestamp("2024-01-01"), 0.004)
 
 
+def test_real_dc_fit_does_not_falsely_converge_at_initialization():
+    path = DATA_DIR / "phase_b/history.csv"
+    if not path.exists():
+        pytest.skip("Requires verified historical sources")
+    matches = pd.read_csv(path, parse_dates=["date"])
+    ref = pd.Timestamp("2022-08-05")
+    train = matches[(matches.date < ref) & (matches.date >= ref - pd.Timedelta(days=1095))]
+    idx, theta = fit_strengths(train, ref, .001, dc=True)
+    gh, ga = train[["home_goals", "away_goals"]].to_numpy(float).T
+    weights = np.exp(-.001 * (ref - train.date).dt.days.to_numpy())
+    _, gradient = _objective(theta, train.home_team_id.map(idx).to_numpy(), train.away_team_id.map(idx).to_numpy(),
+                             gh, ga, weights, len(idx), True)
+    assert np.abs(gradient).max() < .1
+
+
 def test_future_result_changes_do_not_change_prior_elo():
     rows = pd.DataFrame({"match_id": ["a", "b", "c"], "season": ["2020-2021"] * 3,
                          "date": pd.to_datetime(["2020-09-01", "2020-09-08", "2020-09-15"]),

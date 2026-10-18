@@ -22,7 +22,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.data_collection.historical_backfill import OUT_DIR
-from src.models.benchmark import LABELS, log_loss_per_match, rps_per_match, summarize
+from src.models.benchmark import LABELS, brier_per_match, log_loss_per_match, rps_per_match, summarize
 from src.models.phase_b_models import (
     MarketResidual, OrdinalLogit, PROB_COLS, elo_features, strength_forecasts,
 )
@@ -233,22 +233,32 @@ def evaluate(matches, selection):
     ensemble = ProductionEnsemble()
     mf = pd.read_csv(PROCESSED_DIR / "match_features.csv").set_index("match_id").loc[test.index]
     forecasts["Existing production ensemble"] = pd.DataFrame(ensemble.predict_proba(mf[ensemble.feature_names]), index=test.index, columns=PROB_COLS)
+    components = ["Existing CatBoost (uncalibrated)", "Existing XGBoost (uncalibrated)",
+                  "Existing LightGBM (uncalibrated)", "Existing MatchOrdinalNet (uncalibrated)"]
+    for name, probs in zip(components, ensemble.predict_base_probabilities(mf[ensemble.feature_names])):
+        forecasts[name] = pd.DataFrame(probs, index=test.index, columns=PROB_COLS)
     y = test.result_label.map(LABELS)
     rows = {}
     predictions = []
     for family, probs in forecasts.items():
-        if not np.isfinite(probs.to_numpy()).all() or not np.allclose(probs.sum(axis=1), 1):
+        if not np.isfinite(probs.to_numpy()).all() or (probs.to_numpy() < 0).any() or not np.allclose(probs.sum(axis=1), 1):
             raise ValueError(f"Invalid predictions: {family}")
         rows[family] = summarize(probs.loc[:, PROB_COLS].to_numpy(), y.loc[probs.index].to_numpy())
+        for metric, fn in [("log_loss", log_loss_per_match), ("rps", rps_per_match), ("brier", brier_per_match)]:
+            rows[family][metric] = float(fn(probs[PROB_COLS].to_numpy(), y.loc[probs.index].to_numpy()).mean())
         predictions.append(probs.assign(model=family).reset_index())
     winner = selection["validation_winner_standalone"]
     pairs = [(winner, "Existing production ensemble"), (winner, "Bet365 pre-closing"),
              (winner, "Market average closing"), ("Market residual (pre-closing)", "Bet365 pre-closing"),
              ("Elo expanded history", "Elo 2020 history")]
+    pairs += [(winner, component) for component in components]
     comparisons = [{"model": a, "reference": b, **paired_week_bootstrap(matches, forecasts[a], forecasts[b])} for a, b in pairs]
     provenance = json.loads((OUT_DIR / "provenance.json").read_text(encoding="utf-8"))
     result = {"generated_at_utc": datetime.now(timezone.utc).isoformat(), "selection": selection,
-              "data_coverage": provenance["coverage"], "results": rows, "comparisons": comparisons,
+              "data_coverage": provenance["coverage"], "source_provenance": provenance, "results": rows, "comparisons": comparisons,
+              "production_reference_sha256": {name: sha256(ensemble.models_dir / name) for name in [
+                  "best_ensemble_meta.json", "catboost_production.joblib", "xgboost_production.joblib", "lightgbm_production.joblib",
+                  "scaler_production_61feat.joblib", "ordinal_net_production.pt", "calibrator_phase5d.pt"]},
               "environment": {p: importlib.metadata.version(p) for p in ["numpy", "pandas", "scipy", "scikit-learn", "soccerdata"]},
               "production_changed": False}
     pd.concat(predictions).to_csv(OUT_DIR / "retrospective_predictions.csv", index=False)
@@ -279,6 +289,7 @@ def to_markdown(result):
              "- More-history ablation compares the expanded-history Elo family with a separately tuned 2020-start family; both rating warm-up and classifier training history differ. It does not isolate a single causal effect.",
              "- Paired 95% intervals use 2,000 calendar-week block bootstrap resamples (seed 0); intervals are unadjusted for multiple comparisons.",
              "- Production models and the canonical `docs/benchmark_2025_2026.md` are unchanged.", "",
+             "- Existing tree/neural component rows use their current raw probabilities, without new individual calibration or retraining. They are retrospective references, not extra candidates selected on this season.", "",
              "Sources: [Football-Data](https://football-data.co.uk/englandm.php), "
              "[Understat](https://understat.com/league/EPL/2014), "
              "[schedule adapter](https://soccerdata.readthedocs.io/en/latest/reference/understat.html), "
