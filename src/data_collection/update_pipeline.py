@@ -4,10 +4,9 @@ src/data_collection/update_pipeline.py
 Automated Delta Data Ingestion & Daily Pipeline Orchestrator.
 
 Key design principles:
-1. Zero-Redundant-Request Guarantee:
-   Checks the latest match date in the local database against the current date.
-   Performs a lightweight HTTP HEAD / Last-Modified check against Football-Data.co.uk.
-   If 0 new matches have occurred, exits in <100ms with zero scraping or API calls.
+1. Verified source freshness:
+   HTTP HEAD validators are checked against hashes of downloaded files.
+   Missing validators trigger a refresh; network failures never mean up to date.
 
 2. Targeted Selective Ingestion:
    Only queries missing seasons (e.g. 2025-2026 and 2026-2027), leaving completed
@@ -48,7 +47,7 @@ from src.utils.config import (
     TARGET_LEAGUE,
     DB_PATH
 )
-from src.data_collection.football_data_fetcher import fetch_football_data, parse_and_combine_football_data
+from src.data_collection.football_data_fetcher import fetch_football_data, parse_and_combine_football_data, remote_matches_cache
 from src.data_collection.weather_fetcher import fetch_weather_fast
 from src.data_collection.availability_fetcher import fetch_fpl_bootstrap
 from src.preprocessing.build_schema import build_schema_tables
@@ -92,7 +91,7 @@ def check_for_missing_data() -> Dict[str, Any]:
     if latest_date is None:
         return {
             "status": "DELTA_DETECTED",
-            "missing_games_estimate": 2320,
+            "missing_games_estimate": None,
             "missing_seasons": list(FOOTBALL_DATA_SEASONS.keys()),
             "latest_db_date": "None",
             "reason": "Initial setup: No local database found."
@@ -109,12 +108,17 @@ def check_for_missing_data() -> Dict[str, Any]:
     # Check remote HTTP headers for active season
     url = f"https://football-data.co.uk/mmz4281/{active_season_code}/E0.csv"
     remote_modified = None
+    remote_headers = {}
     try:
         res = requests.head(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10, allow_redirects=True)
         if res.status_code == 200:
             remote_modified = res.headers.get("Last-Modified")
+            remote_headers = res.headers
+        else:
+            raise RuntimeError(f"HTTP {res.status_code}")
     except Exception as e:
-        print(f"[Ingestion] Notice: Remote check for {active_season_code} returned: {e}")
+        return {"status": "REMOTE_UNVERIFIED", "missing_seasons": [], "latest_db_date": str(latest_date),
+                "reason": f"Could not verify {url}: {e}"}
 
     # Check which seasons are missing from raw directory
     missing_seasons = []
@@ -125,6 +129,10 @@ def check_for_missing_data() -> Dict[str, Any]:
 
     # If all season files exist, check if the active season has new matches
     if not missing_seasons:
+        if not remote_matches_cache(active_local_path, remote_headers):
+            return {"status": "DELTA_DETECTED", "missing_games_estimate": None,
+                    "missing_seasons": [active_season_name], "latest_db_date": str(latest_date),
+                    "reason": "Remote validators changed, are missing, or cache has not been verified."}
         if active_local_path.exists():
             try:
                 active_df = pd.read_csv(active_local_path).dropna(subset=["Date", "HomeTeam", "AwayTeam"], how="any").copy()
@@ -133,13 +141,19 @@ def check_for_missing_data() -> Dict[str, Any]:
                 
                 # If the latest match in database is >= latest finished match on football-data
                 if active_max_date and active_max_date <= latest_date:
+                    from src.data_collection.data_quality import coverage_report
+                    quality = coverage_report()
+                    if quality.get("missing_player_matches", 0) or quality.get("missing_xg_matches", 0):
+                        return {"status": "DELTA_DETECTED", "missing_games_estimate": None,
+                                "missing_seasons": [active_season_name], "latest_db_date": str(latest_date),
+                                "reason": "Results cache unchanged but player/xG coverage is incomplete."}
                     return {
                         "status": "UP_TO_DATE",
                         "missing_games_estimate": 0,
                         "missing_seasons": [],
                         "latest_db_date": str(latest_date),
                         "days_since_latest_match": days_diff,
-                        "reason": f"Database matches match latest available fixture ({active_max_date})."
+                        "reason": f"Processed results match the HTTP-verified Football-Data cache ({active_max_date}); coverage is reported separately."
                     }
                 else:
                     # Some matches in active season are not yet in DB
@@ -151,7 +165,7 @@ def check_for_missing_data() -> Dict[str, Any]:
 
     return {
         "status": "DELTA_DETECTED",
-        "missing_games_estimate": max(1, len(missing_seasons) * 38),
+        "missing_games_estimate": None,
         "missing_seasons": missing_seasons,
         "latest_db_date": str(latest_date),
         "days_since_latest_match": days_diff,
@@ -177,7 +191,7 @@ def sync_understat_delta(missing_seasons: List[str]) -> List[str]:
                 old_m = pd.read_csv(m_out)
                 comb_m = pd.concat([old_m, new_matches], ignore_index=True)
                 if "game_id" in comb_m.columns:
-                    comb_m = comb_m.drop_duplicates(subset=["game_id"])
+                    comb_m = comb_m.drop_duplicates(subset=["game_id"], keep="last")
                 comb_m.to_csv(m_out, index=False)
                 print(f"  Enriched Understat matches (now {len(comb_m)} total rows)")
             else:
@@ -188,7 +202,7 @@ def sync_understat_delta(missing_seasons: List[str]) -> List[str]:
         # 2. Update Player Match Logs (failures are returned, never swallowed)
         try:
             codes = [FOOTBALL_DATA_SEASONS.get(s, s) for s in missing_seasons]
-            fetch_player_logs(codes)
+            fetch_player_logs(codes, understat=understat)
             added = merge_into_raw()
             print(f"  Understat player match logs: merged {added} new rows")
         except Exception as e:
@@ -198,12 +212,25 @@ def sync_understat_delta(missing_seasons: List[str]) -> List[str]:
         errors.append(f"understat module: {e}")
     return errors
 
-def run_ingestion_pipeline(force: bool = False) -> Dict[str, Any]:
+def _with_live_evaluation(result, enabled):
+    """Each normal ingestion/check also advances the isolated prospective ledger."""
+    if enabled:
+        try:
+            from src.pipeline.live_evaluation import run
+            result["live_evaluation"] = run()
+        except Exception as exc:
+            result["live_evaluation"] = {"status": "blocked", "error": str(exc)}
+            result["success"] = False
+            print(f"[Ingestion] Prospective evaluation blocked: {exc}")
+    return result
+
+
+def run_ingestion_pipeline(force: bool = False, evaluate_live: bool = True) -> Dict[str, Any]:
     """
     Main orchestration entry point:
     1. Checks delta.
-    2. If up to date, exits immediately without redundant calls.
-    3. If missing games exist, selectively ingests delta and rebuilds downstream features.
+    2. Reuses verified result files and checks player/xG coverage.
+    3. Rebuilds changed data, then advances the isolated live evaluation ledger.
     """
     print("\n=======================================================")
     print("   PREMIER LEAGUE AUTOMATED DELTA INGESTION PIPELINE   ")
@@ -215,16 +242,21 @@ def run_ingestion_pipeline(force: bool = False) -> Dict[str, Any]:
     print(f"  Latest DB Date: {delta['latest_db_date']}")
     print(f"  Reason: {delta['reason']}")
     
+    from src.data_collection.data_quality import coverage_report
+    if delta["status"] == "REMOTE_UNVERIFIED" and not force:
+        return {"success": False, "updated": False, "errors": [delta["reason"]], "data_quality": coverage_report()}
     if delta["status"] == "UP_TO_DATE" and not force:
-        print("\n[Ingestion] ZERO redundant requests made. System is 100% up to date.")
+        quality = coverage_report()
+        print("\n[Ingestion] Results cache verified by HTTP headers; see data_quality for source gaps.")
         print("=======================================================\n")
-        return {
-            "success": True,
+        return _with_live_evaluation({
+            "success": quality["processed_data_complete"],
             "updated": False,
-            "message": "System is already up to date. No requests sent.",
+            "message": "Results cache unchanged; HTTP HEAD used to verify it.",
+            "data_quality": quality,
             "latest_db_date": delta["latest_db_date"],
             "elapsed_seconds": round(time.time() - start_time, 2)
-        }
+        }, evaluate_live)
 
     missing_seasons = delta.get("missing_seasons", [])
     if not missing_seasons and force:
@@ -233,7 +265,7 @@ def run_ingestion_pipeline(force: bool = False) -> Dict[str, Any]:
     print(f"\n[Ingestion Action] Commencing selective ingestion for {len(missing_seasons)} season(s): {missing_seasons}")
 
     # 1. Selective Football-Data download
-    fetch_football_data(force_all=False, target_seasons=missing_seasons)
+    fetch_football_data(force_all=force, target_seasons=missing_seasons)
     parse_and_combine_football_data()
 
     # 2. Weather Delta Fetch
@@ -267,15 +299,17 @@ def run_ingestion_pipeline(force: bool = False) -> Dict[str, Any]:
     print(f"  New Latest Date: {new_info['latest_date']}")
     print("=======================================================\n")
 
-    return {
-        "success": not ingestion_errors,
+    quality = coverage_report()
+    return _with_live_evaluation({
+        "success": not ingestion_errors and quality["processed_data_complete"],
+        "data_quality": quality,
         "errors": ingestion_errors,
         "updated": True,
         "total_matches": new_info["total_matches"],
         "latest_db_date": str(new_info["latest_date"]),
         "elapsed_seconds": elapsed
-    }
+    }, evaluate_live)
 
 if __name__ == "__main__":
     force_run = "--force" in sys.argv
-    run_ingestion_pipeline(force=force_run)
+    run_ingestion_pipeline(force=force_run, evaluate_live="--no-live-evaluation" not in sys.argv)

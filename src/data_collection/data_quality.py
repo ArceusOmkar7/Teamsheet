@@ -1,0 +1,84 @@
+"""Report observed active-season coverage without hiding missing source data.
+
+Inputs: processed matches/player logs/features and raw Understat schedule.
+Outputs: coverage counts, missing IDs, constant-feature diagnostics; no imputation.
+Decision: completeness is a data check, not a claim that custom-fixture inputs or
+legacy models are production-ready. Source-feed disagreement remains explicit.
+Run: python -m src.data_collection.data_quality
+"""
+
+import json
+from datetime import datetime, timezone
+
+import pandas as pd
+
+from src.preprocessing.entity_resolver import resolve_team_id
+from src.utils.config import PROCESSED_DIR, RAW_STATS_DIR
+
+
+def coverage_report(processed_dir=PROCESSED_DIR, raw_stats_dir=RAW_STATS_DIR, season=None):
+    report = {"checked_at_utc": datetime.now(timezone.utc).isoformat(), "season": season,
+              "processed_data_complete": False, "errors": []}
+    try:
+        matches = pd.read_csv(processed_dir / "matches.csv")
+        if matches.empty:
+            raise ValueError("No processed matches")
+        season = season or str(matches.season.max())
+        current = matches[matches.season.eq(season)].copy()
+        if current.empty:
+            raise ValueError(f"No processed matches for {season}")
+        if current.match_id.duplicated().any():
+            raise ValueError("Duplicate processed match IDs")
+        report.update(season=season, processed_matches=len(current), latest_result_date=str(current.date.max()))
+        expected = set(current.match_id)
+        raw_path = raw_stats_dir / "understat_matches_raw.csv"
+        source = pd.read_csv(raw_path) if raw_path.exists() else pd.DataFrame()
+        game_map = {f"M_{int(m.game_id)}": f"{int(m.season_id)}_{resolve_team_id(m.home_team)}_VS_{resolve_team_id(m.away_team)}"
+                    for m in source.itertuples()} if not source.empty else {}
+        xg_missing = current.loc[current[["home_xg", "away_xg"]].isna().any(axis=1), "match_id"].tolist()
+        player_path = processed_dir / "player_match_stats.csv"
+        if player_path.exists():
+            stats = pd.read_csv(player_path, usecols=lambda col: col in ["match_id", "team_id", "player_id", "shots_on_target"])
+            report["observed_shots_on_target_rows"] = int(stats.shots_on_target.notna().sum()) if "shots_on_target" in stats else 0
+            report["legacy_player_projection_inputs_available"] = report["observed_shots_on_target_rows"] > 0
+            stats["match_id"] = stats.match_id.map(game_map).fillna(stats.match_id)
+            counts = stats.groupby(["match_id", "team_id"]).player_id.nunique().to_dict()
+        else:
+            counts = {}
+        player_missing = [m.match_id for m in current.itertuples()
+                          if counts.get((m.match_id, m.home_team_id), 0) < 11
+                          or counts.get((m.match_id, m.away_team_id), 0) < 11]
+        feature_path = processed_dir / "match_features.csv"
+        missing_features, constant = list(expected), []
+        if feature_path.exists():
+            features = pd.read_csv(feature_path)
+            features = features[features.match_id.isin(expected)]
+            missing_features = sorted(expected - set(features.match_id))
+            lineup = [c for c in features if "expected_" in c or "starter_availability" in c or "fatigue" in c or "bench_quality" in c]
+            constant = [c for c in lineup if len(features) >= 20 and features[c].nunique(dropna=False) <= 1]
+        extra = []
+        if not source.empty:
+            source = source[(source.season_id.astype(str).str.replace(r"\.0$", "", regex=True) == season[:4])
+                            & source.is_result.astype(str).str.lower().eq("true")]
+            ids = {f"{season[:4]}_{resolve_team_id(m.home_team)}_VS_{resolve_team_id(m.away_team)}" for m in source.itertuples()}
+            extra = sorted(ids - expected)
+            report["understat_completed_matches"] = len(ids)
+        report.update(missing_xg_matches=len(xg_missing), missing_xg_match_ids=xg_missing,
+                      missing_player_matches=len(player_missing), missing_player_match_ids=player_missing,
+                      missing_feature_matches=len(missing_features), missing_feature_match_ids=missing_features,
+                      understat_results_not_in_processed=len(extra), unmerged_result_match_ids=extra,
+                      constant_lineup_features=constant)
+        quarantine_path = processed_dir / "player_features_quarantine.csv"
+        report["quarantined_player_feature_rows"] = len(pd.read_csv(quarantine_path)) if quarantine_path.exists() else 0
+        report["processed_data_complete"] = not (xg_missing or player_missing or missing_features or extra)
+        report["status"] = "complete" if report["processed_data_complete"] else "incomplete"
+    except (OSError, ValueError, KeyError) as exc:
+        report["errors"].append(str(exc))
+        report["status"] = "unverified"
+    return report
+
+
+if __name__ == "__main__":
+    result = coverage_report()
+    (PROCESSED_DIR / "data_quality.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(json.dumps(result, indent=2))

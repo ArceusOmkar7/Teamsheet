@@ -21,9 +21,11 @@ Output Tables (data/processed/):
   match_labels.csv       — 1,900 rows: result_label, goal_difference, total_goals, over_2.5
   odds.csv               — 1,900 rows: Bet365 home/draw/away pre-closing odds (B365H/D/A, Fri/Tue) + implied probs
 
-Performance Score Formula (from PLAN.md §5):
+Legacy Derived Performance Index (not an observed fantasy score):
   score = 2*(min/90) + 4*goals + 3*assists + 0.5*sot + 0.3*kp + ... − 1*yellow − 3*red
           + 2*(clean_sheet_bonus for GK/DEF ≥ 60 min)
+  Missing SOT stays NaN in observed statistics. A separately named shot_activity_proxy
+  preserves the historical index definition for model compatibility; proxy use is flagged.
 
 Run directly:
   uv run python -m src.preprocessing.build_schema
@@ -36,6 +38,12 @@ import sqlite3
 from pathlib import Path
 from src.utils.config import RAW_FOOTBALL_DATA_DIR, RAW_AVAILABILITY_DIR, RAW_WEATHER_DIR, RAW_STATS_DIR, PROCESSED_DIR, EPL_STADIUMS
 from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
+
+def observed_understat_counts(row):
+    """Unknown measurements stay missing; a shot count cannot supply shots on target."""
+    return {key: float(row[key]) if key in row and pd.notna(row[key]) else np.nan
+            for key in ["shots_on_target", "yellow_cards", "red_cards"]}
+
 
 def calculate_performance_score(row):
     """
@@ -50,7 +58,11 @@ def calculate_performance_score(row):
     minutes = row.get("minutes_played", 0) or 0
     goals = row.get("goals", 0) or 0
     assists = row.get("assists", 0) or 0
-    sot = row.get("shots_on_target", 0) or 0
+    # This is a derived legacy index, not an observed fantasy score. Its shot
+    # activity proxy preserves model compatibility but never becomes sourced SOT.
+    sot = row.get("shots_on_target", 0)
+    sot = float(sot) if pd.notna(sot) else 0.0
+    shot_activity_proxy = row.get("shot_activity_proxy", 0) or 0
     key_passes = row.get("key_passes", 0) or 0
     dribbles = row.get("successful_dribbles", 0) or 0
     prog_passes = row.get("progressive_passes", 0) or 0
@@ -59,8 +71,10 @@ def calculate_performance_score(row):
     interceptions = row.get("interceptions", 0) or 0
     clearances = row.get("clearances", 0) or 0
     aerials = row.get("aerials_won", 0) or 0
-    yellows = row.get("yellow_cards", 0) or 0
-    reds = row.get("red_cards", 0) or 0
+    yellows = row.get("yellow_cards", 0)
+    reds = row.get("red_cards", 0)
+    yellows = float(yellows) if pd.notna(yellows) else 0.0
+    reds = float(reds) if pd.notna(reds) else 0.0
     
     pos = str(row.get("position", "")).upper()
     is_def_gk = any(p in pos for p in ["GK", "DEF", "CB", "LB", "RB", "WB"])
@@ -72,6 +86,7 @@ def calculate_performance_score(row):
         + 4.0 * goals
         + 3.0 * assists
         + 0.5 * sot
+        + 0.5 * shot_activity_proxy
         + 0.3 * key_passes
         + 0.2 * dribbles
         + 0.1 * prog_passes
@@ -351,8 +366,9 @@ def build_schema_tables():
             assists = int(row.get("assists", 0) or 0)
             shots = int(row.get("shots", 0) or 0)
             key_passes = int(row.get("key_passes", 0) or 0)
-            yellows = int(row.get("yellow_cards", 0) or 0)
-            reds = int(row.get("red_cards", 0) or 0)
+            observed = observed_understat_counts(row)
+            yellows, reds = observed["yellow_cards"], observed["red_cards"]
+            shot_proxy = int(shots * 0.4) if pd.isna(observed["shots_on_target"]) else 0
             xg = float(row.get("xg", 0.0) or 0.0)
             xa = float(row.get("xa", 0.0) or 0.0)
             
@@ -360,7 +376,8 @@ def build_schema_tables():
                 "minutes_played": minutes,
                 "goals": goals,
                 "assists": assists,
-                "shots_on_target": int(shots * 0.4), # estimate
+                "shots_on_target": observed["shots_on_target"],
+                "shot_activity_proxy": shot_proxy,
                 "key_passes": key_passes,
                 "yellow_cards": yellows,
                 "red_cards": reds,
@@ -384,7 +401,8 @@ def build_schema_tables():
                 "xg": xg,
                 "xa": xa,
                 "shots": shots,
-                "shots_on_target": int(shots * 0.4),
+                "shots_on_target": observed["shots_on_target"],
+                "shot_activity_proxy": shot_proxy,
                 "key_passes": key_passes,
                 "passes_attempted": np.nan,
                 "passes_completed": np.nan,
@@ -407,7 +425,9 @@ def build_schema_tables():
                 "penalties_scored": np.nan,
                 "penalties_missed": np.nan,
                 "rating": np.nan,
-                "performance_score": score
+                "performance_score": score,
+                "performance_score_source": "derived_legacy_index",
+                "performance_score_uses_shot_proxy": pd.isna(observed["shots_on_target"])
             })
             
             # Lineups

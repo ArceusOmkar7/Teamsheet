@@ -27,12 +27,21 @@ router = APIRouter(prefix="/api")
 
 @router.get("/health")
 def health_check(request: Request):
+    from src.data_collection.data_quality import coverage_report
     has_predictor = hasattr(request.app.state, "predictor") and request.app.state.predictor is not None
     return {
         "status": "online",
         "service": "Premier League Match Prediction API",
-        "predictor_initialized": has_predictor
+        "predictor_initialized": has_predictor,
+        "data_quality": coverage_report()
     }
+
+
+@router.get("/data/coverage")
+def get_data_coverage():
+    """Observed data coverage; API liveness alone does not imply fresh model inputs."""
+    from src.data_collection.data_quality import coverage_report
+    return coverage_report()
 
 def _load_team_status():
     """Helper to determine active, promoted, and relegated teams from matches database."""

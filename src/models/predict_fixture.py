@@ -86,6 +86,11 @@ class FixturePredictor:
         self.pf_df = pd.read_csv(PROCESSED_DIR / "player_features.csv")
         self.players_df = pd.read_csv(PROCESSED_DIR / "players.csv")
         self.squads_df = pd.read_csv(PROCESSED_DIR / "squad_membership.csv")
+        self.player_projection_warning = None
+        observations = pd.read_csv(PROCESSED_DIR / "player_match_stats.csv",
+                                   usecols=lambda col: col == "shots_on_target")
+        if observations.empty or "shots_on_target" not in observations or observations.shots_on_target.notna().sum() == 0:
+            self.player_projection_warning = "Player projections are unavailable because required historical inputs are missing."
 
         # Build comprehensive player name map (Understat + FPL)
         self.player_name_map = {}
@@ -420,11 +425,14 @@ class FixturePredictor:
                 "edges": betting_edges
             },
             "players": player_projections,
+            "player_projection_warning": self.player_projection_warning,
             "relegation_warning": match_row.get("relegation_warning", None)
         }
 
     def _predict_team_players(self, team_code: str, match_id: str) -> List[Dict[str, Any]]:
         """Extracts top squad players and runs PlayerMLP projections."""
+        if getattr(self, "player_projection_warning", None):
+            return []
         # Find player rows for this match, or latest available for this team
         m_players = self.pf_df[self.pf_df["match_id"] == match_id]
         if m_players.empty or len(m_players[m_players["team_id"] == team_code]) == 0:
@@ -456,6 +464,9 @@ class FixturePredictor:
             if col not in x_p_full.columns:
                 x_p_full[col] = 0.0
         x_p_full = x_p_full[expected_cols]
+        if not np.isfinite(x_p_full.to_numpy(dtype=float)).all():
+            self.player_projection_warning = "Player projections are unavailable because required historical inputs are missing."
+            return []
         
         x_p_scaled = self.scaler_p.transform(x_p_full.values)
         
@@ -529,6 +540,8 @@ class FixturePredictor:
             f"   {f['home_team_name']} ({f['home_team_code']}):",
         ]
         
+        if pred.get("player_projection_warning"):
+            lines.append(f"   {pred['player_projection_warning']}")
         for idx, pl in enumerate(pred["players"]["home_players"][:3], 1):
             lines.append(f"     {idx}. {pl['name']:<22} | Role: {pl['role']:<7} | Mins: {pl['expected_minutes']:2d} | Score: {pl['projected_fantasy_score']:4.1f} | GI%: {pl['goal_involvement_pct']:4.1f}%")
             

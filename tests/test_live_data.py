@@ -1,0 +1,171 @@
+"""Live-ingestion regression tests; all constructed fixtures stay in pytest tmp paths."""
+
+from types import SimpleNamespace
+import hashlib
+import json
+import pandas as pd
+import pytest
+
+from src.data_collection import update_pipeline as pipeline
+from src.data_collection.understat_player_fetcher import IngestionError, fetch_player_logs, merge_into_raw
+
+
+def test_remote_change_is_not_hidden_by_stale_local_csv(tmp_path, monkeypatch):
+    pd.DataFrame({"Date": ["01/10/2026"], "HomeTeam": ["Arsenal"], "AwayTeam": ["Chelsea"]}).to_csv(tmp_path / "E0_2627.csv", index=False)
+    monkeypatch.setattr(pipeline, "RAW_FOOTBALL_DATA_DIR", tmp_path)
+    monkeypatch.setattr(pipeline, "FOOTBALL_DATA_SEASONS", {"2026-2027": "2627"})
+    monkeypatch.setattr(pipeline, "get_latest_db_info", lambda: {"latest_date": pd.Timestamp("2026-10-01").date(), "total_matches": 1, "latest_season": "2026-2027"})
+    monkeypatch.setattr(pipeline.requests, "head", lambda *a, **k: SimpleNamespace(status_code=200, headers={"Last-Modified": "Mon, 12 Oct 2026 22:48:44 GMT"}))
+    result = pipeline.check_for_missing_data()
+    assert result["status"] == "DELTA_DETECTED"
+    assert "2026-2027" in result["missing_seasons"]
+
+
+class InvalidPlayerSource:
+    def read_schedule(self, **kwargs):
+        return pd.DataFrame({"game_id": [1]})
+
+    def read_player_match_stats(self, **kwargs):
+        return pd.DataFrame({"game_id": [1], "player_id": [1], "team_id": [1], "minutes": [90]})
+
+
+def test_anomalous_player_batch_is_not_persisted_as_done(tmp_path):
+    path = tmp_path / "logs.csv"
+    with pytest.raises(IngestionError):
+        fetch_player_logs(["2627"], out_path=path, understat=InvalidPlayerSource(), pause=0)
+    assert not path.exists()
+
+
+def test_merge_refuses_invalid_player_batches(tmp_path):
+    new = tmp_path / "new.csv"
+    raw = tmp_path / "raw.csv"
+    pd.DataFrame({"game_id": [1], "player_id": [1], "team_id": [1], "minutes": [90]}).to_csv(new, index=False)
+    with pytest.raises(IngestionError):
+        merge_into_raw(new, raw)
+    assert not raw.exists()
+
+
+def test_http_validator_is_bound_to_file_content(tmp_path):
+    from src.data_collection.football_data_fetcher import remote_matches_cache
+    path = tmp_path / "E0.csv"
+    path.write_bytes(b"test fixture,not project data")
+    meta = {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "etag": '"unit-v1"', "last_modified": None}
+    (tmp_path / "E0.csv.http.json").write_text(json.dumps(meta))
+    assert remote_matches_cache(path, {"ETag": '"unit-v1"'})
+    assert not remote_matches_cache(path, {"ETag": '"unit-v2"'})
+    assert not remote_matches_cache(path, {})
+    path.write_bytes(b"changed test fixture")
+    assert not remote_matches_cache(path, {"ETag": '"unit-v1"'})
+
+
+def test_network_failure_never_reports_up_to_date(monkeypatch):
+    monkeypatch.setattr(pipeline, "get_latest_db_info", lambda: {"latest_date": pd.Timestamp("2026-10-12").date(), "total_matches": 1, "latest_season": "2026-2027"})
+    def fail(*args, **kwargs):
+        raise ConnectionError("unit network failure")
+    monkeypatch.setattr(pipeline.requests, "head", fail)
+    assert pipeline.check_for_missing_data()["status"] == "REMOTE_UNVERIFIED"
+
+
+def test_invalid_download_does_not_overwrite_last_good_csv(tmp_path, monkeypatch):
+    from src.data_collection import football_data_fetcher as fetcher
+    path = tmp_path / "E0_2627.csv"
+    path.write_bytes(b"last good source fixture")
+    monkeypatch.setattr(fetcher, "RAW_FOOTBALL_DATA_DIR", tmp_path)
+    monkeypatch.setattr(fetcher, "FOOTBALL_DATA_SEASONS", {"2026-2027": "2627"})
+    monkeypatch.setattr(fetcher.requests, "get", lambda *a, **k: SimpleNamespace(content=b"<html>bad response</html>", raise_for_status=lambda: None))
+    with pytest.raises(ValueError, match="Invalid"):
+        fetcher.fetch_football_data()
+    assert path.read_bytes() == b"last good source fixture"
+
+
+def test_understat_schedule_refresh_replaces_future_placeholder(tmp_path, monkeypatch):
+    import sys
+    old = pd.DataFrame({"game_id": [1], "is_result": [False]})
+    old.to_csv(tmp_path / "understat_matches_raw.csv", index=False)
+    source = SimpleNamespace(read_schedule=lambda: pd.DataFrame({"game_id": [1], "is_result": [True]}))
+    monkeypatch.setitem(sys.modules, "soccerdata", SimpleNamespace(Understat=lambda **kwargs: source))
+    monkeypatch.setattr(pipeline, "RAW_STATS_DIR", tmp_path)
+    monkeypatch.setattr(pipeline, "fetch_player_logs", lambda *a, **k: {})
+    monkeypatch.setattr(pipeline, "merge_into_raw", lambda: 0)
+    assert pipeline.sync_understat_delta(["2026-2027"]) == []
+    assert bool(pd.read_csv(tmp_path / "understat_matches_raw.csv").is_result.iloc[0])
+
+
+def test_api_reports_data_incompleteness_separately_from_liveness(monkeypatch):
+    from src.api.routes import health_check, get_data_coverage
+    from src.data_collection import data_quality
+    monkeypatch.setattr(data_quality, "coverage_report", lambda: {"processed_data_complete": False, "status": "incomplete"})
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace()))
+    result = health_check(request)
+    assert result["status"] == "online"
+    assert result["data_quality"]["processed_data_complete"] is False
+    assert get_data_coverage()["status"] == "incomplete"
+
+
+def test_coverage_resolves_understat_and_canonical_match_ids(tmp_path):
+    from src.data_collection.data_quality import coverage_report
+    processed, raw = tmp_path / "processed", tmp_path / "raw"
+    processed.mkdir()
+    raw.mkdir()
+    canonical = "2026_ARS_VS_CHE"
+    pd.DataFrame([dict(match_id=canonical, season="2026-2027", date="2026-10-12",
+                       home_team_id="ARS", away_team_id="CHE", home_xg=1., away_xg=1.)]).to_csv(processed / "matches.csv", index=False)
+    pd.DataFrame([dict(match_id="M_123", team_id=t, player_id=f"{t}_{i}")
+                  for t in ["ARS", "CHE"] for i in range(11)]).to_csv(processed / "player_match_stats.csv", index=False)
+    pd.DataFrame({"match_id": [canonical]}).to_csv(processed / "match_features.csv", index=False)
+    pd.DataFrame([dict(game_id=123, season_id=2026, home_team="Arsenal", away_team="Chelsea", is_result=True)]).to_csv(raw / "understat_matches_raw.csv", index=False)
+    report = coverage_report(processed, raw)
+    assert report["missing_player_matches"] == 0
+    assert report["processed_data_complete"]
+
+
+def test_optional_player_measurements_stay_missing_and_legacy_index_is_explicit():
+    from src.preprocessing.build_schema import observed_understat_counts, calculate_performance_score
+    fields = observed_understat_counts({"shots": 5, "yellow_cards": 0})
+    assert pd.isna(fields["shots_on_target"])
+    assert pd.isna(fields["red_cards"])
+    assert fields["yellow_cards"] == 0
+    # Preserve the declared legacy index without passing a proxy off as observed SOT.
+    index = calculate_performance_score(dict(minutes_played=90, goals=1, shot_activity_proxy=2, **fields))
+    assert index == 7.0
+
+
+def test_player_projection_does_not_run_with_unsourced_required_history():
+    from src.models.predict_fixture import FixturePredictor
+    predictor = FixturePredictor.__new__(FixturePredictor)
+    predictor.player_projection_warning = "Required observed history missing"
+    assert predictor._predict_team_players("ARS", "unit") == []
+
+
+def test_no_upcoming_fixtures_are_invented_without_a_source(tmp_path):
+    from src.pipeline.fixture_pipeline import get_upcoming_fixture_slate
+    assert get_upcoming_fixture_slate(tmp_path / "does-not-exist.sqlite") == []
+
+
+def test_real_player_windows_preserve_unobserved_sot():
+    from src.utils.config import PROCESSED_DIR
+    from src.features.player_features import compute_player_features
+    from src.features.elo import compute_pre_match_elo
+    if not (PROCESSED_DIR / "player_match_stats.csv").exists():
+        pytest.skip("Requires locally ingested real observations")
+    stats = pd.read_csv(PROCESSED_DIR / "player_match_stats.csv")
+    player = stats.player_id.iloc[0]
+    sample = stats[stats.player_id.eq(player)].head(6).copy()
+    sample["shots_on_target"] = float("nan")  # explicitly unavailable measurement
+    matches = pd.read_csv(PROCESSED_DIR / "matches.csv")
+    features = compute_player_features(sample, matches, pd.read_csv(PROCESSED_DIR / "players.csv"),
+                                       pd.read_csv(PROCESSED_DIR / "player_labels.csv"),
+                                       pd.read_csv(PROCESSED_DIR / "team_features.csv"), compute_pre_match_elo(matches))
+    assert features.shots_on_target_last_5.iloc[1:].isna().all()
+
+
+def test_live_evaluation_hook_surfaces_failure_without_claiming_success(monkeypatch):
+    from src.pipeline import live_evaluation
+    def fail():
+        raise ValueError("unit missing xG")
+    monkeypatch.setattr(live_evaluation, "run", fail)
+    result = pipeline._with_live_evaluation({"success": True}, True)
+    assert result["success"] is False
+    assert result["live_evaluation"]["status"] == "blocked"
+    assert "missing xG" in result["live_evaluation"]["error"]
+    assert pipeline._with_live_evaluation({"success": True}, False) == {"success": True}

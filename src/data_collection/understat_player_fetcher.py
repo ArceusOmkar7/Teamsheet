@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 import pandas as pd
+import numpy as np
 
 from src.utils.config import RAW_STATS_DIR
 
@@ -48,6 +49,22 @@ class IngestionError(RuntimeError):
 def validate_match_rows(df: pd.DataFrame) -> List[str]:
     """Returns human-readable problems for one match's player rows (empty list = fine)."""
     problems = []
+    stat_fields = ["minutes", "goals", "assists", "shots", "xg", "xa", "key_passes"]
+    required = {"game_id", "player_id", "team_id", "position", *stat_fields}
+    if not required.issubset(df.columns):
+        return [f"missing columns: {sorted(required - set(df.columns))}"]
+    if df.empty or df.game_id.nunique() != 1:
+        problems.append("expected exactly one nonempty match")
+    if df[list(required)].isna().any().any():
+        problems.append("null player identity or minutes")
+    stats = df[stat_fields].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
+    if not np.isfinite(stats).all() or (stats < 0).any():
+        problems.append("missing/invalid sourced performance statistics")
+    if df.duplicated(["game_id", "player_id"]).any():
+        problems.append("duplicate player rows")
+    minutes = pd.to_numeric(df.minutes, errors="coerce")
+    if not np.isfinite(minutes).all() or not minutes.between(0, 130).all():
+        problems.append("invalid minutes")
     per_team = df.groupby("team_id").size()
     if len(per_team) != 2:
         problems.append(f"expected 2 teams, found {len(per_team)}")
@@ -90,7 +107,11 @@ def fetch_player_logs(
 
     done = set()
     if out_path.exists():
-        done = set(pd.read_csv(out_path, usecols=["game_id"])["game_id"].astype(int))
+        existing = pd.read_csv(out_path)
+        invalid = [game for game, rows in existing.groupby("game_id") if validate_match_rows(rows)]
+        if invalid:
+            raise IngestionError(f"Existing staging file contains invalid matches: {invalid}")
+        done = set(existing.game_id.astype(int))
     todo = [g for g in wanted if g not in done]
     logger.info("%d matches scheduled with data, %d already on disk, %d to fetch", len(wanted), len(done), len(todo))
 
@@ -107,6 +128,11 @@ def fetch_player_logs(
         problems = validate_match_rows(df)
         if problems:
             anomalies[game_id] = problems
+            failed[game_id] = "; ".join(problems)
+            continue
+        if set(df.game_id.astype(int)) != {game_id}:
+            failed[game_id] = "source returned a different game_id"
+            continue
         df.to_csv(out_path, mode="a", header=not out_path.exists(), index=False)
         if i % 25 == 0:
             logger.info("fetched %d/%d", i, len(todo))
@@ -123,10 +149,19 @@ def merge_into_raw(
     raw_path: Path = RAW_STATS_DIR / "understat_player_match_logs_raw.csv",
 ) -> int:
     """Appends validated new logs to the combined raw file (dedupe on game_id+player_id). Returns rows added."""
+    if not new_path.exists():
+        return 0
     new = pd.read_csv(new_path)
+    invalid = {str(game): validate_match_rows(rows) for game, rows in new.groupby("game_id")}
+    invalid = {game: problems for game, problems in invalid.items() if problems}
+    if invalid:
+        raise IngestionError(f"Refusing to merge invalid player logs: {invalid}")
     old = pd.read_csv(raw_path) if raw_path.exists() else new.iloc[0:0]  # fresh setup: no combined file yet
-    combined = pd.concat([old, new], ignore_index=True).drop_duplicates(subset=["game_id", "player_id"])
-    combined.to_csv(raw_path, index=False)
+    combined = pd.concat([old, new], ignore_index=True).drop_duplicates(subset=["game_id", "player_id"], keep="last")
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = raw_path.with_suffix(".csv.tmp")
+    combined.to_csv(temporary, index=False)
+    temporary.replace(raw_path)
     return len(combined) - len(old)
 
 

@@ -36,8 +36,6 @@ def test_detector_flags_constant_column():
     assert constant_features_by_season(mf, ["a", "b"]) == {"2020-2021": ["a"]}
 
 
-# strict xfail: starts failing (XPASS) the moment player data is refreshed, forcing removal of this marker.
-@pytest.mark.xfail(strict=True, reason="#0005: 2026/27 has no Understat player data yet (lineup features constant); away_expected_set_piece_score is near-constant in every season")
 def test_no_constant_model_features_in_any_season():
     mf = pd.read_csv(PROCESSED_DIR / "match_features.csv")
     dead = constant_features_by_season(mf, ENRICHED_PRE_LINEUP_MATCH_FEATURES)

@@ -87,6 +87,7 @@ class PredictionResponse(BaseModel):
     probabilities: OutcomeProbabilities
     market_comparison: MarketComparison
     players: Dict[str, List[PlayerProjection]]
+    player_projection_warning: Optional[str] = None
     relegation_warning: Optional[str] = None
 
 class BenchmarkMetric(BaseModel):

@@ -1,8 +1,36 @@
+"""Fetch sourced EPL CSVs and persist HTTP validators tied to their content hashes.
+
+Inputs: Football-Data public season URLs. Outputs: raw CSVs + .http.json metadata.
+Decision: failed/invalid downloads raise; a matching local date never proves freshness.
+Run: python -m src.data_collection.football_data_fetcher
+"""
+
 import os
+import hashlib
+import json
+from datetime import datetime, timezone
+from io import BytesIO
 import requests
 import pandas as pd
 from pathlib import Path
 from src.utils.config import RAW_FOOTBALL_DATA_DIR, FOOTBALL_DATA_SEASONS
+
+
+def remote_matches_cache(path, headers):
+    """True only for an unchanged HTTP validator AND unchanged cached content."""
+    metadata_path = Path(str(path) + ".http.json")
+    if not path.exists() or not metadata_path.exists():
+        return False
+    try:
+        meta = json.loads(metadata_path.read_text(encoding="utf-8"))
+        if meta["sha256"] != hashlib.sha256(path.read_bytes()).hexdigest():
+            return False
+        pairs = [(meta.get("etag"), headers.get("ETag")),
+                 (meta.get("last_modified"), headers.get("Last-Modified"))]
+        comparable = [(a, b) for a, b in pairs if a is not None or b is not None]
+        return bool(comparable) and all(a is not None and a == b for a, b in comparable)
+    except (OSError, ValueError, KeyError):
+        return False
 
 def fetch_football_data(force_all: bool = False, target_seasons: list = None):
     """
@@ -37,17 +65,22 @@ def fetch_football_data(force_all: bool = False, target_seasons: list = None):
 
         url = f"{base_url}/{season_code}/E0.csv"
         print(f"Downloading {season_name} ({season_code}) from {url}...")
-        try:
-            res = requests.get(url, headers=headers, timeout=15)
-            if res.status_code == 200 and len(res.content) > 100:
-                with open(out_path, "wb") as f:
-                    f.write(res.content)
-                print(f"  Saved to {out_path} ({len(res.content)} bytes)")
-                downloaded_files.append(out_path)
-            else:
-                print(f"  Failed to download {season_name}: Status Code {res.status_code}")
-        except Exception as e:
-            print(f"  Error downloading {season_name}: {e}")
+        res = requests.get(url, headers=headers, timeout=30)
+        res.raise_for_status()
+        parsed = pd.read_csv(BytesIO(res.content), encoding="utf-8-sig")
+        required = {"Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"}
+        if not required.issubset(parsed.columns) or parsed.dropna(subset=["Date"]).empty:
+            raise ValueError(f"Invalid Football-Data season response for {season_name}")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = out_path.with_suffix(".csv.tmp")
+        temporary.write_bytes(res.content)
+        temporary.replace(out_path)
+        metadata = {"url": url, "sha256": hashlib.sha256(res.content).hexdigest(),
+                    "etag": res.headers.get("ETag"), "last_modified": res.headers.get("Last-Modified"),
+                    "retrieved_at_utc": datetime.now(timezone.utc).isoformat()}
+        Path(str(out_path) + ".http.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+        print(f"  Saved to {out_path} ({len(res.content)} bytes)")
+        downloaded_files.append(out_path)
 
     return downloaded_files
 

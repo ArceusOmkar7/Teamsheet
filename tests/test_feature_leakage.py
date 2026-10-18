@@ -25,9 +25,21 @@ def test_dataset_shapes_and_completeness(datasets):
     
     n_matches = len(datasets["matches"])
     assert len(mf) == n_matches, f"Expected {n_matches} match features (one per match), got {len(mf)}"
-    n_player_rows = len(pd.read_csv(PROCESSED_DIR / "player_match_stats.csv", usecols=["player_match_id"]))
-    assert len(pf) == n_player_rows, f"Expected {n_player_rows} player features (one per player-match), got {len(pf)}"
+    observations = pd.read_csv(PROCESSED_DIR / "player_match_stats.csv", usecols=["player_match_id"])
+    quarantine_path = PROCESSED_DIR / "player_features_quarantine.csv"
+    quarantine = pd.read_csv(quarantine_path) if quarantine_path.exists() else pd.DataFrame(columns=["player_match_id"])
+    assert len(pf) + len(quarantine) == len(observations)
+    assert set(pf.player_match_id).isdisjoint(quarantine.player_match_id)
+    assert set(pf.player_match_id) | set(quarantine.player_match_id) == set(observations.player_match_id)
     assert len(tf) == 2 * n_matches, f"Expected {2 * n_matches} team features (two per match), got {len(tf)}"
+
+
+def test_player_metadata_is_sourced_from_its_actual_match(datasets):
+    pf, matches = datasets["player_features"], datasets["matches"]
+    assert set(pf.match_id).issubset(matches.match_id), "Unmatched player rows must be quarantined"
+    joined = pf.merge(matches[["match_id", "date", "season"]], on="match_id", suffixes=("_player", "_match"), validate="many_to_one")
+    assert pd.to_datetime(joined.date_player).equals(pd.to_datetime(joined.date_match))
+    assert joined.season_player.equals(joined.season_match)
 
 def test_positional_taxonomy_coverage(datasets):
     """Verifies that 100% of player feature records belong to the 7-role taxonomy."""

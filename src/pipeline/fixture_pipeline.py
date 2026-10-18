@@ -3,14 +3,13 @@ src/pipeline/fixture_pipeline.py
 =================================
 Automated Fixture Prediction Pipeline (T-24h Expected XI & T-60min Confirmed XI).
 
-Automates match outcome inference, probability calibration, and player impact duel
-projections for scheduled fixtures.
+Persists legacy fixture cards for explicit what-if comparisons and sourced database
+schedules. Prospective scoring uses live_evaluation.py, never this cache.
 
 Operational Horizons:
-  - T-24h (pre_lineup): Uses probabilistic Expected XI lineups, availability statuses,
-    injury reports, and rolling tactical form.
-  - T-60min (confirmed_lineup): Incorporates official team sheets, tactical adjustments,
-    and verified starting XIs.
+  Horizon labels select feature modes; they do not prove injury coverage or official
+  lineup availability. Missing schedules produce no slate; old what-if cards cannot
+  masquerade as upcoming games.
 
 Persistence:
   - SQLite database table: `scheduled_predictions` in football_pred.db
@@ -54,39 +53,18 @@ def get_upcoming_fixture_slate(db_path: Path = DB_PATH) -> List[tuple]:
             unplayed = conn.execute("""
                 SELECT home_team_id, away_team_id 
                 FROM matches 
-                WHERE status = 'Scheduled' OR home_goals IS NULL 
+                WHERE (status = 'Scheduled' OR home_goals IS NULL) AND date >= ?
                 ORDER BY date ASC LIMIT 10
-            """).fetchall()
+            """, [datetime.date.today().isoformat()]).fetchall()
             if unplayed:
                 conn.close()
                 return [(str(r[0]), str(r[1])) for r in unplayed]
 
-            # 2. Next gameweek matchups derived from latest 2026-2027 fixtures
-            latest_mw = conn.execute("""
-                SELECT home_team_id, away_team_id
-                FROM matches
-                WHERE season = '2026-2027'
-                ORDER BY matchweek DESC, date DESC
-                LIMIT 10
-            """).fetchall()
             conn.close()
-            if latest_mw:
-                return [(str(r[0]), str(r[1])) for r in latest_mw]
         except Exception as e:
             logger.warning("Error fetching upcoming fixtures from DB: %s", e)
 
-    return [
-        ("Arsenal", "Chelsea"),
-        ("Manchester City", "Liverpool"),
-        ("Tottenham", "Newcastle"),
-        ("Aston Villa", "Manchester United"),
-        ("Brighton", "Brentford"),
-        ("Everton", "West Ham"),
-        ("Fulham", "Bournemouth"),
-        ("Crystal Palace", "Wolves"),
-        ("Ipswich", "Southampton"),
-        ("Leicester", "Nottingham Forest")
-    ]
+    return []
 
 
 def init_prediction_table(db_path: Path = DB_PATH) -> None:
@@ -187,12 +165,22 @@ def run_automated_fixture_predictions(
 
 def get_latest_scheduled_predictions(horizon: Optional[str] = None) -> Dict[str, Any]:
     """Retrieves the latest automated scheduled predictions from JSON cache or SQLite."""
+    verified = set(get_upcoming_fixture_slate(DB_PATH))
+    if not verified:
+        return {"run_id": None, "horizon": horizon, "total_fixtures": 0, "predictions": [],
+                "warning": "No source-verified upcoming fixtures in the processed schedule."}
+    def filter_verified(payload):
+        payload = dict(payload)
+        payload["predictions"] = [p for p in payload.get("predictions", [])
+                                  if (p["fixture"]["home_team_code"], p["fixture"]["away_team_code"]) in verified]
+        payload["total_fixtures"] = len(payload["predictions"])
+        return payload
     if UPCOMING_JSON.exists():
         try:
             with open(UPCOMING_JSON, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if horizon is None or data.get("horizon") == horizon:
-                    return data
+                    return filter_verified(data)
         except Exception as e:
             logger.warning("Could not read JSON cache: %s", e)
 
@@ -215,13 +203,13 @@ def get_latest_scheduled_predictions(horizon: Optional[str] = None) -> Dict[str,
     conn.close()
 
     predictions = [json.loads(r[0]) for r in rows] if rows else []
-    return {
+    return filter_verified({
         "run_id": "sqlite_cached",
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "horizon": horizon or "mixed",
         "total_fixtures": len(predictions),
         "predictions": predictions
-    }
+    })
 
 
 def main():

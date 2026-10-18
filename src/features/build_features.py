@@ -79,6 +79,11 @@ def build_all_features():
     )
     player_features_path = PROCESSED_DIR / "player_features.csv"
     player_features_df.to_csv(player_features_path, index=False)
+    quarantine = pms_df[~pms_df.player_match_id.isin(player_features_df.player_match_id)].copy()
+    quarantine["quarantine_reason"] = "match_metadata_not_available"
+    quarantine.to_csv(PROCESSED_DIR / "player_features_quarantine.csv", index=False)
+    if len(quarantine):
+        print(f"  Quarantined {len(quarantine)} player rows without sourced match metadata; none enter training.")
     print(f"  Saved {player_features_path} ({len(player_features_df)} rows, {player_features_df.shape[1]} columns)")
     
     # 5. Compute Match-Level Feature Matrix & Lineup Aggregations

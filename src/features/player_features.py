@@ -106,7 +106,11 @@ def compute_player_features(
     )
     bridge_map = m_bridge.set_index("game_id_str").to_dict(orient="index")
     
-    df = pms_df.copy()
+    # Unmatched source rows remain in raw/processed observations, but cannot be
+    # assigned invented historical metadata or enter any feature/training split.
+    df = pms_df[pms_df["match_id"].isin(bridge_map)].copy()
+    if df.empty:
+        raise ValueError("No player observations have sourced match metadata")
     
     raw_m_ids = df["match_id"].tolist()
     raw_t_ids = df["team_id"].tolist()
@@ -115,15 +119,12 @@ def compute_player_features(
     
     c_ids, dates, seasons, mws, opp_teams, is_homes, clean_sheets = [], [], [], [], [], [], []
     for m_id, t_id, opp_id, mins in zip(raw_m_ids, raw_t_ids, raw_opp_ids, raw_mins):
-        b = bridge_map.get(m_id, {})
-        c_id = b.get("match_id", m_id)
-        dt = b.get("date", "2020-09-12")
-        s = b.get("season", "2020-2021")
-        mw = b.get("matchweek", 1)
-        h_t = b.get("home_team_id", t_id)
-        a_t = b.get("away_team_id", opp_id)
-        h_g = b.get("home_goals", 1)
-        a_g = b.get("away_goals", 1)
+        b = bridge_map[m_id]
+        c_id, dt, s, mw = b["match_id"], b["date"], b["season"], b["matchweek"]
+        h_t, a_t = b["home_team_id"], b["away_team_id"]
+        h_g, a_g = b["home_goals"], b["away_goals"]
+        if t_id not in (h_t, a_t):
+            raise ValueError(f"Player club does not match sourced fixture: {m_id}/{t_id}")
         
         is_h = 1 if t_id == h_t else 0
         opp_t = a_t if is_h == 1 else h_t
@@ -277,10 +278,10 @@ def compute_player_features(
                 xg_5 = round(float(p_xgs[idx_slice].sum()), 2)
                 xa_5 = round(float(p_xas[idx_slice].sum()), 2)
                 s_5 = int(p_shots[idx_slice].sum())
-                sot_5 = int(p_sots[idx_slice].sum())
+                sot_5 = float(p_sots[idx_slice].sum())  # unknown observed SOT stays NaN
                 kp_5 = int(p_kps[idx_slice].sum())
                 cs_5 = int(p_css[idx_slice].sum())
-                cards_5 = int(p_cards[idx_slice].sum())
+                cards_5 = float(p_cards[idx_slice].sum())
                 
                 min_exp = np.sum(w * (mins_k / 90.0)) + 0.05
                 

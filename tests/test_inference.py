@@ -33,8 +33,12 @@ def test_predict_by_match_id(predictor):
     
     # Verify player predictions
     players = res["players"]
-    assert len(players["home_players"]) > 0
-    assert len(players["away_players"]) > 0
+    if predictor.player_projection_warning:
+        assert players["home_players"] == [] and players["away_players"] == []
+        assert res["player_projection_warning"] == predictor.player_projection_warning
+    else:
+        assert len(players["home_players"]) > 0
+        assert len(players["away_players"]) > 0
     
     for p in players["home_players"] + players["away_players"]:
         assert 0 <= p["expected_minutes"] <= 90
