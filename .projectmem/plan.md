@@ -40,32 +40,46 @@
   - [x] 6D: Automated Fixture Prediction Pipeline (T-24h Expected XI & T-60min Confirmed XI)
   - [x] 6E: Interactive Data Explorer & Freeze-Frame Tactical Pitch Visualizer (Frontend & FastAPI)
 
-## Status snapshot (2026-10-12, Phase A complete and pushed to origin/main)
-- Phase A (A0-A6) done; issues #0004 and #0006-#0009 closed. #0005 stays open only because Understat has no 2026/27 player data yet (strict xfail guard test).
-- data/ is NOT in git (gitignored, removed from history, force-pushed 2026-10-12). Rebuild: docs/DATA_SETUP.md
-  (`python -m src.data_collection.update_pipeline` then `python scripts/extract_real_statsbomb_360.py`). Old history incl. data:
-  Documents/Projects/football_pred_backup_2026-10-12.bundle.
-- Current benchmark (docs/benchmark_2025_2026.md, `python -m src.models.benchmark`), 2025/26 holdout (380): ensemble log loss 1.0402 /
-  RPS 0.2119 / argmax acc 49.21% / 0 draws predicted, T=0.9723; Bet365 pre-closing 1.0185; Bet365 closing 1.0131; market-average closing
-  1.0118; LR(elo_diff) 1.0322; time-decayed Poisson 1.0425. Ensemble significantly worse than every full-coverage market
-  (vs Bet365 pre-closing +0.0216 [+0.0020, +0.0399]); not distinguishable from LR(elo_diff) (+0.0080 [-0.0080, +0.0230]).
-- Known open items: MatchOrdinalNet overconfident (1.19 log loss, worse than uniform) yet ~2.9% blend weight; MatchMLP/PlayerMLP
-  checkpoints not retrained since Phase A; predict_fixture custom fixtures still hard-code matchweek=28 and fixed weather;
-  pytest writes to data/ files (harmless now data/ is untracked); no injury data exists - never claim injury-aware predictions.
-- Next: Phase B (simpler, stronger models + more history), see roadmap below.
+## Status snapshot (2026-10-18 evening)
 
-## Active roadmap (audit 2026-10-06; see issues #0004-#0008 and the audit note)
+Read [the current handoff](../docs/HANDOFF.md) before continuing. This snapshot
+supersedes the 12 October operational status; dated experiment reports remain historical.
+
+- Phase A audit and processed-game player coverage are complete. Issue #0005 is
+  closed; the constant-feature guard passes normally. Real source gaps remain explicit.
+- Phase B research is complete. The selected xG Poisson retrospective log loss was
+  1.0349 versus production ensemble 1.0402 and Bet365 pre-closing 1.0185. No reliable
+  improvement was established and no replacement match model was promoted.
+- Separate appearance-conditional player projections are restored. Observed SOT is
+  not fabricated. History dates, limitations, freshness and column tooltips are visible.
+- Last checked at about 21:09 IST: live Understat has 68 completed results, while
+  Football-Data and processed data have 60 through 12 October. Eight results remain
+  outside processed coverage; their FPL completion was provisional, not final.
+- The four original prospective forecasts remain intact and unscored. Recheck final
+  source confirmation and ingest real missing metadata before claiming completion.
+  Do not alter the frozen protocol or tune/promote from interim results.
+- Current work is on `codex/live-evaluation`, not merged into main or pushed during
+  this work. Data and the ledger are gitignored. Preserve local artifacts.
+- Pending production work includes legacy MatchMLP review/retraining or retirement,
+  custom-fixture matchweek/weather placeholders, and scheduled ingestion. No real
+  injury data or confirmed-lineup model is claimed. Later roadmap phases remain open.
+- Latest checks: 63 unique targeted tests passed, followed by a successful rerun of
+  the 19 ingestion tests after the final metadata fix; TypeScript and Vite build passed.
+  Desktop and mobile-viewport checks passed in the in-app browser.
+
+## Active roadmap (audit 2026-10-06; status updated 2026-10-18)
 Working rules: one branch per phase; code commits and data commits are separate (`feat/fix/test:` vs `data:`); a commit at the end of every numbered step; never commit videos, NDA material or credentials (the SoccerNet password lives only in the user's environment, never in the repo or projectmem).
 
-- [ ] Phase A - Data integrity & trustworthy evaluation (branch `phase-a-data-integrity`)
+- [x] Phase A - Data integrity & trustworthy evaluation (original branch `phase-a-data-integrity`; live coverage follow-up on `codex/live-evaluation`)
   - [x] A0: Hygiene - .gitignore for data/raw/soccernet_video, *.mkv, model/HF caches; document the data-vs-code commit convention; snapshot current data/ as the last "pre-refresh" commit so any change in numbers can be traced
   - [x] A1: Constant-feature guard test (fail if any model feature has std==0 within a season) + fix silent `except` in `update_pipeline.sync_understat_delta` (player-log failures must raise/report, not print a Notice) (#0005)
-  - [x] A2 (2025/26 done, 2026/27 pending: Understat has no 2026/27 matches with data yet; decision 2026-10-06: Understat only, FPL-Core-Insights excluded): Refresh player logs for 2025/26-2026/27 into a NEW raw dir, validate rows per match (~14-16 per team) before merging, rebuild features (#0005). Candidate sources (subagent research 2026-10-06, secondary-source summaries, re-verify before use): (a) Understat re-scrape via soccerdata 1.9.1 - same provider/IDs as history but scraper, terms unverified, and the earlier delta failed silently; (b) github.com/olbauday/FPL-Elo-Insights ('FPL-Core-Insights'): per-match playermatchstats with minutes_played, start_min, xg, xa for 2024-25..2026-27, updated twice daily, attribution requested, FPL-keyed. Decision pending: validate (b) against Understat on the 2024/25 overlap season before choosing; do not mix providers inside one feature without a calibration check
+  - [x] A2: Refresh and validate Understat player logs, rebuild features, and close #0005. As of 18 October, all 60 processed 2026/27 games have player/xG coverage; 154 rows from five games remain quarantined pending real match metadata. The raw player cache covers 65 completed games; the live result snapshot covers 68. Missing new results remain an ingestion follow-up, not fabricated historical features. Understat supplies historical player observations; current FPL snapshots supply roster links.
   - [x] A3 (done: 481 links via Reep + exact-name fallback, 7 in review file, squad_membership.csv): Player ID crosswalk FPL <-> Understat (candidate: Reep register, reep.football / withqwerty/reep, README says CC0; EPL Understat-ID coverage unverified; fallback name+team+season fuzzy match with manual-review file) and `squad_membership(player_id, team_id, from_date, to_date)` seeded from Transfermarkt datasets (dcaribou, CC0, snapshot ends 2026-07-06, updates paused) + FPL bootstrap `team` snapshots (#0004). No injury snapshot job (user decision 2026-10-06): we have no real-time or historical injury data and must not claim any
   - [x] A4 (done: src/features/expected_xi.py; production models NOT yet retrained on the new features - do that in A5): Expected XI without post-hoc pool: candidate pool = squad membership as of T-24h minus known unavailable; position-constrained XI (1 GK + formation); retrain features (#0006, #0004)
   - [x] A5 (done: src/models/benchmark.py, docs/benchmark_2025_2026.md; ensemble retrained, T fit without holdout; ClubElo not added - API reportedly gated): Benchmark fix - relabel; add B365 open/close, Pinnacle close (flag partial coverage), market-average open/close, simple LR(elo_diff), Dixon-Coles, own-results Elo; report log loss + RPS + paired-bootstrap CIs vs market; fit temperature inside folds (#0007). ClubElo CSV API reported gated/502 (soccerdata issue #977, 2026-09) and FiveThirtyEight SPI is shut down: archive any ClubElo pages/history we can still get, treat SPI as pre-2025 only. FBref advanced stats reportedly removed 2026-01 (secondary source), so do not plan on FBref xG/PPDA
   - [x] A6 (done 2026-10-11): Docs/plan cleanup - correct stale numbers (0.9416/56.58% line below is the OLD 2024/25 holdout), rename or remove the Phase 6 'SoccerNet/SkillCorner' claims, record results (#0008)
-- [ ] Phase B - Better models (only after A): more history (pre-2020 results/odds/xG), Dixon-Coles / bivariate Poisson with time decay, tuned Elo, opponent-adjusted xG ratings, ordinal logit on ~10 features, market-aware stacking (model the residual on market logits); keep NN/GBDT only if they beat the simple models in a paired test
+- [x] Phase B research - Historical results/odds/xG backfill and chronological baseline comparisons complete (18 October; docs/phase_b_findings.md). No replacement match model promoted.
+- [ ] Phase B follow-up / production decisions - Continue the frozen prospective evaluation; settle confirmed outcomes without replacing forecasts; review remaining legacy model components before deployment changes.
 - [ ] Phase C - Real tactical data: replace the hand-typed priors with sourced per-match stats (e.g. PPDA, progressive passes) where a verified source exists; otherwise report Phase 6 as a negative result
 - [ ] Phase D - Production hardening: model registry + versioned metadata, leak/drift monitors in the daily pipeline, calibration monitoring on live 2026/27 matches, API fields hide anything not sourced
 - [ ] Phase E - Video/VLM interface prep (design before any video work): per-match feature-source interface with `as_of` timestamp + missingness mask; embedding slot in the fusion model; no same-match video as a pre-match feature (it contains the result)
@@ -79,7 +93,7 @@ Working rules: one branch per phase; code commits and data commits are separate 
 - [ ] GNN for inter-player passing network tactical matchup modeling
 
 - [x] Phase 1: Data Collection & Ingestion (Original 1,900 matches, 55,174 player logs across 5 EPL seasons, weather, odds, availability)
-- [x] Phase 1B: Automated Daily Delta Ingestion Pipeline (Up to Sept 19, 2026) — Zero-redundant-request guarantee (HTTP HEAD check), selective delta fetching across 2025-2026 and 2026-2027 (2,320 total matches), transfer continuity handling (personal form follows player), promoted club mappings (Sunderland, Coventry, Hull), and non-blocking FastAPI startup background sync.
+- [x] Phase 1B: Automated Daily Delta Ingestion Pipeline (Up to Sept 19, 2026) — Zero-redundant-request guarantee (HTTP HEAD check), selective delta fetching across 2025-2026 and 2026-2027 (2,320 total matches), transfer continuity handling (personal form follows player), promoted club mappings (Sunderland, Coventry, Hull), and non-blocking FastAPI startup background sync. HISTORICAL: source verification now uses HTTP validators tied to the cached-file hash; old counts and the zero-redundant-request claim are not current operational guarantees.
 - [x] Phase 1C: Promotion & Relegation Awareness Engine — Dynamic SQLite team status tracking (20 active 2026/27 clubs, 3 promoted clubs, 10 relegated clubs), optgroup dropdowns in React frontend, and automated relegation_warning historical benchmark notifications in inference engine.
 - [x] Phase 2: Target Label Creation, Data Quality Fixes, and Comprehensive EDA
 - [x] Phase 3: Leak-free Feature Engineering Pipeline (Dynamic Elo, Exposure-weighted per-90s, Schedule adjustments, Expanding role z-scores, Expected XI aggregations)

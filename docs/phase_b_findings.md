@@ -2,7 +2,8 @@
 
 The historical backfill and baseline experiments are complete. They do not establish
 a reliable replacement for the production ensemble or an advantage over the market.
-Production artifacts and the canonical Phase A benchmark remain unchanged.
+Production match artifacts and the canonical Phase A benchmark remain unchanged.
+For subsequent player-model work and live source coverage, see [the current handoff](HANDOFF.md).
 
 ## What was built
 

@@ -1,14 +1,18 @@
 # Live coverage and prospective evaluation
 
-Status checked on 18 October 2026. The live-data refresh and prospective evaluation
-path are implemented on `codex/live-evaluation`. No replacement model was promoted.
+Status checked on 18 October 2026, with the latest API snapshot at approximately
+21:09 IST (15:39 UTC). These counts describe that snapshot; recheck them before
+reporting current coverage. The live-data refresh and prospective evaluation path
+are implemented on `codex/live-evaluation`. No replacement match model was promoted.
+See [the handoff](HANDOFF.md) and [player projection recovery](player_projection_recovery.md).
 
 ## Current status
 
 | Item | Verified state |
 |---|---|
 | Processed 2026/27 results | 60, through 12 October |
-| Completed Understat games with team xG/player logs | 65 |
+| Completed results in the verified live Understat snapshot | 68, through 18 October |
+| Completed games in the raw player-log cache | 65; separate from live result coverage |
 | New validated player rows | 2,007 |
 | Total observed player-match rows | 68,671 |
 | Player rows eligible for processed feature generation | 68,517 |
@@ -18,10 +22,13 @@ path are implemented on `codex/live-evaluation`. No replacement model was promot
 | Registered prospective forecasts | 4 |
 | Settled prospective forecasts | 0; performance metrics are unavailable |
 
-Football-Data is five results behind Understat. Those observations remain in the raw
-data, with unmatched player rows in `data/processed/player_features_quarantine.csv`.
-They are excluded from legacy feature/training tables until actual match metadata
-is available. The data-completeness flag correctly remains false.
+Football-Data and processed data are eight results behind the verified Understat
+snapshot. At this check, all eight had provisional FPL completion flags, without
+final completion confirmation. Player rows from five older unmatched games remain
+in `data/processed/player_features_quarantine.csv`; the three newer result entries
+do not imply downloaded player logs. Unmatched rows are excluded from legacy
+feature/training tables until actual match metadata is available. The
+data-completeness flag remains false.
 
 The standalone team-xG pilot can use Understat-only past results after checking their
 identity and date against official FPL fixtures. Their result source is explicit.
@@ -43,6 +50,9 @@ these sourced kickoffs. No already-played fixture is counted as a prospective te
 Exact UTC capture/kickoff timestamps, probabilities and provenance are in
 `data/live_evaluation/forecasts.sqlite`. A subsequent normal ingestion check retained
 the original four records, added no duplicates, and reported zero settled forecasts.
+At the evening check, Brighton, Bournemouth and Leeds had provisional results;
+Nottingham Forest vs Arsenal had no completed result in the snapshot. Provisional
+scores alone do not meet the registered settlement rule.
 
 ## Fixed evaluation contract
 
@@ -82,9 +92,11 @@ The refresh exposed and fixed issues beyond the originally missing player logs:
 - That index and every other shared historical numeric player feature, except the
   intentionally removed inferred SOT feature, were verified unchanged for all
   66,664 previously stored player rows.
-- Legacy PlayerMLP projections are withheld because required observed SOT history
-  is unavailable. The API returns empty player lists and an explicit warning.
-  Re-enabling them requires a reviewed feature contract and retraining or retirement.
+- Legacy PlayerMLP predictions remain withheld because required observed SOT history
+  is unavailable. A separate validated player projector now supplies the API and UI
+  using observed history without SOT. Its minutes, impact and goal-involvement
+  estimates are conditional on an appearance, with history dates and explanatory
+  tooltips. See [its feature contract and validation](player_projection_recovery.md).
 - Missing match metadata previously assigned live player rows to September 2020.
   That leakage path is removed: unmatched rows are quarantined, and source date/season
   joins and historical split counts are now tested directly.
@@ -93,7 +105,7 @@ The refresh exposed and fixed issues beyond the originally missing player logs:
 - Fixture-pipeline tests now store hypothetical test cards in temporary directories.
 
 The pre-refresh data is preserved under
-`data/live_evaluation/pre_refresh_20261018/`. Production model artifact hashes are
+`data/live_evaluation/pre_refresh_20261018/`. Production match-model artifact hashes are
 unchanged. Existing model/feature assumptions are not a claim of complete production
 readiness; no injury-aware or confirmed-lineup claim is made for this pilot.
 
@@ -107,8 +119,10 @@ python -m src.data_collection.update_pipeline
 ```
 
 The CLI prints the complete result and exits with a nonzero status when required processed
-coverage is incomplete or verification fails. The five-result provider lag currently
-causes that incomplete status even though the isolated prospective ledger works.
+coverage is incomplete or verification fails. The eight-result provider gap at the
+last check causes that incomplete status even though the isolated prospective ledger works.
+API startup runs ingestion; frontend polling only reads status. No periodic ingestion
+scheduler has been added.
 
 Run the experiment separately, inspect coverage, or skip the experiment for a data-only check:
 
@@ -125,10 +139,14 @@ is also available through `/api/data/coverage` and the `data_quality` field in `
 Artifacts under gitignored `data/live_evaluation/` include `protocol.json`, the ledger,
 timestamped source snapshots, `latest_report.json`, and `verified_pipeline_run.json`.
 No dataset, invented fixture, test card or outcome is committed as live source data.
+Coverage reporting reloads and hash-validates the referenced live snapshot. A bad
+snapshot is reported as unverified. `data/processed/source_reconciliation.json`,
+`data/processed/data_quality.json` and ingestion run metadata separate the processed
+result date from the source capture and run completion times.
 
 ## Verification
 
-The targeted regression suite passed **65 tests**, covering ingestion validation,
+The initial targeted regression suite passed **65 tests**, covering ingestion validation,
 ledger timing/immutability/provenance, source coverage, constant features, historical
 split boundaries, leakage, model inference and isolated fixture persistence:
 
@@ -139,3 +157,15 @@ python -m pytest tests/test_live_data.py tests/test_live_evaluation.py tests/tes
 Windows sandbox runs may need a new workspace-local `--basetemp` directory. Existing
 joblib/core-count warnings did not affect the passing runs. Source download/cache
 verification and real repeated-capture checks were run separately.
+
+After player recovery and coverage fixes, a separate targeted run passed **63 tests**:
+
+```powershell
+python -m pytest tests/test_live_data.py tests/test_live_evaluation.py tests/test_player_projection.py tests/test_inference.py tests/test_fixture_pipeline.py tests/test_models.py tests/test_expected_xi.py tests/test_feature_leakage.py tests/test_feature_constancy.py -q --tb=short
+```
+
+The 19 ingestion tests were rerun successfully after the final run-metadata fix;
+this is a subset rerun, not 19 additional unique tests. TypeScript checks and the
+Vite build passed. The in-app browser verified player rendering, freshness copy,
+keyboard tooltips and a 390 by 844 mobile viewport. A physical touch device was
+not tested. Details are in [player projection recovery](player_projection_recovery.md).
