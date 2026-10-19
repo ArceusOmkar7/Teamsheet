@@ -354,7 +354,8 @@ def query_features(
     max_elo_diff: Optional[float] = Query(None),
     result: Optional[str] = Query(None),
     team: Optional[str] = Query(None),
-    limit: int = Query(50, le=200)
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200)
 ):
     """Filterable query endpoint over 2,320 fixtures for the interactive Data Explorer."""
     mf_path = PROCESSED_DIR / "match_features.csv"
@@ -390,7 +391,8 @@ def query_features(
         t_code = resolve_team_id(team)
         df = df[(df["home_team_id"] == t_code) | (df["away_team_id"] == t_code)]
 
-    df = df.sort_values(by="date", ascending=False).head(limit)
+    total_matched = len(df)
+    df = df.sort_values(by="date", ascending=False).iloc[offset:offset+limit]
 
     output_cols = [
         "match_id", "season", "matchweek", "date", "home_team_id", "away_team_id",
@@ -418,7 +420,7 @@ def query_features(
 
     return {
         "count": len(clean_records),
-        "total_matched": len(df),
+        "total_matched": total_matched,
         "records": clean_records
     }
 
@@ -426,65 +428,7 @@ def query_features(
 @router.get("/data/teams/tactical-profile", response_model=TacticalProfileResponse)
 def get_team_tactical_profile(team_code: str = Query(..., description="3-letter club code (e.g. ARS, MCI, CHE)")):
     """Returns normalized tactical radar dimensions (0 to 100) computed from genuine match history."""
-    code = resolve_team_id(team_code)
-    name = FULL_TEAM_NAMES.get(code, code)
-
-    mf_path = PROCESSED_DIR / "match_features.csv"
-    attack_score = 65.0
-    defense_score = 65.0
-    tempo_score = 60.0
-    compact_score = 60.0
-    sprint_score = 60.0
-    set_piece_score = 60.0
-
-    if mf_path.exists():
-        try:
-            df = pd.read_csv(mf_path)
-            team_rows = df[(df["home_team_id"] == code) | (df["away_team_id"] == code)].sort_values("date")
-            if len(team_rows) > 0:
-                last_5 = team_rows.tail(5)
-                last_row = team_rows.iloc[-1]
-                is_home = (last_row["home_team_id"] == code)
-                elo = float(last_row["home_team_elo"] if is_home else last_row["away_team_elo"])
-                
-                # Attack: Elo + rolling goals/xG
-                attack_score = np.clip((elo - 1300.0) / (2050.0 - 1300.0) * 100.0, 15.0, 98.0)
-                # Defense: Elo + rolling goals conceded suppression
-                defense_score = np.clip((elo - 1250.0) / (2000.0 - 1250.0) * 100.0, 15.0, 98.0)
-                
-                # Transition tempo: dynamic transition pace
-                if "tactical_transition_pace_diff" in last_5.columns:
-                    pace_vals = last_5["tactical_transition_pace_diff"].values
-                    tempo_score = np.clip(50.0 + float(np.mean(pace_vals)) * 3.5, 15.0, 95.0)
-                
-                # Compactness: dynamic block compactness
-                if "defensive_compactness_home" in last_5.columns:
-                    comp_col = "defensive_compactness_home" if is_home else "defensive_compactness_away"
-                    comp_val = float(last_5[comp_col].mean())
-                    compact_score = np.clip((comp_val - 700.0) / 200.0 * 100.0, 15.0, 95.0)
-                
-                # Sprint load: dynamic HSR workload
-                if "high_speed_running_diff" in last_5.columns:
-                    hsr_val = float(last_5["high_speed_running_diff"].mean())
-                    sprint_score = np.clip(50.0 + hsr_val * 75.0, 15.0, 95.0)
-                
-                # Set piece threat: corner edge
-                if "set_piece_corner_edge_home" in last_5.columns:
-                    sp_edge = float(last_5["set_piece_corner_edge_home"].mean()) if is_home else -float(last_5["set_piece_corner_edge_home"].mean())
-                    set_piece_score = np.clip(50.0 + sp_edge * 15.0, 20.0, 90.0)
-        except Exception as e:
-            pass
-
-    return TacticalProfileResponse(
-        team_code=code,
-        team_name=name,
-        attack=round(float(attack_score), 1),
-        defense=round(float(defense_score), 1),
-        transition_tempo=round(float(tempo_score), 1),
-        compactness=round(float(compact_score), 1),
-        sprint_load=round(float(sprint_score), 1),
-        set_piece_threat=round(float(set_piece_score), 1)
-    )
+    raise HTTPException(status_code=410, detail="Experimental proxy profiles retired. Use /api/explorer/query?mode=teams for observed club statistics.")
 
 
 # ==============================================================================
@@ -509,3 +453,6 @@ def trigger_pipeline_run(req: PipelineRunRequest):
         "results": results
     }
 
+
+from src.api.explorer import router as explorer_router
+router.include_router(explorer_router)

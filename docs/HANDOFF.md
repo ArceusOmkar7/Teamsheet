@@ -1,11 +1,48 @@
 # Handoff: 18 October 2026
 
-New user priority after this handoff: plan a fan-first data explorer centred on
-team/player comparisons, with advanced options and FPL profiles/photo references.
-The local data and current explorer were audited; see
-[the expansion plan](data_explorer_plan.md). Implementation is pending. Issues #0027
-and #0028 describe existing explorer defects to include. FotMob ingestion remains
-a separate later task, to start only when the user asks.
+The current user priority is a fan-first data explorer centred on team/player
+comparisons, with advanced options and FPL profiles/photo references. Its first
+usable delivery is implemented; see [the expansion plan](data_explorer_plan.md)
+for delivered scope and the remaining work. FotMob ingestion remains a separate
+later task, to start only when the user asks.
+
+## Explorer delivery
+
+- Read-only `/api/explorer` options/query endpoints use a versioned cache of
+  8,040 unique matches and 68,517 eligible player observations. Coverage follows
+  the current selection; match, xG and player coverage are separate.
+- Teams/Players comparisons include bars, date-spaced observed-total trends,
+  goals-versus-xG scatter, player profiles and observed appearance rows. Filters
+  cover season, club, name search, role, date, venue and minimum minutes, with
+  player totals/per90, pagination, full-filter CSV and restored URL state.
+- xGChain/xGBuildup use stable player/match joins from raw Understat logs.
+  Accepted FPL links supply photo references, current club/position/status code,
+  news and fantasy price, clearly separated from historical appearances. Initials
+  handle missing photos. A Haaland portrait loaded during browser verification.
+- Arbitrary tactical profiles and misleading proxy units have left the explorer
+  UI. The retired tactical-profile endpoint returns HTTP 410. Legacy feature
+  queries count before pagination. The Euro freeze-frame demo is separate.
+- League rankings use filtered team aggregates sorted by the requested metric.
+  Season coverage counts results, xG and eligible player observations. Advanced
+  uses `/api/explorer/analysis` for six registered calculated pre-match metrics,
+  configurable axes/ranges, full matched scatter, histogram, quartile box/summary,
+  exact rows and matching CSV export.
+- Richer FPL statistics mode and flexible multi-provider datasets remain optional
+  future work. Broader multi-season and metric-specific coverage ambitions in the
+  plan should not be mistaken for delivered controls. No ingestion was run for
+  this explorer delivery; the source snapshot below is unchanged.
+
+Nine source-backed explorer tests, TypeScript checks and the final Vite build pass.
+The suite includes population agreement for missing y-axis values; it completed in
+9.09 seconds with three nonblocking warnings. Desktop and a
+390-pixel mobile viewport have been checked, including Advanced without page
+overflow. Browser checks confirmed all 380 feature rows for 2025/26, plus histogram,
+quartiles and coverage matrix rendering.
+The normal backend needs a restart to load the new routes. QA used
+frontend port 5174 and backend port 8001 with model startup disabled; an offline
+prediction-model indicator is expected in that QA session.
+
+## Existing operational handoff
 
 Continue in `C:\Users\hp\Documents\Projects\football_pred`, on
 `codex/live-evaluation`. The latest implementation commit is `b3c92cf`;

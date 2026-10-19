@@ -20,7 +20,7 @@ A leak-free, walk-forward-validated ensemble (CatBoost, XGBoost, LightGBM, Match
 
 ## Operating Context
 
-Four views: Match predictor, Fixtures archive (actual score vs xG, open any match in the predictor), Data explorer (freeze-frame shot inspector, club tactical profile comparison, feature filters, scatter, feature table with CSV export), Model benchmarks (holdout metrics table). Backend is a local FastAPI service at `/api`.
+Four views: Match predictor, Fixtures archive (actual score vs xG, open any match in the predictor), Data explorer (team/player comparisons, observed trends, league rankings, registered feature analysis, season coverage, supporting rows and CSV export, plus a separate Euro freeze-frame demo), Model benchmarks (holdout metrics table). Backend is a local FastAPI service at `/api`. The explorer uses a read-only, versioned data cache and restores its filters and selected comparisons from the URL.
 
 ## Capabilities and Constraints
 
@@ -36,7 +36,9 @@ Four views: Match predictor, Fixtures archive (actual score vs xG, open any matc
 
 - Real benchmark numbers via `/api/models/overview` (holdout 2025/26, 380 matches).
 - StatsBomb 360 open-data freeze frames from two Euro 2024 matches via `/api/data/freeze-frames` (demo only; not Premier League, not a model input).
-- No club crests, player photos, or testimonials exist; do not invent them.
+- Player profiles use verified FPL photo references through accepted identity links, with initials when a photo is absent or fails to load. Current FPL club, position, status code, news and fantasy price belong to the dated snapshot; they do not describe historical appearances or transfer value. No club crests or testimonials are supplied; do not invent them.
+- The explorer currently covers 8,040 deduplicated matches and 68,517 eligible player observations. Coverage counts follow the current selection; match, xG and player coverage differ.
+- Advanced analysis supports six registered pre-match metrics with configurable axes/ranges, scatter, histogram and quartile box/summary. Coverage shows season counts for results, xG and eligible player observations. A richer FPL statistics mode and flexible multi-provider datasets remain optional future work.
 
 ## Product Principles
 

@@ -1,8 +1,53 @@
 # Data explorer expansion plan
 
-Planning only, 18 October 2026. No explorer implementation or FotMob ingestion is
-part of this change. The user selected a fan-first experience, with advanced
-options, and team/player comparisons as the main entry point.
+Status updated 18 October 2026. The first usable explorer delivery implements
+team/player comparisons, filters, supporting rows and full-filter export. The
+broader expansion below remains partly planned. FotMob ingestion has not started.
+The user selected a fan-first experience, with advanced options, and team/player
+comparisons as the main entry point.
+
+## Delivered and remaining
+
+Delivered in this iteration:
+
+- Read-only `/api/explorer` options/query endpoints backed by a versioned cache:
+  8,040 unique matches and 68,517 eligible player observations, with selection
+  coverage counts and historical club context.
+- Teams and Players comparisons with bars in actual units, date-spaced observed
+  total trends, goals-versus-xG scatter, profiles and observed appearance rows.
+  The trends show observed totals, not rolling model inputs or forecasts.
+- Season, club, full-name search, role, date, venue and minimum-minutes filters;
+  compatible player totals/per90; paginated rows; full-filter CSV; and URL state
+  for query filters and selected comparisons.
+- Raw Understat xGChain/xGBuildup joined by stable player/match identity, plus
+  accepted FPL profile/photo references, current club/position/status code/news,
+  current FPL price and initials fallback. Snapshot metadata stays distinct from
+  historical performance.
+  A Haaland photo was verified to load in the browser.
+- Removal of the arbitrary tactical-profile UI; its old endpoint returns HTTP 410.
+  The legacy feature query now counts before pagination. The Euro freeze-frame
+  demonstration remains separate from EPL comparisons.
+- League rankings use the same filtered team aggregates, sorted by the requested
+  metric. The coverage matrix shows results, xG and eligible player-row counts by
+  season; it does not imply complete coverage of every statistic.
+- `/api/explorer/analysis` exposes six registered calculated pre-match metrics,
+  configurable axes and numeric ranges, the full matched scatter, histogram,
+  quartile box/summary, exact supporting rows and matching CSV export.
+
+Richer FPL statistics mode and flexible multi-provider datasets remain optional
+future work. The target views and interaction details below include broader
+multi-season and metric-specific coverage ambitions; they are not a claim that
+every proposed control or chart has shipped. The coverage matrix currently reports
+three coverage categories, and Advanced is limited to its six registered metrics.
+
+Nine source-backed explorer tests, TypeScript checks and the final Vite build pass.
+The tests include agreement of scatter, histogram, quartiles and CSV populations
+when a y-axis value is missing. Desktop and a
+390-pixel mobile viewport have been checked, including Advanced without page
+overflow. Browser verification confirmed all 380 feature rows for 2025/26 and the
+histogram, quartiles and coverage matrix. The normal backend needs a restart to load the new
+routes. QA used the frontend on port 5174 and a backend on port 8001 with model
+startup disabled, so an offline prediction-model indicator was expected there.
 
 ## Purpose and direction
 
@@ -30,7 +75,7 @@ new match results or changing the forecast ledger. They are not constants for UI
 | Football-Data combined CSV | 2,340 games | Team shots, shots on target, corners, fouls, cards, half-time scores and odds; individual market coverage varies |
 | Processed player observations | 68,671 rows, 1,477 Understat players | Minutes, goals, assists, xG, xA, shots and key passes; 154 rows are quarantined from normal feature generation |
 | Eligible player features | 68,517 rows, 1,474 players | Historical rolling form and derived model inputs; distinguish pre-match inputs from observed outcomes |
-| Raw Understat player logs | Same 68,671 observations | Names, xGChain, xGBuildup and own goals also exist here, but are not exposed by the processed player schema |
+| Raw Understat player logs | Same 68,671 observations | Names and xGChain/xGBuildup are now joined into eligible explorer observations by stable player/match identity; own goals remain a source field, not a general UI promise |
 | FPL bootstrap snapshot | 667 player profiles | Current identity, team, FPL position, price, status, photo reference and current-season FPL aggregates; not a historical roster |
 | Team and match features | 4,680 team-game rows; 2,340 match rows | Elo, prior form, rest and schedule measures; formula proxies require explicit labels |
 | StatsBomb sample | Two Euro 2024 matches | Shot freeze-frame demonstration; no EPL tracking archive |
@@ -46,7 +91,7 @@ unpopulated in the match table. Schema columns alone do not make these available
 Team shots on target are available from Football-Data and are a separate statistic.
 Optional cards and other raw fields require source/null checks before exposure.
 
-## Proposed views
+## Target views
 
 | View | Fan-facing questions | Visuals | Controls and detail |
 |---|---|---|---|
@@ -151,15 +196,13 @@ player search/profile/comparison, paginated match detail, filtered aggregates,
 filtered CSV and coverage. Final path names should follow existing API conventions.
 Source snapshots remain immutable and source completeness remains explicit.
 
-## Existing defects to include in the work
+## Defects and data limits
 
-- Issue #0027: feature table attaches seconds and square metres to formula proxies;
-  tactical profile API supplies arbitrary fallback scores and mixes home/away
-  perspective across games. Replace the default profile with correctly oriented
-  real team statistics; any retained experimental formula needs honest units and nulls.
-- Issue #0028: API calculates `total_matched` after truncation and has no pagination;
-  UI initially loads 100 rows, filter requests load 150, table displays 50, and search/
-  export cover only the loaded subset. Correct counts and query semantics first.
+- Issue #0027 addressed in the explorer: arbitrary proxy profiles and misleading
+  spatial units have been removed from its UI; the tactical-profile endpoint is
+  retired with HTTP 410. Comparisons use observed, correctly oriented statistics.
+- Issue #0028 addressed: legacy feature counts are computed before pagination;
+  the new explorer supports paginated rows, full-filter aggregates and CSV export.
 - Processed matchweek is assigned by chronological groups of ten games. Use dates
   as the reliable default; expose official gameweek only from a verified source.
 - Validate weather provenance before treating all non-null rows as measurements.

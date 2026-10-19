@@ -1,3 +1,5 @@
 # #0027 Explorer still labels formula proxies as transition seconds and compactness m2; tactical API invents default scores on missing data and mixes home/away perspective across games.
 
 - 2026-10-18T16:04:43Z `issue`: Explorer still labels formula proxies as transition seconds and compactness m2; tactical API invents default scores on missing data and mixes home/away perspective across games. [frontend/src/components/DataExplorerView.tsx]
+- 2026-10-18T16:38:52Z `attempt`: Replaced proxy-first explorer with observed team/player metrics and retired tactical-profile endpoint (410) so it cannot fabricate fallback scores. Perspective/null checks and retirement regression pass. [frontend/src/components/DataExplorerView.tsx] (worked)
+- 2026-10-18T16:39:02Z `fix`: Explorer no longer presents formulas as seconds/m2 or supplies arbitrary tactical scores. It uses actual observed statistics, with missing coverage explicit and independently checked team orientation. [frontend/src/components/DataExplorerView.tsx]

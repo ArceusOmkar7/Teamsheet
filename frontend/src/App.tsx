@@ -11,7 +11,7 @@ import { DataExplorerView } from './components/DataExplorerView';
 import { ErrorNote, LoadingNote } from './components/ui';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<NavTab>('predict');
+  const [activeTab, setActiveTab] = useState<NavTab>(new URLSearchParams(location.search).has('explorer') ? 'explorer' : 'predict');
   const [isBackendOnline, setIsBackendOnline] = useState<boolean>(false);
   const [teams, setTeams] = useState<Team[]>([]);
   const [systemOverview, setSystemOverview] = useState<SystemOverview | null>(null);

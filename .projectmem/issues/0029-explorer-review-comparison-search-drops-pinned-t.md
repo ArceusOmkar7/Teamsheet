@@ -1,0 +1,5 @@
+# #0029 Explorer review: comparison search drops pinned trends; trend dates/units/null gaps mislead; charts lack accessible values; URL drops filters
+
+- 2026-10-18T16:30:41Z `issue`: Explorer review: comparison search drops pinned trends; trend dates/units/null gaps mislead; charts lack accessible values; URL drops filters [frontend/src/components/DataExplorerView.tsx]
+- 2026-10-19T05:47:14Z `attempt`: Independent final review confirmed comparison identity/trends, proper date spacing/null gaps, visible accessible values, immediate profiles, restored URL state and Advanced sample agreement. Corrected its last footer-unit mismatch to observed game totals. [frontend/src/components/DataExplorerView.tsx] (worked)
+- 2026-10-19T05:48:04Z `fix`: Independent finish review disposition ship: all seven scoped fixes pass, including cross-search trends, time/units/null gaps, accessible chart values, immediate profiles, shared URLs and matching Advanced plot/distribution/export samples. [frontend/src/components/DataExplorerView.tsx]

@@ -1,3 +1,6 @@
 # #0028 Explorer query computes total_matched after head(limit), caps output at 200 with no pagination; UI searches/exports only loaded 100-150 and displays first50.
 
 - 2026-10-18T16:04:52Z `issue`: Explorer query computes total_matched after head(limit), caps output at 200 with no pagination; UI searches/exports only loaded 100-150 and displays first50. [src/api/routes.py]
+- 2026-10-18T16:17:25Z `attempt`: Added full archive query/export and pagination layer; initial smoke check exposed mismatched canonical versus raw match IDs in the new player join. Correcting join through stable player_match_id before verification. [src/api/explorer.py] (partial)
+- 2026-10-18T16:23:43Z `attempt`: New full-data query counts before pagination and exports all filtered rows. Four source-backed explorer regressions pass, including deduplication/paging, team perspective, null xG, weighted per90 and full-season export. [src/api/explorer.py] (worked)
+- 2026-10-18T16:38:41Z `fix`: Explorer now queries the full deduplicated archive, counts before pagination, filters on the server and exports all matching rows. Legacy feature query count/offset are corrected; source-backed tests cover these contracts. [src/api/explorer.py]
