@@ -251,9 +251,10 @@ def test_player_projection_does_not_run_with_unsourced_required_history():
     assert predictor._predict_team_players("ARS", "unit") == []
 
 
-def test_no_upcoming_fixtures_are_invented_without_a_source(tmp_path):
-    from src.pipeline.fixture_pipeline import get_upcoming_fixture_slate
-    assert get_upcoming_fixture_slate(tmp_path / "does-not-exist.sqlite") == []
+def test_no_upcoming_fixtures_are_invented_without_a_source(tmp_path, monkeypatch):
+    import src.pipeline.fixture_pipeline as fixture_pipeline
+    monkeypatch.setattr(fixture_pipeline, "SNAPSHOTS_DIR", tmp_path / "no-snapshots")
+    assert fixture_pipeline.get_upcoming_fixture_slate(tmp_path / "does-not-exist.sqlite") == []
 
 
 def test_real_player_windows_preserve_unobserved_sot():

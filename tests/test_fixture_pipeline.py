@@ -29,6 +29,7 @@ def prediction_store(tmp_path_factory):
     original_init = fixture_pipeline.init_prediction_table
     patch.setattr(fixture_pipeline, "DB_PATH", root / "predictions.sqlite")
     patch.setattr(fixture_pipeline, "UPCOMING_JSON", root / "upcoming.json")
+    patch.setattr(fixture_pipeline, "SNAPSHOTS_DIR", root / "no-snapshots")
     patch.setattr(fixture_pipeline, "init_prediction_table", lambda: original_init(root / "predictions.sqlite"))
     results = run_automated_fixture_predictions(horizon="pre_lineup", fixtures=[("Arsenal", "Chelsea"), ("Man City", "Liverpool")],
                                                save_db=True, save_json=True)
@@ -72,3 +73,55 @@ def test_get_latest_scheduled_predictions(prediction_store):
     assert "predictions" in payload
     assert payload["predictions"] == []
     assert payload["total_fixtures"] == 0
+
+
+def _snapshot_dirs(root):
+    """One complete snapshot and a newer incomplete one (no manifest), as left by an interrupted capture."""
+    (root / "20261027T170411Z_complete").mkdir(parents=True)
+    (root / "20261027T170411Z_complete" / "manifest.json").write_text("{}")
+    (root / "20261027T175524Z_partial").mkdir()
+    (root / "20261027T175524Z_partial" / "football_results.csv").write_text("")
+    return root / "20261027T170411Z_complete"
+
+
+def _fpl_fixtures(now):
+    import pandas as pd
+    kickoff = lambda hours: now + pd.Timedelta(hours=hours)
+    return pd.DataFrame({
+        "home_team_id": ["ARS", "LIV", "MCI", "CHE", "BOU", "TOT"],
+        "away_team_id": ["CHE", "EVE", "BHA", "MUN", "LEE", "CRY"],
+        "kickoff_utc": [kickoff(100), kickoff(-60), pd.NaT, kickoff(40), kickoff(-6), kickoff(70)],
+        "fpl_finished": [False, True, False, False, False, False],
+    })
+
+
+def test_snapshot_slate_lists_unplayed_future_fixtures_from_latest_complete_snapshot(tmp_path, monkeypatch):
+    complete = _snapshot_dirs(tmp_path)
+    loaded = []
+    now = __import__("pandas").Timestamp("2026-10-27 18:00", tz="UTC")
+    monkeypatch.setattr(fixture_pipeline, "load_snapshot", lambda path: loaded.append(path) or ({}, _fpl_fixtures(now), None, {}))
+    slate = fixture_pipeline.get_snapshot_fixture_slate(tmp_path, now=now)
+    assert loaded == [complete]
+    # Finished, already-kicked-off and kickoff-less fixtures are excluded; order is by kickoff.
+    assert slate == [("CHE", "MUN"), ("TOT", "CRY"), ("ARS", "CHE")]
+    assert fixture_pipeline.get_snapshot_fixture_slate(tmp_path, limit=1, now=now) == [("CHE", "MUN")]
+
+
+def test_snapshot_slate_is_empty_when_latest_snapshot_fails_validation(tmp_path, monkeypatch):
+    _snapshot_dirs(tmp_path)
+    def invalid(path):
+        raise ValueError("Source hash changed: fpl_fixtures.json")
+    monkeypatch.setattr(fixture_pipeline, "load_snapshot", invalid)
+    assert fixture_pipeline.get_snapshot_fixture_slate(tmp_path) == []
+    assert fixture_pipeline.get_snapshot_fixture_slate(tmp_path / "missing") == []
+
+
+def test_cached_prediction_served_when_fixture_is_in_snapshot_slate(prediction_store, tmp_path, monkeypatch):
+    _snapshot_dirs(tmp_path)
+    monkeypatch.setattr(fixture_pipeline, "SNAPSHOTS_DIR", tmp_path)
+    now = fixture_pipeline.pd.Timestamp.now(tz="UTC")
+    monkeypatch.setattr(fixture_pipeline, "load_snapshot", lambda path: ({}, _fpl_fixtures(now), None, {}))
+    payload = get_latest_scheduled_predictions()
+    # ARS-CHE is scheduled in the snapshot; the hypothetical MCI-LIV card is not served.
+    assert [(p["fixture"]["home_team_code"], p["fixture"]["away_team_code"]) for p in payload["predictions"]] == [("ARS", "CHE")]
+    assert payload["total_fixtures"] == 1

@@ -11,6 +11,11 @@ Operational Horizons:
   lineup availability. Missing schedules produce no slate; old what-if cards cannot
   masquerade as upcoming games.
 
+Upcoming slate:
+  Unplayed fixtures with a future kickoff from the newest live snapshot that has a
+  manifest (official FPL fixtures, hash-checked by live_sources.load_snapshot, read only).
+  If that snapshot fails validation the slate is empty rather than taken from an older one.
+
 Persistence:
   - SQLite database table: `scheduled_predictions` in football_pred.db
   - JSON artifact: `data/predictions/upcoming_predictions.json`
@@ -34,16 +39,34 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.utils.config import DB_PATH, PROCESSED_DIR
 from src.models.predict_fixture import FixturePredictor
 from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
+from src.data_collection.live_sources import LIVE_DIR, load_snapshot
 
 logger = logging.getLogger(__name__)
 
 PREDICTIONS_DIR = Path("data/predictions")
 PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
 UPCOMING_JSON = PREDICTIONS_DIR / "upcoming_predictions.json"
+SNAPSHOTS_DIR = LIVE_DIR / "snapshots"
+
+def get_snapshot_fixture_slate(snapshots_dir: Path = SNAPSHOTS_DIR, limit: int = 10,
+                               now: Optional[pd.Timestamp] = None) -> List[tuple]:
+    """Next unplayed FPL fixtures from the newest complete live snapshot (dirs without a manifest are skipped)."""
+    manifests = sorted(Path(snapshots_dir).glob("*/manifest.json"))
+    if not manifests:
+        return []
+    try:
+        _, fixtures, _, _ = load_snapshot(manifests[-1].parent)
+    except Exception as e:
+        logger.warning("Latest live snapshot %s failed validation: %s", manifests[-1].parent.name, e)
+        return []
+    now = now if now is not None else pd.Timestamp.now(tz="UTC")
+    upcoming = fixtures[~fixtures.fpl_finished & (fixtures.kickoff_utc > now)].sort_values("kickoff_utc").head(limit)
+    return list(zip(upcoming.home_team_id, upcoming.away_team_id))
+
 
 def get_upcoming_fixture_slate(db_path: Path = DB_PATH) -> List[tuple]:
     """
-    Dynamically discovers upcoming fixtures from the SQLite matches table or active clubs.
+    Discovers upcoming fixtures from the SQLite matches table, else from the latest live snapshot.
     Eliminates static mock fixture lists.
     """
     if db_path.exists():
@@ -64,7 +87,7 @@ def get_upcoming_fixture_slate(db_path: Path = DB_PATH) -> List[tuple]:
         except Exception as e:
             logger.warning("Error fetching upcoming fixtures from DB: %s", e)
 
-    return []
+    return get_snapshot_fixture_slate(SNAPSHOTS_DIR)
 
 
 def init_prediction_table(db_path: Path = DB_PATH) -> None:
@@ -168,7 +191,7 @@ def get_latest_scheduled_predictions(horizon: Optional[str] = None) -> Dict[str,
     verified = set(get_upcoming_fixture_slate(DB_PATH))
     if not verified:
         return {"run_id": None, "horizon": horizon, "total_fixtures": 0, "predictions": [],
-                "warning": "No source-verified upcoming fixtures in the processed schedule."}
+                "warning": "No source-verified upcoming fixtures in the processed schedule or latest live snapshot."}
     def filter_verified(payload):
         payload = dict(payload)
         payload["predictions"] = [p for p in payload.get("predictions", [])
