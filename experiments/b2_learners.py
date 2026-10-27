@@ -44,6 +44,7 @@ LGB_PARAMS = dict(learning_rate=0.0408, num_leaves=8, max_depth=2, colsample_byt
 XGB_PARAMS = dict(learning_rate=0.0317, max_depth=2, colsample_bytree=0.59, subsample=0.77,
                   reg_alpha=2.890, reg_lambda=4.621, n_estimators=100, random_state=42, verbosity=0)
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+RESULT_ELO = ["home_team_elo", "away_team_elo", "elo_diff"]  # goal-margin Elo in the production features
 
 _features = None  # depends only on the feature file, never on outcomes
 
@@ -55,13 +56,16 @@ def features() -> pd.DataFrame:
     return _features
 
 
-def learner(fit_predict):
-    """Wraps fit_predict(X_train, y_train, goal_diff_train, X_target) as a harness forecaster."""
+def learner(fit_predict, covariate=None, drop=()):
+    """Wraps fit_predict(X_train, y_train, goal_diff_train, X_target) as a harness forecaster.
+    covariate(history) adds columns computed from the visible history; drop removes features."""
     def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
         observed = history.sort_values("date", kind="stable").set_index("match_id")
         train = observed[(observed.season < season) & (observed.season >= FEATURE_START)]
         target = observed[observed.season == season]
-        X = features()
+        X = features().drop(columns=list(drop))
+        if covariate is not None:
+            X = X.join(covariate(history))
         probs = fit_predict(X.loc[train.index].to_numpy(float), train.result_label.map(LABELS).to_numpy(),
                             (train.home_goals - train.away_goals).to_numpy(), X.loc[target.index].to_numpy(float))
         return pd.DataFrame(probs, index=target.index, columns=PROB_COLS)

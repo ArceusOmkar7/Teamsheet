@@ -17,7 +17,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from experiments.b2_learners import LEARNERS, learner
+from experiments.b2_learners import LEARNERS, RESULT_ELO, gbdt_ensemble, learner
 from experiments.b2_markets import MARKETS_PATH
 from src.models.ah_market import implied_1x2
 from src.models.benchmark import LABELS, log_loss_per_match
@@ -250,3 +250,7 @@ FORECASTERS["anchored_b365_odds_xg_elo_lr"] = stack("b365_preclosing_proportiona
 # b2-06 learner swap on the production 61 pre-lineup features (experiments/b2_learners.py).
 for _name, _fit in LEARNERS.items():
     FORECASTERS[_name] = learner(_fit)
+# b2-07 odds-derived Elo (b2-03 settings) in the production recipe.
+FORECASTERS["gbdt_odds_elo_swap"] = learner(gbdt_ensemble, odds_elo_covariate(k=120, home_advantage=0), RESULT_ELO)
+FORECASTERS["gbdt_odds_elo_plus"] = learner(gbdt_ensemble, odds_elo_covariate(k=120, home_advantage=0))
+FORECASTERS["odds_elo_lr_from_2020"] = covariate_lr(odds_elo_covariate(k=120, home_advantage=0), "2020-2021")
