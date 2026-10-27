@@ -33,7 +33,7 @@
   - [ ] Learner swap: TabPFN (confirm non-commercial weight licence; v2 weights are Apache) / TabM vs current GBDT ensemble on identical features
   - [ ] Low-expectation context checks (rest, congestion, European midweek, referee, weather)
   - User decisions 2026-10-27: try every learner (TabPFN v3.5/v2, TabM, current GBDT) and keep whichever wins on accuracy + feasibility; add Transfermarkt squad values (check site terms, prefer an existing CC0 dataset such as dcaribou/transfermarkt-datasets before scraping).
-- [ ] Upcoming slate is always empty: get_upcoming_fixture_slate reads only the processed matches table, which holds played results; FPL snapshot already lists scheduled fixtures with kickoff times. Feed source-verified scheduled fixtures into the slate (#0031 follow-up).
+- [x] Upcoming slate fed from the newest complete live snapshot's FPL fixtures (unplayed, future kickoff, hash-validated); empty if that snapshot fails validation (27 Oct, #0036). Cards still need `python -m src.pipeline.fixture_pipeline` or POST /api/pipeline/run to be generated.
 - [x] Restore sourced appearance-conditional player projections, validate chronologically, expose freshness/coverage in the UI, and audit the five unconfirmed results (2026-10-18; docs/player_projection_recovery.md). The source gap remains pending provider completion confirmation; no forced merge.
 - [x] Phase 5A: Fast Wins (No New Features, Training Changes Only)
   - [x] 5A-1: Class-weighted Loss & Draw Weight Tuning (Neural Net + Tree/LogReg baselines)

@@ -6,6 +6,7 @@ _Last updated: 2026-10-27_
 End-to-end machine learning and deep learning system predicting English Premier League team match outcomes (1X2 probabilities, goal difference) and player performance (minutes, fantasy score, goal involvement) by fusing team context, player availability, and Expected XI lineup aggregations.
 
 ## Recent issues
+- [DONE] #0036 /api/predictions/upcoming always empty: get_upcoming_fixture_slate only queries the processed matches table (played results); scheduled FPL fixtures in live snapshots are never used [src/pipeline/fixture_pipeline.py] -> get_upcoming_fixture_slate falls back to get_snapshot_fixture_slate: newest snapshot dir with manifest.json, read-only load_snapshot (hash-validated), unplayed FPL fixtures with kickoff > now, by kickoff, limit 10; validation failure -> empty slate (no fallback to older snapshots). Real check: 20261027T170411Z snapshot gives round 10 (CHE-MUN ... NCA-EVE); pipeline run populated cache and /api/predictions/upcoming served 10. Tests added; hermetic SNAPSHOTS_DIR patches in test_fixture_pipeline/test_live_data. Suite 224 passed. [src/pipeline/fixture_pipeline.py] (fixed)
 - [DONE] #0035 Test suite has a real-world side effect: tests/test_api.py `with TestClient(app)` runs the FastAPI lifespan, whose _startup_delta_check calls run_ingestion_pipeline(False) with evaluate_live=True, hitting live sources and writing snapshot dirs into the real data/live_evaluation/snapshots (27 Oct: full captures 16:14Z/16:33Z/17:04Z, partial football_results-only dirs 17:34Z/17:42Z/17:55Z). Forecast ledger verified unchanged (5 rows from 18-19 Oct). Fix idea: env flag to disable startup ingestion in tests, or monkeypatch in a conftest; do not edit pinned live files. [src/api/main.py] -> Lifespan skips _startup_delta_check when TEAMSHEET_SKIP_STARTUP_INGESTION=1; tests/conftest.py sets it; regression test covers both branches. Full suite 221 passed, no new snapshot dir, data/live_evaluation top-level files (incl. forecasts.sqlite) hash-identical before/after. Incomplete snapshot dirs 17:34Z/17:42Z/17:55Z left in place pending user decision. [src/api/main.py] (fixed)
   - Partial attempt: Added regression test test_lifespan_skips_startup_ingestion_when_disabled (stubs FixturePredictor and _startup_delta_check); fails before the fix as expected, no snapshot written [tests/test_api.py]
 - [DONE] #0034 b2 harness validated forecaster names but not extra_comparisons; b2-02 development run failed at the end with KeyError 'elo_lr' (no results written) [experiments/b2_harness.py] -> load_spec now rejects extra_comparisons naming unscored forecasters (test added, 9 harness tests pass); b2-02 spec amended to score elo_lr before any results existed; rerun completed [experiments/b2_harness.py] (fixed)
@@ -103,7 +104,6 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - b2-05 (pre-registered f2fdaab): an Elo moved toward each match's xG-implied expected score (k=20 tuned on 2016/17; home 46.2 set from 2014/15-2015/16 xG after one-season home tuning was monotone to 400) adds nothing detectable to odds-derived Elo: odds_xg_elo_lr - odds_elo_lr_from_2015 -0.0006 [-0.0026, +0.0014] (2017/18-2024/25, n=3,040). xG Elo alone ties odds Elo (+0.0011 [-0.0035, +0.0060]). No added value over pre-closing odds (+0.0017 [-0.0000, +0.0036]). Decision: xG Elo not added to the default covariates; odds Elo stays the default. [experiments/b2/results/b2-05-xg-elo_development.md]
 
 ## Notes
-- New feature: feat: add point-in-time Transfermarkt squad value [src/features/squad_value.py]
 - New feature: feat: add log-linear market stack for measuring added value over odds [experiments/b2_candidates.py]
 - New feature: feat: add pi-ratings, odds-derived Elo and anchored market pooling [experiments/b2_candidates.py]
 - Merge: docs: add Phase B2 findings summary through b2-03
@@ -113,6 +113,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Merge: docs: record b2-05 xG Elo finding
 - Merge: chore(projectmem): log test-suite live-capture side effect (#0035)
 - gotcha: set TEAMSHEET_SKIP_STARTUP_INGESTION=1 to run the API (or tests) without the startup live-ingestion delta check; otherwise every lifespan start fetches live sources and writes a data/live_evaluation snapshot [src/api/main.py]
+- gotcha: /api/predictions/upcoming only serves cached cards (data/predictions/upcoming_predictions.json or scheduled_predictions) whose pair is in the current slate; the cache is filled only by python -m src.pipeline.fixture_pipeline or POST /api/pipeline/run, not by ingestion. Cards drop out at kickoff. [src/pipeline/fixture_pipeline.py]
 
 ## Key files
 - `.gitignore`
