@@ -13,7 +13,13 @@ python -m src.data_collection.update_pipeline
 # 2. StatsBomb 360 open-data freeze frames for the data-explorer demo (Euro 2024; not a model input)
 python scripts/extract_real_statsbomb_360.py
 
-# 3. (Optional) retrain the production ensemble and rebuild the benchmark report
+# 3. Verified 2005/06-2025/26 results, odds and xG (data/phase_b/history.csv). The production
+#    match model reads it for its odds-Elo ratings, so the API needs it.
+python -m src.data_collection.historical_backfill
+
+# 4. (Optional) refit the production score model at a season boundary, retrain the previous
+#    ensemble (kept as a benchmark comparison) and rebuild the benchmark report
+python -m src.models.score_model --fit
 python -m experiments.run_phase5d
 python -m src.models.benchmark
 ```

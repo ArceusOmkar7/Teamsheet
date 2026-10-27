@@ -71,10 +71,14 @@ tune or promote a model from them.
   - New-manager bounce and fixture congestion are mostly folklore.
   - FBref lost its Opta advanced data in January 2026.
 
-Current model standing (2025/26 holdout, unchanged): production ensemble log
-loss 1.0402; Elo-only logistic regression 1.0322; Phase B xG Poisson 1.0349;
-Bet365 pre-closing 1.0185; Pinnacle closing 0.9875 (n = 210). See
-[the benchmark](benchmark_2025_2026.md) and [Phase B findings](phase_b_findings.md).
+Current model standing (2025/26 holdout): since 28 October the production match
+model is the odds-Elo Poisson score model (`src/models/score_model.py`, chosen in
+pre-registered b2-09), log loss 1.0217; previous production ensemble 1.0402;
+Elo-only logistic regression 1.0322; Phase B xG Poisson 1.0349; Bet365
+pre-closing 1.0185; Pinnacle closing 0.9875 (n = 210). See
+[the benchmark](benchmark_2025_2026.md), [Phase B findings](phase_b_findings.md)
+and [Phase B2 findings](phase_b2_findings.md). The frozen live-evaluation
+protocol (Phase B xG Poisson) is unchanged.
 
 ## User decisions (27 October)
 
