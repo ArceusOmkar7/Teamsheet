@@ -1,0 +1,22 @@
+{
+  "id": "b2-02-market-stack",
+  "title": "Market-anchored stack: does Elo add information to pre-closing odds?",
+  "registered_on": "2026-10-27",
+  "hypothesis": "Pre-match odds carry more information than result-based Elo (Wunderlich & Memmert 2018, grade A), so Elo should add little or nothing once de-vigged Bet365 pre-closing probabilities are in the forecast. Separately, a market-only recalibration (free market weight and outcome intercepts) tests whether the pre-closing market is miscalibrated in a way a two-parameter correction can fix; b2-01a/b found de-vig and AH corrections change nothing detectable, so a gain is not expected.",
+  "method": "src/models/market_stack.py LogLinearPool: logit_k = a log p_market_k + b log p_elo_k + c_k (c_draw = 0), unpenalised maximum likelihood. For target season S the pool is fit on seasons 2008/09..S-1 using elo_lr's own walk-forward forecasts for those seasons (each fit on earlier seasons only) and Bet365 pre-closing proportional de-vigged probabilities; it is then applied to S. stack_b365_market drops the Elo term.",
+  "candidates": ["stack_b365_elo", "stack_b365_market"],
+  "references": ["b365_preclosing_proportional", "avg_closing_shin"],
+  "extra_comparisons": [["stack_b365_elo", "stack_b365_market"], ["elo_lr", "b365_preclosing_proportional"]],
+  "primary_comparison": ["stack_b365_elo", "stack_b365_market"],
+  "development_seasons": [
+    "2010-2011", "2011-2012", "2012-2013", "2013-2014", "2014-2015", "2015-2016", "2016-2017",
+    "2017-2018", "2018-2019", "2019-2020", "2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"
+  ],
+  "development_seasons_rationale": "Same folds as b2-01a/b; elo_lr forecasts exist from 2008/09, giving the stack at least two training seasons at 2010/11.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: pooled development log-loss difference stack_b365_elo minus stack_b365_market. If its paired 95% CI lies entirely below zero, Elo carries information the pre-closing market lacks, and later rating experiments (b2-03) are judged primarily by their added value inside this stack. If the CI includes zero, report no detectable added value; the stack is still kept as the measurement tool for later experiments (a method choice, not a model promotion). Secondary: stack_b365_market minus b365_preclosing_proportional tests market recalibration (CI below zero = recalibration helps). The fitted Elo weight per season is reported from the run log. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Bet365 pre-closing odds are collected on Fridays/Tuesdays (Football-Data notes), not at a fixed T-24h; the market term therefore holds information up to that time. The Elo uses Phase B's validation-selected settings (k=20, home 90) chosen on 2022/23-2024/25, which overlaps the later development folds.",
+  "leak_probe": true
+}
