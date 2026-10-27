@@ -173,6 +173,25 @@ def check_for_missing_data() -> Dict[str, Any]:
         "reason": f"Missing seasons/fixtures detected: {missing_seasons}"
     }
 
+def read_understat_schedule(understat, seasons: List[str]) -> pd.DataFrame:
+    """Reads the schedule, refreshing soccerdata's cached league list once if it is empty.
+
+    The cached league list pins which seasons Understat is known to have, so a
+    list cached before a season began yields an empty schedule rather than an error.
+    """
+    def read() -> pd.DataFrame:
+        schedule = understat.read_schedule()
+        return schedule.reset_index() if isinstance(schedule.index, pd.MultiIndex) else schedule
+
+    schedule = read()
+    if "game_id" not in schedule.columns:
+        understat._read_leagues(no_cache=True)
+        schedule = read()
+    if "game_id" not in schedule.columns:
+        raise ValueError(f"Understat returned no schedule for {seasons} even after refreshing its league list")
+    return schedule
+
+
 def sync_understat_delta(missing_seasons: List[str]) -> List[str]:
     """Fetches Understat match xG and player logs strictly for missing seasons. Returns a list of error strings."""
     errors: List[str] = []
@@ -183,10 +202,8 @@ def sync_understat_delta(missing_seasons: List[str]) -> List[str]:
         
         # 1. Update Match Schedule & xG
         try:
-            new_matches = understat.read_schedule()
-            if isinstance(new_matches.index, pd.MultiIndex):
-                new_matches = new_matches.reset_index()
-            
+            new_matches = read_understat_schedule(understat, missing_seasons)
+
             m_out = RAW_STATS_DIR / "understat_matches_raw.csv"
             if m_out.exists():
                 old_m = pd.read_csv(m_out)

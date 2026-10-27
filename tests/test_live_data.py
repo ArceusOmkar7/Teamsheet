@@ -132,6 +132,44 @@ def test_understat_schedule_refresh_replaces_future_placeholder(tmp_path, monkey
     assert bool(pd.read_csv(tmp_path / "understat_matches_raw.csv").is_result.iloc[0])
 
 
+def _stale_league_cache_source(refreshed_schedule):
+    """Mimics soccerdata: an empty frame indexed by column names until the league list is refreshed."""
+    state = {"refreshed": False}
+    def read_schedule():
+        if state["refreshed"]:
+            return refreshed_schedule
+        return pd.DataFrame(index=["league", "season", "game"])
+    def read_leagues(no_cache=False):
+        state["refreshed"] = no_cache
+    return SimpleNamespace(read_schedule=read_schedule, _read_leagues=read_leagues)
+
+
+def test_stale_understat_league_cache_is_refreshed_once(tmp_path, monkeypatch):
+    import sys
+    source = _stale_league_cache_source(pd.DataFrame({"game_id": [7], "is_result": [True]}))
+    monkeypatch.setitem(sys.modules, "soccerdata", SimpleNamespace(Understat=lambda **kwargs: source))
+    monkeypatch.setattr(pipeline, "RAW_STATS_DIR", tmp_path)
+    monkeypatch.setattr(pipeline, "fetch_player_logs", lambda *a, **k: {})
+    monkeypatch.setattr(pipeline, "merge_into_raw", lambda: 0)
+    assert pipeline.sync_understat_delta(["2026-2027"]) == []
+    assert pd.read_csv(tmp_path / "understat_matches_raw.csv").game_id.tolist() == [7]
+
+
+def test_empty_understat_schedule_never_corrupts_raw_matches(tmp_path, monkeypatch):
+    import sys
+    original = pd.DataFrame({"game_id": [1], "is_result": [True]})
+    original.to_csv(tmp_path / "understat_matches_raw.csv", index=False)
+    source = SimpleNamespace(read_schedule=lambda: pd.DataFrame(index=["league", "season", "game"]),
+                             _read_leagues=lambda no_cache=False: None)
+    monkeypatch.setitem(sys.modules, "soccerdata", SimpleNamespace(Understat=lambda **kwargs: source))
+    monkeypatch.setattr(pipeline, "RAW_STATS_DIR", tmp_path)
+    monkeypatch.setattr(pipeline, "fetch_player_logs", lambda *a, **k: {})
+    monkeypatch.setattr(pipeline, "merge_into_raw", lambda: 0)
+    errors = pipeline.sync_understat_delta(["2026-2027"])
+    assert any("no schedule" in e for e in errors)
+    assert pd.read_csv(tmp_path / "understat_matches_raw.csv").equals(original)
+
+
 def test_api_reports_data_incompleteness_separately_from_liveness(monkeypatch):
     from src.api.routes import health_check, get_data_coverage
     from src.data_collection import data_quality
