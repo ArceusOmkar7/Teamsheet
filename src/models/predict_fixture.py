@@ -3,8 +3,10 @@ src/models/predict_fixture.py
 ==============================
 End-to-End Inference Engine — FixturePredictor.
 
-Loads trained neural network artifacts from models/ and provides two
-prediction entry-points:
+Match probabilities, expected goal difference and over/under 2.5 come from the production
+score model (src/models/score_model.py: Poisson score matrix on the odds-derived Elo, chosen
+in pre-registered experiment b2-09). Player projections come from src/models/player_projection.py.
+Provides two prediction entry-points:
 
   predictor.predict_by_match_id(match_id, horizon)
       → Looks up an existing fixture by ID in match_features.csv and runs inference.
@@ -40,7 +42,7 @@ from src.utils.config import PROCESSED_DIR, MODELS_DIR, RAW_STATS_DIR
 from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
 from src.models.neural_net import MatchMLP, PlayerMLP
 from src.models.calibration import TemperatureScaler
-from src.models.ensemble import ProductionEnsemble
+from src.models.score_model import OddsEloBook, ScoreModel
 from src.models.player_projection import PlayerProjector, NOTE as PLAYER_PROJECTION_NOTE
 from src.models.splits import (
     PRE_LINEUP_MATCH_FEATURES,
@@ -51,10 +53,10 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 class FixturePredictor:
     """
-    End-to-end inference engine that loads the production ensemble
-    (CatBoost, XGBoost, LightGBM, MatchOrdinalNet) and calibrated neural networks,
-    evaluates match outcome probabilities, expected goal difference, and
-    player performance metrics, and formats combined prediction cards.
+    End-to-end inference engine that loads the production score model (odds-Elo
+    Poisson score matrix) and the player projector, evaluates match outcome
+    probabilities, expected goal difference and player performance metrics, and
+    formats combined prediction cards.
     """
     def __init__(self, models_dir: Path = MODELS_DIR):
         self.models_dir = Path(models_dir)
@@ -73,12 +75,13 @@ class FixturePredictor:
         self.model_m_conf = self._load_match_model(mode="confirmed_lineup")
         self.model_player = self._load_player_model()
         
-        # SOTA Production Ensemble
+        # Production match model: odds-Elo Poisson score matrix (b2-09)
         try:
-            self.ensemble = ProductionEnsemble(models_dir=self.models_dir)
-        except Exception as e:
-            print(f"Notice: Running without production ensemble fallback: {e}")
-            self.ensemble = None
+            self.score_model = ScoreModel.load(self.models_dir / "score_model.json")
+            self.odds_elo = OddsEloBook()
+        except (FileNotFoundError, ValueError, KeyError) as e:
+            print(f"Notice: Running without the production score model: {e}")
+            self.score_model, self.odds_elo = None, None
         
         # Load reference datasets
         self.mf_df = pd.read_csv(PROCESSED_DIR / "match_features.csv")
@@ -152,7 +155,9 @@ class FixturePredictor:
         match_rows = self.mf_df[self.mf_df["match_id"] == match_id]
         if match_rows.empty:
             raise ValueError(f"Match ID '{match_id}' not found in match_features.csv")
-        match_row = match_rows.iloc[0]
+        match_row = match_rows.iloc[0].copy()
+        if self.odds_elo is not None and match_id in self.odds_elo.played.index:
+            match_row["odds_elo_diff"] = self.odds_elo.match_diff(match_id)
         
         return self._predict_from_row(match_row, horizon=horizon)
 
@@ -307,6 +312,8 @@ class FixturePredictor:
         feat_dict["date"] = pd.Timestamp.now().strftime("%Y-%m-%d")
         feat_dict["season"] = "2026-2027"
         feat_dict["venue"] = FULL_TEAM_NAMES.get(h_code, h_code)
+        if self.odds_elo is not None:
+            feat_dict["odds_elo_diff"] = float(self.odds_elo.fixture_diffs([(h_code, a_code)])[0])
         
         # Check if either team is relegated / historical
         current_season = "2026-2027"
@@ -334,15 +341,14 @@ class FixturePredictor:
         calibrator = self.calibrator_pre if mode == "pre_lineup" else self.calibrator_conf
         features = self.metadata["pre_lineup_features"] if mode == "pre_lineup" else self.metadata["conf_lineup_features"]
         
-        # 1. Match Outcome Prediction: ProductionEnsemble (SOTA) or Calibrated MatchMLP
-        use_ensemble = (
-            self.ensemble is not None
-            and self.ensemble.feature_names
-            and all(f in match_row for f in self.ensemble.feature_names)
-        )
-        if use_ensemble:
-            probs = self.ensemble.predict_proba(match_row)[0]
-            expected_gd = float(self.ensemble.predict_goal_diff(match_row)[0])
+        # 1. Match Outcome Prediction: production score model, else the legacy calibrated MatchMLP
+        use_score_model = self.score_model is not None and "odds_elo_diff" in match_row
+        p_over_2_5 = None
+        if use_score_model:
+            out = self.score_model.predict([float(match_row["odds_elo_diff"])])
+            probs = out["probs"][0]
+            expected_gd = float(out["expected_goal_diff"][0])
+            p_over_2_5 = float(out["p_over_2_5"][0])
         else:
             x_raw = match_row[features].values.astype(float).reshape(1, -1)
             x_scaled = scaler.transform(x_raw)
@@ -373,14 +379,15 @@ class FixturePredictor:
                 "away_edge_pct": round((p_away * m_a - 1.0) * 100, 1),
             }
             
-        # Over / Under 2.5 probability estimation via Dixon-Coles Poisson goal expectancy
-        h_xg = max(0.5, float(match_row.get("home_xg_for_last_5", 1.5)))
-        a_xg = max(0.4, float(match_row.get("away_xg_for_last_5", 1.1)))
-        total_lambda = min(4.5, h_xg + a_xg)
-        # Poisson prob of 0, 1, or 2 goals: exp(-lambda) * (1 + lambda + lambda^2 / 2)
-        p_under_2_5 = np.exp(-total_lambda) * (1.0 + total_lambda + 0.5 * (total_lambda ** 2))
-        p_under_2_5 = float(np.clip(p_under_2_5, 0.15, 0.85))
-        p_over_2_5 = float(1.0 - p_under_2_5)
+        # Over / Under 2.5: from the score model's grid; legacy xG-form Poisson only without it
+        if p_over_2_5 is None:
+            h_xg = max(0.5, float(match_row.get("home_xg_for_last_5", 1.5)))
+            a_xg = max(0.4, float(match_row.get("away_xg_for_last_5", 1.1)))
+            total_lambda = min(4.5, h_xg + a_xg)
+            # Poisson prob of 0, 1, or 2 goals: exp(-lambda) * (1 + lambda + lambda^2 / 2)
+            p_under_2_5 = np.exp(-total_lambda) * (1.0 + total_lambda + 0.5 * (total_lambda ** 2))
+            p_under_2_5 = float(np.clip(p_under_2_5, 0.15, 0.85))
+            p_over_2_5 = float(1.0 - p_under_2_5)
         
         # 2. Key Player Projections
         h_code = match_row["home_team_id"]
@@ -407,6 +414,7 @@ class FixturePredictor:
                 "home_elo": float(match_row.get("home_team_elo", 1500)),
                 "away_elo": float(match_row.get("away_team_elo", 1500)),
                 "elo_diff": float(match_row.get("elo_diff", 0.0)),
+                "odds_elo_diff": float(match_row["odds_elo_diff"]) if use_score_model else None,
                 "home_form_points": float(match_row.get("home_points_last_5", 0.0)),
                 "away_form_points": float(match_row.get("away_points_last_5", 0.0)),
                 "attack_vs_defense_home_edge": float(match_row.get("expected_attack_vs_defense_home_edge", 0.0)),
@@ -420,6 +428,7 @@ class FixturePredictor:
                 "expected_goal_diff": round(expected_gd, 2),
                 "over_2_5_pct": round(p_over_2_5 * 100, 1),
                 "under_2_5_pct": round((1.0 - p_over_2_5) * 100, 1),
+                "match_model": "odds_elo_score_matrix" if use_score_model else "legacy_match_mlp",
             },
             "market_comparison": {
                 "market_odds": market_odds,

@@ -60,6 +60,7 @@ class TacticalContext(BaseModel):
     home_elo: float
     away_elo: float
     elo_diff: float
+    odds_elo_diff: Optional[float] = None
     home_form_points: float
     away_form_points: float
     attack_vs_defense_home_edge: float
@@ -78,6 +79,7 @@ class OutcomeProbabilities(BaseModel):
     expected_goal_diff: float
     over_2_5_pct: float
     under_2_5_pct: float
+    match_model: Optional[str] = None
 
 class MarketComparison(BaseModel):
     market_odds: Dict[str, float] = {}

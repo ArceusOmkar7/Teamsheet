@@ -88,7 +88,7 @@ def test_spec_rejects_unregistered_forecasters_and_overlapping_retrospective(tmp
 
 
 def test_score_matrix_matches_exact_poisson_and_inflates_only_draws():
-    from experiments.b2_candidates import score_matrix_1x2
+    from src.models.score_model import score_matrix_1x2
     from src.models.phase_b_models import outcome_probs
     home, away = np.array([1.6, 0.9, 2.8]), np.array([1.1, 1.4, 0.4])
     plain = score_matrix_1x2(home, away, 0.0, max_goals=15)

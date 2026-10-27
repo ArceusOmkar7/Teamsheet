@@ -14,7 +14,6 @@ Run: imported by experiments/b2_harness.py.
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize_scalar
-from scipy.stats import poisson
 from sklearn.linear_model import LogisticRegression, PoissonRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -27,6 +26,7 @@ from src.models.devig import METHODS, devig
 from src.models.market_stack import LogLinearPool
 from src.models.phase_b_models import PROB_COLS, elo_features
 from src.models.ratings import odds_elo, pi_ratings, xg_elo
+from src.models.score_model import score_matrix_1x2
 from src.features.squad_value import SquadValues, validate_club_codes
 
 MARKETS = {
@@ -256,16 +256,6 @@ for _name, _fit in LEARNERS.items():
 FORECASTERS["gbdt_odds_elo_swap"] = learner(gbdt_ensemble, odds_elo_covariate(k=120, home_advantage=0), RESULT_ELO)
 FORECASTERS["gbdt_odds_elo_plus"] = learner(gbdt_ensemble, odds_elo_covariate(k=120, home_advantage=0))
 FORECASTERS["odds_elo_lr_from_2020"] = covariate_lr(odds_elo_covariate(k=120, home_advantage=0), "2020-2021")
-
-
-def score_matrix_1x2(home_rate, away_rate, inflation: float, max_goals: int = 10) -> np.ndarray:
-    """1X2 from independent Poisson scores with the diagonal (draws) scaled by 1 + inflation."""
-    goals = np.arange(max_goals + 1)
-    grid = poisson.pmf(goals[None, :, None], home_rate[:, None, None]) * poisson.pmf(goals[None, None, :], away_rate[:, None, None])
-    diagonal = np.trace(grid, axis1=1, axis2=2)
-    home, away = np.tril(grid, -1).sum(axis=(1, 2)), np.triu(grid, 1).sum(axis=(1, 2))
-    probs = np.column_stack([home, (1 + inflation) * diagonal, away])
-    return probs / probs.sum(axis=1, keepdims=True)
 
 
 def score_matrix_lr(covariate, inflate: bool, min_train_season="2007-2008"):

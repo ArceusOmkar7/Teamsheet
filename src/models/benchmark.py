@@ -4,7 +4,8 @@ src/models/benchmark.py
 Holdout benchmark for 1X2 probabilities against market and public-method baselines (A5, #0007).
 
 Inputs:  data/processed/match_features.csv, matches.csv, data/raw/football_data/combined_football_data.csv,
-         production ensemble in models/.
+         data/phase_b/history.csv (production score model, refit here on seasons before the holdout),
+         previous production ensemble in models/ (kept as a comparison row).
 Outputs: experiments/benchmark_<season>.json and docs/benchmark_<season>.md
 
 Design decisions:
@@ -93,6 +94,9 @@ def market_probs(matches: pd.DataFrame) -> dict:
     return out
 
 
+PRODUCTION = "Production score model (odds-Elo Poisson, b2-09)"
+
+
 def run(holdout: str = "2025-2026") -> dict:
     mf = pd.read_csv(PROCESSED_DIR / "match_features.csv")
     matches = pd.read_csv(PROCESSED_DIR / "matches.csv")
@@ -101,12 +105,19 @@ def run(holdout: str = "2025-2026") -> dict:
     y_all = test["result_label"].map(LABELS)
 
     candidates = {}
+    # Production score model (b2-09), fitted only on seasons before the holdout.
+    from src.models.score_model import HISTORY_PATH, ScoreModel, odds_elo_diffs
+    history = pd.read_csv(HISTORY_PATH, parse_dates=["date"])
+    history = history[history.season <= holdout]
+    score = ScoreModel.fit(history[history.season < holdout], max(s for s in history.season.unique() if s < holdout))
+    candidates[PRODUCTION] = pd.DataFrame(
+        score.predict_proba(odds_elo_diffs(history).reindex(test.index)), index=test.index, columns=["p_home", "p_draw", "p_away"])
+
     from src.models.ensemble import ProductionEnsemble
     ens = ProductionEnsemble()
-    candidates["Production ensemble (calibrated)"] = pd.DataFrame(
-        ens.predict_proba(test[ens.feature_names]), index=test.index, columns=["p_home", "p_draw", "p_away"])
-
-    baselines = dict(market_probs(matches))
+    baselines = {"Previous production ensemble (calibrated)": pd.DataFrame(
+        ens.predict_proba(test[ens.feature_names]), index=test.index, columns=["p_home", "p_draw", "p_away"])}
+    baselines |= dict(market_probs(matches))
     freq = dev["result_label"].map(LABELS).value_counts(normalize=True).sort_index().values
     baselines["Uniform (1/3 each)"] = pd.DataFrame(np.full((len(test), 3), 1 / 3), index=test.index, columns=["p_home", "p_draw", "p_away"])
     baselines["Class frequency (dev seasons)"] = pd.DataFrame(np.tile(freq, (len(test), 1)), index=test.index, columns=["p_home", "p_draw", "p_away"])
@@ -115,7 +126,7 @@ def run(holdout: str = "2025-2026") -> dict:
     baselines["Time-decayed Poisson team strength"] = walk_forward_probs(matches, test.index, POISSON_XI)
 
     rows, comparisons = {}, {}
-    model_name = "Production ensemble (calibrated)"
+    model_name = PRODUCTION
     for name, probs in {**candidates, **baselines}.items():
         ids = test.index.intersection(probs.index)
         rows[name] = summarize(probs.loc[ids].values, y_all.loc[ids].values)
