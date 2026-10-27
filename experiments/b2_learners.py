@@ -8,8 +8,9 @@ Decisions: every learner is refit before each target season on all 2020/21+ seas
 (the production walk-forward folds); hyperparameters are fixed in advance and never tuned here.
 gbdt_ensemble reproduces the production recipe (experiments/run_phase5d.py) with its persisted
 simplex weights and temperature. TabM trains on CPU so refits are bit-reproducible for the leak
-probe. TabPFN v2.5+ weights need a Prior Labs licence login (TABPFN_TOKEN); TABPFN_NO_BROWSER
-is set so a missing login fails instead of opening a browser.
+probe. TabPFN v2.5+ weights need a Prior Labs licence token: TABPFN_TOKEN is read from the
+environment or the gitignored .env (only that key); TABPFN_NO_BROWSER is set so a missing token
+fails instead of opening a browser.
 Run: imported by experiments/b2_candidates.py; costs via python -m experiments.b2_learner_cost.
 """
 
@@ -21,6 +22,7 @@ import pandas as pd
 import torch
 import torch.nn.functional as F
 from catboost import CatBoostClassifier
+from dotenv import dotenv_values
 from lightgbm import LGBMClassifier
 from sklearn.preprocessing import QuantileTransformer, StandardScaler
 from xgboost import XGBClassifier
@@ -28,9 +30,11 @@ from xgboost import XGBClassifier
 from src.models.benchmark import LABELS
 from src.models.phase_b_models import PROB_COLS
 from src.models.splits import PRE_LINEUP_MATCH_FEATURES
-from src.utils.config import PROCESSED_DIR
+from src.utils.config import BASE_DIR, PROCESSED_DIR
 
 os.environ.setdefault("TABPFN_NO_BROWSER", "1")
+if "TABPFN_TOKEN" not in os.environ and dotenv_values(BASE_DIR / ".env").get("TABPFN_TOKEN"):
+    os.environ["TABPFN_TOKEN"] = dotenv_values(BASE_DIR / ".env")["TABPFN_TOKEN"]
 
 FEATURES_PATH = PROCESSED_DIR / "match_features.csv"
 FEATURE_START = "2020-2021"
