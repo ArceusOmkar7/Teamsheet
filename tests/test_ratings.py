@@ -48,3 +48,16 @@ def test_odds_elo_moves_toward_the_market_and_skips_missing_odds():
     second = ratings.odds_elo(m.assign(date=[m.date[0], m.date[0] + pd.Timedelta(days=1)]), strong, k=40, home_advantage=0)
     assert second.loc["m1", "odds_elo_diff"] != 0
     assert ratings.odds_elo(m, strong.iloc[:0], k=40).odds_elo_diff.eq(0).all()  # no odds, no updates
+
+
+def test_xg_expected_score_handles_zero_rates_and_symmetry():
+    assert ratings.xg_expected_score(0.0, 0.0) == pytest.approx(0.5)
+    assert ratings.xg_expected_score(1.0, 0.0) == pytest.approx(1 - 0.5 * np.exp(-1.0))
+    assert ratings.xg_expected_score(1.3, 0.7) + ratings.xg_expected_score(0.7, 1.3) == pytest.approx(1.0)
+
+
+def test_xg_elo_skips_matches_without_xg():
+    m = _toy().assign(home_xg=np.nan, away_xg=np.nan)
+    assert ratings.xg_elo(m, k=40).xg_elo_diff.eq(0).all()
+    m.loc[0, ["home_xg", "away_xg"]] = [3.0, 0.2]
+    assert ratings.xg_elo(m, k=40, home_advantage=0).loc["m1", "xg_elo_diff"] > 0  # AAA rose after m0

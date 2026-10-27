@@ -23,7 +23,7 @@ from src.models.benchmark import LABELS, log_loss_per_match
 from src.models.devig import METHODS, devig
 from src.models.market_stack import LogLinearPool
 from src.models.phase_b_models import PROB_COLS, elo_features
-from src.models.ratings import odds_elo, pi_ratings
+from src.models.ratings import odds_elo, pi_ratings, xg_elo
 from src.features.squad_value import SquadValues, validate_club_codes
 
 MARKETS = {
@@ -228,3 +228,20 @@ def combined(*covariates):
 FORECASTERS["value_lr"] = covariate_lr(squad_value_covariate)
 FORECASTERS["odds_elo_value_lr"] = covariate_lr(combined(odds_elo_covariate(k=120, home_advantage=0), squad_value_covariate))
 FORECASTERS["anchored_b365_odds_elo_value_lr"] = stack("b365_preclosing_proportional", ["odds_elo_value_lr"], "2008-2009", anchored=True)
+
+
+def xg_elo_covariate(k: float, home_advantage: float):
+    def covariate(history: pd.DataFrame) -> pd.DataFrame:
+        return xg_elo(history, k, home_advantage)[["xg_elo_diff"]]
+    return covariate
+
+
+XG_TRAIN_FROM = "2015-2016"  # Understat xG starts 2014/15, which serves as the rating warm-up
+# b2-05 xG. xG-Elo k=20 tuned on 2016/17 and home 46.2 set from 2014/15-2015/16 xG
+# (experiments/b2_tune_xg_elo.py, experiments/b2/results/b2-05-xg-elo-tuning.json). The odds-Elo
+# reference is retrained on the same window so the comparison isolates what xG adds.
+FORECASTERS["odds_elo_lr_from_2015"] = covariate_lr(odds_elo_covariate(k=120, home_advantage=0), XG_TRAIN_FROM)
+FORECASTERS["xg_elo_lr"] = covariate_lr(xg_elo_covariate(k=20, home_advantage=46.2), XG_TRAIN_FROM)
+FORECASTERS["odds_xg_elo_lr"] = covariate_lr(combined(odds_elo_covariate(k=120, home_advantage=0),
+                                                      xg_elo_covariate(k=20, home_advantage=46.2)), XG_TRAIN_FROM)
+FORECASTERS["anchored_b365_odds_xg_elo_lr"] = stack("b365_preclosing_proportional", ["odds_xg_elo_lr"], "2016-2017", anchored=True)

@@ -5,8 +5,8 @@ Pre-match team ratings beyond the result Elo: pi-ratings and odds-derived Elo.
 
 Inputs:  validated match history (date, season, match_id, home/away team ids and goals) and, for
          odds Elo, de-vigged pre-closing probabilities per match_id.
-Outputs: one pre-match covariate per match_id: pi_gd (pi-rating predicted goal difference) or
-         odds_elo_diff (home minus away odds-Elo rating).
+Outputs: one pre-match covariate per match_id: pi_gd (pi-rating predicted goal difference),
+         odds_elo_diff or xg_elo_diff (home minus away rating).
 
 Design decisions:
   - Pi-ratings follow Constantinou & Fenton (2013, JQAS 9(1), section 2) exactly: separate home and
@@ -17,8 +17,10 @@ Design decisions:
     score implied by that match's de-vigged odds (P(H) + P(D)/2) instead of the result. A match's
     own odds enter only after it is played. Other conventions (day-batched updates, 0.85 season
     shrinkage to 1500, 1420 for clubs absent the previous season) mirror the Phase B result Elo.
-  - Every covariate uses only matches on strictly earlier dates; matches without odds do not update
-    odds Elo (nothing is imputed).
+  - xG Elo uses the same loop with the target P(H) + P(D)/2 under independent Poisson goals whose
+    rates are the match's Understat xG (a "deserved result"); matches without accepted xG skip.
+  - Every covariate uses only matches on strictly earlier dates; matches without odds (or xG) do
+    not update their Elo (nothing is imputed).
 
 Run: imported by experiments/b2_candidates.py.
 """
@@ -26,6 +28,7 @@ Run: imported by experiments/b2_candidates.py.
 import numpy as np
 import pandas as pd
 from scipy.special import expit
+from scipy.stats import poisson
 
 PI_LAMBDA, PI_GAMMA, PI_B, PI_C = 0.035, 0.7, 10.0, 3.0
 
@@ -67,7 +70,28 @@ def pi_ratings(matches: pd.DataFrame, lam: float = PI_LAMBDA, gamma: float = PI_
 
 def odds_elo(matches: pd.DataFrame, probs: pd.DataFrame, k: float = 20, home_advantage: float = 65) -> pd.DataFrame:
     """probs: de-vigged p_home/p_draw/p_away indexed by match_id (pre-closing odds)."""
-    expected_market = (probs.p_home + 0.5 * probs.p_draw).to_dict()
+    target = (probs.p_home + 0.5 * probs.p_draw).to_dict()
+    return target_elo(matches, target, k, home_advantage).rename(columns={"elo_diff": "odds_elo_diff"})
+
+
+def xg_expected_score(home_xg: float, away_xg: float, max_goals: int = 15) -> float:
+    """P(home win) + P(draw)/2 under independent Poisson goals with the match's xG as rates.
+    Uses the score grid so a rate of exactly 0 (certain zero goals) is handled exactly."""
+    goals = np.arange(max_goals + 1)
+    grid = np.outer(poisson.pmf(goals, home_xg), poisson.pmf(goals, away_xg))
+    return float(np.tril(grid, -1).sum() + 0.5 * np.trace(grid))
+
+
+def xg_elo(matches: pd.DataFrame, k: float = 20, home_advantage: float = 65) -> pd.DataFrame:
+    """Elo moved toward each played match's xG-implied expected score; matches without xG skip."""
+    played = matches.dropna(subset=["home_xg", "away_xg"])
+    target = {m: xg_expected_score(h, a) for m, h, a in zip(played.match_id, played.home_xg, played.away_xg)}
+    return target_elo(matches, target, k, home_advantage).rename(columns={"elo_diff": "xg_elo_diff"})
+
+
+def target_elo(matches: pd.DataFrame, target: dict, k: float, home_advantage: float) -> pd.DataFrame:
+    """Elo whose update target is a per-match expected score (match_id -> value in [0, 1])."""
+    expected_market = target
     ratings, records = {}, []
     previous_clubs, active_clubs, season = set(), set(), None
     for _, day in matches.sort_values(["date", "match_id"]).groupby("date"):
@@ -82,7 +106,7 @@ def odds_elo(matches: pd.DataFrame, probs: pd.DataFrame, k: float = 20, home_adv
                         ratings[team] = 1420.0
                     ratings.setdefault(team, 1500.0)
                     active_clubs.add(team)
-            records.append({"match_id": m.match_id, "odds_elo_diff": ratings[m.home_team_id] - ratings[m.away_team_id]})
+            records.append({"match_id": m.match_id, "elo_diff": ratings[m.home_team_id] - ratings[m.away_team_id]})
         changes = {}
         for m in day.itertuples():
             if m.match_id not in expected_market or not np.isfinite(expected_market[m.match_id]):
