@@ -18,7 +18,19 @@
 - [x] Add filtered league rankings, season coverage counts for results/xG/player observations, and Advanced analysis for six registered pre-match metrics with axis/range controls, scatter, histogram, quartile box/summary, exact rows and matching CSV. Nine source-backed explorer tests, TypeScript checks and the final Vite build pass.
 - [ ] Optional explorer follow-up: richer FPL statistics mode, flexible multi-provider datasets and broader multi-season/metric-specific coverage analysis. See docs/data_explorer_plan.md for the exact delivered scope. Preserve the frozen forecast protocol. FotMob ingestion remains deferred.
 - [x] Fix live-snapshot coverage mismatch and completed-ingestion metadata; finish player tooltips/Humanizer copy and in-app desktop/mobile checks (2026-10-18 evening, issues #0024/#0025; docs/player_projection_recovery.md).
-- [ ] Settle the four registered forecasts when final source confirmation arrives and ingest the missing results when required match coverage is published. Evening 2026-10-18 check: eight source results missing from processed data; keep the registered protocol unchanged.
+- [x] Settle the registered forecasts when final source confirmation arrives and ingest the missing results when required match coverage is published. Done 2026-10-27: Football-Data and Understat both at 80 results (latest 2026-10-25), processed coverage complete, all 5 recorded forecasts settled under the unchanged protocol (interim descriptive only). Stale soccerdata league cache fixed and guarded (#0030).
+- [ ] Phase B2 research experiments from docs/domain_knowledge.md (27 Oct research pass; evidence-graded). Pre-register each, expanding folds on 2005/06+ history, paired log loss/RPS vs de-vigged pre-closing and closing odds; never touch pinned live-evaluation files. Priority order:
+  - [ ] Shin/log de-vigging in benchmark and odds-derived features (currently proportional)
+  - [ ] Market-anchored stack (de-vigged log-odds + model log-odds) to measure each model's added value
+  - [ ] Rating upgrades on full history: goal-difference Elo, pi-ratings, odds-derived Elo, xG-composite attack/defence
+  - [ ] Preseason priors (prior rating + squad market value; promoted-club shrinkage) - check Transfermarkt terms first
+  - [ ] Fitted player ratings for expected/confirmed XI replacing hand-weighted lineup scores
+  - [ ] Score-matrix draw model (Dixon-Coles / diagonal inflation) replacing post-hoc draw_alpha
+  - [ ] Match importance and 2020/21 no-crowd home-advantage term
+  - [ ] Learner swap: TabPFN (confirm non-commercial weight licence; v2 weights are Apache) / TabM vs current GBDT ensemble on identical features
+  - [ ] Low-expectation context checks (rest, congestion, European midweek, referee, weather)
+  - User decisions 2026-10-27: try every learner (TabPFN v3.5/v2, TabM, current GBDT) and keep whichever wins on accuracy + feasibility; add Transfermarkt squad values (check site terms, prefer an existing CC0 dataset such as dcaribou/transfermarkt-datasets before scraping).
+- [ ] Upcoming slate is always empty: get_upcoming_fixture_slate reads only the processed matches table, which holds played results; FPL snapshot already lists scheduled fixtures with kickoff times. Feed source-verified scheduled fixtures into the slate (#0031 follow-up).
 - [x] Restore sourced appearance-conditional player projections, validate chronologically, expose freshness/coverage in the UI, and audit the five unconfirmed results (2026-10-18; docs/player_projection_recovery.md). The source gap remains pending provider completion confirmation; no forced merge.
 - [x] Phase 5A: Fast Wins (No New Features, Training Changes Only)
   - [x] 5A-1: Class-weighted Loss & Draw Weight Tuning (Neural Net + Tree/LogReg baselines)
