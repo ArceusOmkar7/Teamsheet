@@ -30,9 +30,11 @@
   - [ ] Fitted player ratings for expected/confirmed XI replacing hand-weighted lineup scores
   - [x] b2-08 score-matrix draw model (28 Oct): Poisson score matrix on odds Elo beats the odds-Elo logit -0.0035 [-0.0050, -0.0019]; the gain is the score structure, not the inflation term. Default B2 rating model now odds_elo_poisson_diag
   - [x] b2-07 odds Elo in the production features (28 Oct): swap -0.0066 [-0.0122, -0.0008] vs production recipe -> odds Elo replaces the result Elo in the production feature set; odds-Elo logit alone still beats every ensemble variant
-  - [ ] PRODUCTION DECISION (user): retrain production with odds Elo, or replace the 61-feature ensemble with the odds-Elo score-matrix model; needs a live odds-Elo pipeline (past pre-closing odds for every played 2026/27 match) and a benchmark update; pinned live-evaluation protocol stays frozen
+  - [x] Production switched to the odds-Elo score model (28 Oct, b2-09: -0.0234 [-0.0358, -0.0119] vs odds-Elo GBDT); benchmark 2025/26 1.0217 vs ensemble 1.0402, Bet365 1.0185
+  - [x] b2-06b TabPFN v3.5: beats GBDT -0.0101 [-0.0167, -0.0034] but +0.0199 behind the score model; not used
+  - [ ] Refit the score model at each season boundary (python -m src.models.score_model --fit) and rerun the benchmark
   - [ ] Match importance and 2020/21 no-crowd home-advantage term
-  - [x] Learner swap b2-06 (27 Oct): TabPFN v2 -0.0104 [-0.0206, +0.0002] vs GBDT ensemble (CI includes 0), TabM worse; GBDT stays. All learners trail odds_elo_lr alone. [ ] b2-06b TabPFN v3.5 needs the user's Prior Labs licence token (TABPFN_TOKEN)
+  - [x] Learner swap b2-06 (27 Oct): TabPFN v2 -0.0104 [-0.0206, +0.0002] vs GBDT ensemble (CI includes 0), TabM worse; GBDT stays. All learners trail odds_elo_lr alone. b2-06b v3.5 done (see below)
   - [ ] Low-expectation context checks (rest, congestion, European midweek, referee, weather)
   - User decisions 2026-10-27: try every learner (TabPFN v3.5/v2, TabM, current GBDT) and keep whichever wins on accuracy + feasibility; add Transfermarkt squad values (check site terms, prefer an existing CC0 dataset such as dcaribou/transfermarkt-datasets before scraping).
 - [x] Upcoming slate fed from the newest complete live snapshot's FPL fixtures (unplayed, future kickoff, hash-validated); empty if that snapshot fails validation (27 Oct, #0036). Cards still need `python -m src.pipeline.fixture_pipeline` or POST /api/pipeline/run to be generated.
