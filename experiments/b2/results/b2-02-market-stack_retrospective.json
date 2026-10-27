@@ -1,0 +1,316 @@
+{
+  "spec": {
+    "id": "b2-02-market-stack",
+    "title": "Market-anchored stack: does Elo add information to pre-closing odds?",
+    "registered_on": "2026-10-27",
+    "hypothesis": "Pre-match odds carry more information than result-based Elo (Wunderlich & Memmert 2018, grade A), so Elo should add little or nothing once de-vigged Bet365 pre-closing probabilities are in the forecast. Separately, a market-only recalibration (free market weight and outcome intercepts) tests whether the pre-closing market is miscalibrated in a way a two-parameter correction can fix; b2-01a/b found de-vig and AH corrections change nothing detectable, so a gain is not expected.",
+    "method": "src/models/market_stack.py LogLinearPool: logit_k = a log p_market_k + b log p_elo_k + c_k (c_draw = 0), unpenalised maximum likelihood. For target season S the pool is fit on seasons 2008/09..S-1 using elo_lr's own walk-forward forecasts for those seasons (each fit on earlier seasons only) and Bet365 pre-closing proportional de-vigged probabilities; it is then applied to S. stack_b365_market drops the Elo term.",
+    "candidates": [
+      "stack_b365_elo",
+      "stack_b365_market"
+    ],
+    "references": [
+      "b365_preclosing_proportional",
+      "avg_closing_shin",
+      "elo_lr"
+    ],
+    "extra_comparisons": [
+      [
+        "stack_b365_elo",
+        "stack_b365_market"
+      ],
+      [
+        "elo_lr",
+        "b365_preclosing_proportional"
+      ]
+    ],
+    "primary_comparison": [
+      "stack_b365_elo",
+      "stack_b365_market"
+    ],
+    "development_seasons": [
+      "2010-2011",
+      "2011-2012",
+      "2012-2013",
+      "2013-2014",
+      "2014-2015",
+      "2015-2016",
+      "2016-2017",
+      "2017-2018",
+      "2018-2019",
+      "2019-2020",
+      "2020-2021",
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "Same folds as b2-01a/b; elo_lr forecasts exist from 2008/09, giving the stack at least two training seasons at 2010/11.",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference stack_b365_elo minus stack_b365_market. If its paired 95% CI lies entirely below zero, Elo carries information the pre-closing market lacks, and later rating experiments (b2-03) are judged primarily by their added value inside this stack. If the CI includes zero, report no detectable added value; the stack is still kept as the measurement tool for later experiments (a method choice, not a model promotion). Secondary: stack_b365_market minus b365_preclosing_proportional tests market recalibration (CI below zero = recalibration helps). The fitted Elo weight per season is reported from the run log. The 2025/26 retrospective is descriptive only.",
+    "limitations": "Bet365 pre-closing odds are collected on Fridays/Tuesdays (Football-Data notes), not at a fixed T-24h; the market term therefore holds information up to that time. The Elo uses Phase B's validation-selected settings (k=20, home 90) chosen on 2022/23-2024/25, which overlaps the later development folds.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-27T17:19:53.166320+00:00",
+  "provenance": {
+    "spec_sha256": "2121e68d54bb326592d840f0e7a76b521f4f7327b4d9bc579e86263fa352527c",
+    "registered_commit": "b9ceea1d8877fb102063c6330646dca389c1c0f2",
+    "code_sha256": "56565dde70d4a327f52ea4751d7f2786dfdd89cd9b4d2f90a6b913fe1edefeb9",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0"
+    }
+  },
+  "results": {
+    "stack_b365_elo": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0195308045141622,
+        "rps": 0.20592947101760756
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0195308045141622,
+          "rps": 0.20592947101760756
+        }
+      }
+    },
+    "stack_b365_market": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0193758618081439,
+        "rps": 0.20595081530572762
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0193758618081439,
+          "rps": 0.20595081530572762
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    },
+    "avg_closing_shin": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0122167859325877,
+        "rps": 0.20470167523279928
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0122167859325877,
+          "rps": 0.20470167523279928
+        }
+      }
+    },
+    "elo_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0278118118337323,
+        "rps": 0.20964499992224425
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0278118118337323,
+          "rps": 0.20964499992224425
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "stack_b365_elo",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0009833709197182507,
+        "ci95": [
+          -0.0014334314537773954,
+          0.003140790609821937
+        ]
+      },
+      "rps": {
+        "difference": 0.00018293307566947788,
+        "ci95": [
+          -0.00050786381006911,
+          0.0008168211516339911
+        ]
+      }
+    },
+    {
+      "model": "stack_b365_elo",
+      "reference": "avg_closing_shin",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.007314018581574636,
+        "ci95": [
+          0.002471115609347193,
+          0.012414524443339913
+        ]
+      },
+      "rps": {
+        "difference": 0.0012277957848083347,
+        "ci95": [
+          -0.0003976055763161928,
+          0.0028859599392371212
+        ]
+      }
+    },
+    {
+      "model": "stack_b365_elo",
+      "reference": "elo_lr",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.008281007319570106,
+        "ci95": [
+          -0.024839301401319645,
+          0.007368219385574964
+        ]
+      },
+      "rps": {
+        "difference": -0.003715528904636625,
+        "ci95": [
+          -0.008862535831056503,
+          0.0016299654989275485
+        ]
+      }
+    },
+    {
+      "model": "stack_b365_market",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0008284282136999998,
+        "ci95": [
+          -0.001023165637106017,
+          0.002538956913346692
+        ]
+      },
+      "rps": {
+        "difference": 0.00020427736378951693,
+        "ci95": [
+          -0.0003191567622993499,
+          0.0006842664976620125
+        ]
+      }
+    },
+    {
+      "model": "stack_b365_market",
+      "reference": "avg_closing_shin",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.007159075875556387,
+        "ci95": [
+          0.0026376522115559345,
+          0.011942439528975864
+        ]
+      },
+      "rps": {
+        "difference": 0.0012491400729283733,
+        "ci95": [
+          -0.00027512885459742833,
+          0.0028206172022229824
+        ]
+      }
+    },
+    {
+      "model": "stack_b365_market",
+      "reference": "elo_lr",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.008435950025588357,
+        "ci95": [
+          -0.023942878698564825,
+          0.006251367666253873
+        ]
+      },
+      "rps": {
+        "difference": -0.003694184616516586,
+        "ci95": [
+          -0.00851779620928992,
+          0.0013357681788466354
+        ]
+      }
+    },
+    {
+      "model": "stack_b365_elo",
+      "reference": "stack_b365_market",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0001549427060182507,
+        "ci95": [
+          -0.0008721982616727992,
+          0.0011111749386743509
+        ]
+      },
+      "rps": {
+        "difference": -2.134428812003898e-05,
+        "ci95": [
+          -0.0003658866999161481,
+          0.00031362730787805256
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.00926437823928836,
+        "ci95": [
+          -0.005244784567192221,
+          0.024126388402343178
+        ]
+      },
+      "rps": {
+        "difference": 0.003898461980306102,
+        "ci95": [
+          -0.000955734487431214,
+          0.00863780615458804
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}
