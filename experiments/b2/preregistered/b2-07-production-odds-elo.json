@@ -1,0 +1,19 @@
+{
+  "id": "b2-07-production-odds-elo",
+  "title": "Should odds-derived Elo replace the result Elo in the production feature set?",
+  "registered_on": "2026-10-28",
+  "hypothesis": "b2-03 found the odds-derived Elo 0.0066 better than a goal-margin Elo as a single covariate, and b2-06 found a logit on odds Elo alone 0.029 better than the production GBDT ensemble on its 61 features (2021/22-2024/25). Swapping the production goal-margin Elo for the odds Elo inside the production recipe should therefore lower its log loss.",
+  "method": "experiments/b2_learners.py learner() with the b2-06 gbdt_ensemble recipe (unchanged hyperparameters, simplex weights 0.5966/0.2116/0.1633/0.0285, temperature 0.9723), refit before each season on 2020/21+. gbdt_odds_elo_swap drops home_team_elo, away_team_elo and elo_diff and adds odds_elo_diff (b2-03 settings k 120, home 0, computed from proportional de-vigged Bet365 pre-closing odds over the whole 2005/06+ history; 59 features). gbdt_odds_elo_plus keeps all 61 features and adds odds_elo_diff (62). odds_elo_lr_from_2020 is the b2-03 odds-Elo logit trained on 2020/21+ only, the same window as the ensembles; odds_elo_lr trains on 2007/08+. Nothing is tuned. Before registration each new forecaster was run once on 2021/22 to check valid, bit-reproducible output; no score was computed.",
+  "candidates": ["gbdt_odds_elo_swap", "gbdt_odds_elo_plus"],
+  "references": ["gbdt_ensemble", "odds_elo_lr", "odds_elo_lr_from_2020", "b365_preclosing_proportional"],
+  "extra_comparisons": [["odds_elo_lr", "odds_elo_lr_from_2020"], ["odds_elo_lr", "gbdt_ensemble"]],
+  "primary_comparison": ["gbdt_odds_elo_swap", "gbdt_ensemble"],
+  "development_seasons": ["2021-2022", "2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "Same folds as b2-06: the production features start in 2020/21 (1,520 development matches).",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: pooled development log-loss difference gbdt_odds_elo_swap minus gbdt_ensemble. If its paired 95% CI lies entirely below zero, the odds Elo replaces the goal-margin Elo in the production feature set (the production retrain, live odds-Elo pipeline and benchmark update are a separate step agreed with the user). If the CI includes zero, the production features are unchanged. Secondary (descriptive, they do not change production by themselves): gbdt_odds_elo_plus minus gbdt_ensemble; each candidate minus odds_elo_lr and minus odds_elo_lr_from_2020 (does the 61-feature set add anything to the odds Elo?); odds_elo_lr minus odds_elo_lr_from_2020 (value of the longer history). If odds_elo_lr beats every ensemble variant with a CI entirely below zero, that is recorded as evidence for a separate pre-registered comparison of the odds-Elo logit as the production match model. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Four development seasons (1,520 matches). The ensemble hyperparameters, weights and temperature were tuned with the goal-margin Elo on folds that include these seasons, which favours gbdt_ensemble. The odds Elo uses only past pre-closing odds, which live production would need for every played 2026/27 match. Unadjusted multiple comparisons.",
+  "leak_probe": true
+}
