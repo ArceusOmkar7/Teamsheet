@@ -21,6 +21,7 @@ from experiments.b2_markets import MARKETS_PATH
 from src.models.ah_market import implied_1x2
 from src.models.benchmark import LABELS, log_loss_per_match
 from src.models.devig import METHODS, devig
+from src.models.market_stack import LogLinearPool
 from src.models.phase_b_models import PROB_COLS, elo_features
 
 MARKETS = {
@@ -109,6 +110,41 @@ def market_table_1x2(timing: str, method: str):
     return forecast
 
 
+_oof_cache = {}  # keyed on the content of the visible history, so altered inputs always refit
+
+
+def walk_forward(name: str, history: pd.DataFrame, seasons) -> pd.DataFrame:
+    """A forecaster's genuine out-of-sample forecasts for each season (fit on earlier data only)."""
+    parts = []
+    for season in seasons:
+        visible = history[history.season <= season]
+        key = (name, season, int(pd.util.hash_pandas_object(visible, index=False).sum()))
+        if key not in _oof_cache:
+            _oof_cache[key] = FORECASTERS[name](visible, season)
+        parts.append(_oof_cache[key])
+    return pd.concat(parts)
+
+
+def stack(market_name: str, model_names: list, first_train_season: str):
+    """Log-linear pool of a market with models, fit on earlier seasons' walk-forward forecasts."""
+    def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
+        seasons = sorted(s for s in history.season.unique() if first_train_season <= s <= season)
+        inputs = [walk_forward(n, history, seasons) for n in [market_name, *model_names]]
+        common = inputs[0].index
+        for frame in inputs[1:]:
+            common = common.intersection(frame.index)
+        season_of = history.set_index("match_id").season.loc[common]
+        train, target = common[season_of < season], common[season_of == season]
+        y = history.set_index("match_id").loc[train, "result_label"].map(LABELS).to_numpy()
+        pool = LogLinearPool().fit(inputs[0].loc[train].to_numpy(), [f.loc[train].to_numpy() for f in inputs[1:]], y)
+        w = pool.weights_
+        print(f"stack {market_name}+{model_names} {season}: market {w['market']:.3f}, models "
+              f"{[round(v, 3) for v in w['models']]}, n_train {len(train)}", flush=True)
+        probs = pool.predict_proba(inputs[0].loc[target].to_numpy(), [f.loc[target].to_numpy() for f in inputs[1:]])
+        return pd.DataFrame(probs, index=target, columns=PROB_COLS)
+    return forecast
+
+
 FORECASTERS = {"elo_lr": elo_lr()}
 for _name, _columns in MARKETS.items():
     for _method in METHODS:
@@ -117,3 +153,5 @@ for _timing, _label in [("pre", "preclosing"), ("close", "closing")]:
     FORECASTERS[f"ah_ou_poisson_{_timing}"] = ah_ou(_timing, fit_rho=False)
     FORECASTERS[f"ah_ou_dc_{_timing}"] = ah_ou(_timing, fit_rho=True)
     FORECASTERS[f"avgmkt_{_label}_proportional"] = market_table_1x2(_timing, "proportional")
+FORECASTERS["stack_b365_market"] = stack("b365_preclosing_proportional", [], "2008-2009")
+FORECASTERS["stack_b365_elo"] = stack("b365_preclosing_proportional", ["elo_lr"], "2008-2009")
