@@ -80,7 +80,8 @@ def test_spec_rejects_unregistered_forecasters_and_overlapping_retrospective(tmp
             "development_seasons": ["2024-2025"], "retrospective_season": "2025-2026"}
     for change, message in [({"candidates": ["nope"]}, "Unregistered"),
                             ({"development_seasons": ["2025-2026"]}, "cannot also be"),
-                            ({"allow_missing_inputs": ["b365_preclosing_shin"]}, "only name candidates")]:
+                            ({"allow_missing_inputs": ["b365_preclosing_shin"]}, "only name candidates"),
+                            ({"extra_comparisons": [["elo_lr", "avg_closing_shin"]]}, "not scored")]:
         (tmp_path / "t.json").write_text(json.dumps(base | change), encoding="utf-8")
         with pytest.raises(ValueError, match=message):
             harness.load_spec("t", require_committed=False)

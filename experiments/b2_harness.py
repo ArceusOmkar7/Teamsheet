@@ -71,6 +71,10 @@ def load_spec(spec_id: str, require_committed: bool = True) -> dict:
     unknown = [n for n in spec["candidates"] + spec["references"] if n not in FORECASTERS]
     if unknown:
         raise ValueError(f"Unregistered forecasters: {unknown}")
+    scored = set(spec["candidates"]) | set(spec["references"])
+    unscored = sorted({n for pair in spec.get("extra_comparisons", []) for n in pair} - scored)
+    if unscored:
+        raise ValueError(f"extra_comparisons name forecasters that are not scored: {unscored}")
     if not set(spec.get("allow_missing_inputs", [])) <= set(spec["candidates"]):
         raise ValueError("allow_missing_inputs may only name candidates")
     if spec["retrospective_season"] in spec["development_seasons"]:
