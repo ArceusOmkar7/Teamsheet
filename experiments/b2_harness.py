@@ -36,7 +36,7 @@ from src.data_collection.historical_backfill import OUT_DIR
 from src.data_collection.transfermarkt_fetcher import RAW_TM_DIR
 from src.models.benchmark import LABELS, log_loss_per_match, rps_per_match
 from src.models.phase_b_models import PROB_COLS
-from src.utils.config import BASE_DIR
+from src.utils.config import BASE_DIR, PROCESSED_DIR
 
 B2_DIR = BASE_DIR / "experiments" / "b2"
 SPEC_DIR = B2_DIR / "preregistered"
@@ -45,10 +45,13 @@ PREDICTION_DIR = OUT_DIR / "b2"  # per-match forecasts are large; data/ is gitig
 CODE_FILES = ["experiments/b2_harness.py", "experiments/b2_candidates.py", "experiments/run_phase_b.py",
               "experiments/b2_markets.py", "src/models/ah_market.py", "src/models/ratings.py",
               "src/models/market_stack.py", "src/features/squad_value.py",
-              "src/models/devig.py", "src/models/phase_b_models.py", "src/models/benchmark.py"]
+              "src/models/devig.py", "src/models/phase_b_models.py", "src/models/benchmark.py",
+              "experiments/b2_learners.py", "experiments/run_phase5d.py", "experiments/run_phase5c.py",
+              "src/models/splits.py"]
 DATA_FILES = {"history_sha256": OUT_DIR / "history.csv", "markets_sha256": OUT_DIR / "b2" / "markets.csv",
               **{f"{name}_sha256": RAW_TM_DIR / f"{name}.csv" for name in
-                 ["tm_club_seasons", "tm_squads", "tm_market_values", "tm_transfers"]}}
+                 ["tm_club_seasons", "tm_squads", "tm_market_values", "tm_transfers"]},
+              "match_features_sha256": PROCESSED_DIR / "match_features.csv"}
 REQUIRED_SPEC_KEYS = {"id", "title", "registered_on", "hypothesis", "candidates", "references",
                       "development_seasons", "retrospective_season", "primary_metric", "decision_rule"}
 
@@ -190,7 +193,8 @@ def current_provenance(spec: dict) -> dict:
     return {"spec_sha256": spec["_spec_sha256"], "registered_commit": spec.get("_registered_commit"),
             "code_sha256": code_hash(),
             **{key: sha256_bytes(path.read_bytes()) if path.exists() else None for key, path in DATA_FILES.items()},
-            "environment": {p: importlib.metadata.version(p) for p in ["numpy", "pandas", "scipy", "scikit-learn"]}}
+            "environment": {p: importlib.metadata.version(p) for p in ["numpy", "pandas", "scipy", "scikit-learn", "torch",
+                                                                 "catboost", "xgboost", "lightgbm", "tabpfn", "tabm"]}}
 
 
 def to_markdown(result: dict) -> str:

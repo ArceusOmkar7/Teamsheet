@@ -17,6 +17,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from experiments.b2_learners import LEARNERS, learner
 from experiments.b2_markets import MARKETS_PATH
 from src.models.ah_market import implied_1x2
 from src.models.benchmark import LABELS, log_loss_per_match
@@ -245,3 +246,7 @@ FORECASTERS["xg_elo_lr"] = covariate_lr(xg_elo_covariate(k=20, home_advantage=46
 FORECASTERS["odds_xg_elo_lr"] = covariate_lr(combined(odds_elo_covariate(k=120, home_advantage=0),
                                                       xg_elo_covariate(k=20, home_advantage=46.2)), XG_TRAIN_FROM)
 FORECASTERS["anchored_b365_odds_xg_elo_lr"] = stack("b365_preclosing_proportional", ["odds_xg_elo_lr"], "2016-2017", anchored=True)
+
+# b2-06 learner swap on the production 61 pre-lineup features (experiments/b2_learners.py).
+for _name, _fit in LEARNERS.items():
+    FORECASTERS[_name] = learner(_fit)
