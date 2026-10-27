@@ -2,7 +2,15 @@
   "holdout": "2025-2026",
   "n_matches": 380,
   "results": {
-    "Production ensemble (calibrated)": {
+    "Production score model (odds-Elo Poisson, b2-09)": {
+      "n": 380,
+      "log_loss": 1.0217,
+      "rps": 0.2078,
+      "brier": 0.6138,
+      "accuracy_argmax_pct": 48.68,
+      "draws_predicted": 0
+    },
+    "Previous production ensemble (calibrated)": {
       "n": 380,
       "log_loss": 1.0402,
       "rps": 0.2119,
@@ -84,158 +92,175 @@
     }
   },
   "model_vs_baseline": {
-    "model": "Production ensemble (calibrated)",
+    "model": "Production score model (odds-Elo Poisson, b2-09)",
     "comparisons": {
-      "Bet365 pre-closing (Fri/Tue)": {
+      "Previous production ensemble (calibrated)": {
         "n": 380,
         "log_loss_diff": [
-          0.0216,
+          -0.0185,
           [
-            0.002,
-            0.0399
+            -0.0385,
+            0.0024
           ]
         ],
         "rps_diff": [
-          0.0061,
+          -0.0041,
           [
-            0.0002,
-            0.0121
+            -0.0107,
+            0.0024
+          ]
+        ]
+      },
+      "Bet365 pre-closing (Fri/Tue)": {
+        "n": 380,
+        "log_loss_diff": [
+          0.0032,
+          [
+            -0.0084,
+            0.0142
+          ]
+        ],
+        "rps_diff": [
+          0.002,
+          [
+            -0.0016,
+            0.0055
           ]
         ]
       },
       "Bet365 closing": {
         "n": 380,
         "log_loss_diff": [
-          0.0271,
+          0.0086,
           [
-            0.0078,
-            0.045
+            -0.005,
+            0.0219
           ]
         ],
         "rps_diff": [
-          0.0072,
+          0.0031,
           [
-            0.0012,
-            0.0128
+            -0.0012,
+            0.0072
           ]
         ]
       },
       "Market average pre-closing": {
         "n": 380,
         "log_loss_diff": [
-          0.0249,
+          0.0065,
           [
-            0.0054,
-            0.0427
+            -0.0048,
+            0.0174
           ]
         ],
         "rps_diff": [
-          0.0066,
+          0.0025,
           [
-            0.0006,
-            0.0125
+            -0.001,
+            0.0059
           ]
         ]
       },
       "Market average closing": {
         "n": 380,
         "log_loss_diff": [
-          0.0284,
+          0.01,
           [
-            0.0095,
-            0.0463
+            -0.003,
+            0.0229
           ]
         ],
         "rps_diff": [
-          0.0074,
+          0.0033,
           [
-            0.0013,
-            0.013
+            -0.001,
+            0.0072
           ]
         ]
       },
       "Pinnacle closing": {
         "n": 210,
         "log_loss_diff": [
-          0.024,
+          0.0065,
           [
-            -0.0042,
-            0.0498
+            -0.0097,
+            0.0227
           ]
         ],
         "rps_diff": [
-          0.0058,
+          0.0017,
           [
-            -0.0029,
-            0.0138
+            -0.0033,
+            0.0067
           ]
         ]
       },
       "Uniform (1/3 each)": {
         "n": 380,
         "log_loss_diff": [
-          -0.0584,
+          -0.0769,
           [
-            -0.1048,
-            -0.0127
+            -0.1216,
+            -0.0352
           ]
         ],
         "rps_diff": [
-          -0.0203,
+          -0.0244,
           [
-            -0.0339,
-            -0.0073
+            -0.0376,
+            -0.0118
           ]
         ]
       },
       "Class frequency (dev seasons)": {
         "n": 380,
         "log_loss_diff": [
-          -0.0459,
+          -0.0644,
           [
-            -0.0802,
-            -0.0129
+            -0.0967,
+            -0.0306
           ]
         ],
         "rps_diff": [
-          -0.0162,
+          -0.0203,
           [
-            -0.0286,
-            -0.0042
+            -0.0316,
+            -0.0094
           ]
         ]
       },
       "Logistic regression on Elo difference": {
         "n": 380,
         "log_loss_diff": [
-          0.008,
+          -0.0104,
           [
-            -0.008,
-            0.023
+            -0.0276,
+            0.0065
           ]
         ],
         "rps_diff": [
-          0.0012,
+          -0.0029,
           [
-            -0.0037,
-            0.006
+            -0.0083,
+            0.0027
           ]
         ]
       },
       "Time-decayed Poisson team strength": {
         "n": 380,
         "log_loss_diff": [
-          -0.0023,
+          -0.0208,
           [
-            -0.0397,
-            0.0262
+            -0.0597,
+            0.0089
           ]
         ],
         "rps_diff": [
-          0.0015,
+          -0.0026,
           [
-            -0.0056,
-            0.0083
+            -0.0098,
+            0.0044
           ]
         ]
       }

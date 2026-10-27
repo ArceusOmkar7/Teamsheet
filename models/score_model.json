@@ -1,0 +1,35 @@
+{
+  "sides": {
+    "home_goals": {
+      "mean": -8.11232528618626,
+      "scale": 136.80263675755666,
+      "coef": 0.3117621568356853,
+      "intercept": 0.3909897909762434
+    },
+    "away_goals": {
+      "mean": -8.11232528618626,
+      "scale": 136.80263675755666,
+      "coef": -0.32114163118434347,
+      "intercept": 0.147464377632709
+    }
+  },
+  "inflation": 0.08739761829903946,
+  "train_seasons": [
+    "2007-2008",
+    "2025-2026"
+  ],
+  "n_train": 7220,
+  "fitted_at_utc": "2026-10-27T19:12:17.461757+00:00",
+  "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+  "odds_elo": {
+    "k": 120,
+    "home_advantage": 0,
+    "devig": "proportional",
+    "odds": [
+      "B365H",
+      "B365D",
+      "B365A"
+    ]
+  },
+  "selection": "b2-09 (experiments/b2/results/b2-09-production-model_development.md)"
+}
