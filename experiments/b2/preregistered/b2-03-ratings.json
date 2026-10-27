@@ -1,0 +1,21 @@
+{
+  "id": "b2-03-ratings",
+  "title": "Rating upgrades: pi-ratings and odds-derived Elo versus the result Elo",
+  "registered_on": "2026-10-27",
+  "hypothesis": "Pi-ratings (Constantinou & Fenton 2013, grade B: 'outperform considerably' Elo variants) and Elo updated from past pre-match odds (Wunderlich & Memmert 2018, grade A: odds-Elo beats goal- and result-based Elo) forecast better than the Phase B goal-margin Elo as one-covariate logits. Inside the market-anchored stack none of them is expected to add information, since b2-02 found the Elo adds none.",
+  "method": "src/models/ratings.py. pi_lr: multinomial logit on the pi-rating predicted goal difference (published lambda 0.035, gamma 0.7, fit by the authors on EPL 1997/98-2006/07; new teams start at 0). odds_elo_lr: logit on the odds-Elo difference, k=120 and home advantage 0 chosen on 2008/09-2009/10 only (experiments/b2/results/b2-03-odds-elo-tuning.json; home 0 is the lower bound of a widened grid, log-loss differences across the grid are below 0.001). elo_lr: the Phase B goal-margin Elo (k 20, home 90). All logits train from 2007/08 on seasons before the target. anchored_b365_*: LogLinearPool with market weight fixed at 1 and no intercepts, fitting only the rating's weight on 2008/09..S-1 walk-forward forecasts; b = 0 reproduces raw Bet365 pre-closing odds.",
+  "candidates": ["pi_lr", "odds_elo_lr", "anchored_b365_pi_lr", "anchored_b365_odds_elo_lr", "anchored_b365_elo_lr"],
+  "references": ["elo_lr", "b365_preclosing_proportional"],
+  "extra_comparisons": [["pi_lr", "odds_elo_lr"]],
+  "primary_comparisons": [["pi_lr", "elo_lr"], ["odds_elo_lr", "elo_lr"]],
+  "development_seasons": [
+    "2010-2011", "2011-2012", "2012-2013", "2013-2014", "2014-2015", "2015-2016", "2016-2017",
+    "2017-2018", "2018-2019", "2019-2020", "2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"
+  ],
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Two primary comparisons (unadjusted 95% CIs, multiplicity acknowledged): pi_lr minus elo_lr and odds_elo_lr minus elo_lr, pooled development log loss. A rating whose CI lies entirely below zero replaces the Elo as the default rating covariate for later B2 experiments (preseason priors, learner swap); if both qualify, the one with lower pooled log loss is the default. If neither qualifies, the Elo stays the default. Secondary: each anchored_b365_* minus b365_preclosing_proportional; a CI entirely below zero would mean that rating adds information to pre-closing odds. Production is not changed by this experiment. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Pi-ratings give new (promoted) teams 0, the league average, as published; the Elo gives them 1420. The odds-Elo is driven by Bet365 pre-closing odds of earlier matches, so it is not independent of the market reference. Elo k/home were chosen on 2022/23-2024/25 in Phase B, overlapping later development folds.",
+  "leak_probe": true
+}
