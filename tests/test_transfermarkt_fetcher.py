@@ -117,3 +117,29 @@ def test_cached_fetcher_stops_on_403_and_on_unexpected_page(tmp_path):
     with pytest.raises(tm.BlockedError):
         fetcher.get("/page", "pages/p.html", tm.is_items_page)
     assert not (tmp_path / "pages" / "p.html").exists()
+
+
+class _FakeFetcher:
+    def __init__(self, calls, blocked_id=None):
+        self.calls, self.blocked_id = calls, blocked_id
+
+    def get(self, path, cache_name, is_valid):
+        self.calls.append(cache_name)
+        if self.blocked_id is not None and str(self.blocked_id) in path:
+            raise tm.BlockedError("403")
+        return MV_JSON if "marketValue" in path else TH_JSON
+
+
+def test_player_histories_fetch_only_requested_endpoints(tmp_path):
+    calls = []
+    frames, failures = tm.fetch_player_histories({"mv": {1}, "th": {2, 3}}, tmp_path, 2,
+                                                 lambda: _FakeFetcher(calls))
+    assert sorted(calls) == ["players/mv_1.json", "players/th_2.json", "players/th_3.json"]
+    assert set(frames["mv"].tm_player_id) == {1} and set(frames["th"].tm_player_id) == {2, 3}
+    assert (frames["mv"].source == "scrape").all() and not failures
+
+
+def test_a_block_on_any_worker_stops_the_run(tmp_path):
+    with pytest.raises(tm.BlockedError):
+        tm.fetch_player_histories({"mv": set(range(1, 40)), "th": set()}, tmp_path, 4,
+                                  lambda: _FakeFetcher([], blocked_id=7))

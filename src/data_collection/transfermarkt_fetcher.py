@@ -5,12 +5,12 @@ Resumable Transfermarkt scraper for point-in-time squad market values (EPL 2005/
 
 Inputs:  transfermarkt.co.uk season overview pages (clubs per season), squad pages (players per
          club-season) and, per player, the market-value-history and transfer-history JSON endpoints.
-Outputs: raw responses cached under data/raw/transfermarkt/ (pages/, squads/, players/) and four
+Outputs: raw responses cached under data/raw/transfermarkt/ (pages/, squads/, players/, dcaribou/) and four
          parsed CSVs in the same folder:
            tm_club_seasons.csv   season, tm_club_id, club_name
            tm_squads.csv         season, tm_club_id, tm_player_id, player_name, position, date_of_birth
-           tm_market_values.csv  tm_player_id, date, value_eur, club_name, tm_club_id
-           tm_transfers.csv      tm_player_id, date, season, from/to club id + name, fee, upcoming
+           tm_market_values.csv  tm_player_id, date, value_eur, club_name, tm_club_id, source
+           tm_transfers.csv      tm_player_id, date, season, from/to club id + name, fee, upcoming, source
 
 Design decisions:
   - Transfermarkt's T&C (section 11.1) forbid scraping and ML training on its content; the user
@@ -18,9 +18,14 @@ Design decisions:
   - The league club-value page only lists the current season's clubs, and squad pages show
     undated values, so squad value at a date is rebuilt from dated player values plus transfer
     spells (club at a date). This module only collects; it computes no features.
-  - One sequential request at a time with a politeness pause; 429/5xx/network errors retried
-    with exponential backoff + jitter (capped). A 403 or an unexpected page (possible bot check)
-    raises BlockedError at once and is never cached: stop and ask the user, do not work around it.
+  - Player histories start from the frozen dcaribou/transfermarkt-datasets snapshot (CC0, same
+    Transfermarkt data; valuations to 2026-06-12). Only players missing from it, plus the current
+    season's squads (moves after the snapshot), are scraped; a scraped history replaces the
+    snapshot's rows for that player. Every row carries source = dcaribou | scrape.
+  - Season and squad pages are fetched sequentially; player histories use WORKERS parallel
+    workers, each with its own session and pause. 429/5xx/network errors are retried with
+    exponential backoff + jitter (capped). A 403 or an unexpected page (possible bot check)
+    raises BlockedError, stops every worker and is never cached: stop and ask the user.
   - Every validated response is cached, so re-running skips work already on disk. Delete a cache
     file to refetch it (current-season squads and player histories change over time).
   - Values come from the JSON 'y' field, which is euros; a non-euro label fails loudly.
@@ -34,7 +39,9 @@ import logging
 import random
 import re
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
@@ -55,6 +62,10 @@ USER_AGENT = "football_pred research scraper (educational, non-commercial)"
 REQUEST_TIMEOUT_SECONDS = 30
 REQUEST_PAUSE_SECONDS = 2.0  # politeness rate limit toward Transfermarkt
 PAUSE_JITTER_SECONDS = 1.0
+WORKERS = 8  # parallel player-history workers, each with its own session and pause
+WORKER_PAUSE_SECONDS = 0.75  # per-worker politeness rate limit (about 3-4 requests/s overall)
+DCARIBOU_URL = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data"
+DCARIBOU_TRANSFERS_RECORDED_TO = "2026-07-11"  # snapshot frozen; later-dated rows were announced moves
 MAX_RETRIES = 4
 BACKOFF_BASE_SECONDS = 5.0
 BACKOFF_CAP_SECONDS = 120.0
@@ -240,11 +251,80 @@ class CachedFetcher:
         raise IngestionError(f"{path} failed after {MAX_RETRIES} attempts: {last_error}")
 
 
+def load_dcaribou(cache_dir: Path, session: Optional[requests.Session] = None):
+    """dcaribou/transfermarkt-datasets (CC0) player valuations and transfers in this module's schema.
+    The snapshot is frozen (valuations to 2026-06-12, transfers recorded to 2026-07-11)."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    frames = {}
+    for name in ["player_valuations", "transfers"]:
+        path = cache_dir / f"{name}.csv.gz"
+        if not path.exists():
+            res = (session or requests).get(f"{DCARIBOU_URL}/{name}.csv.gz", timeout=120)
+            res.raise_for_status()
+            path.write_bytes(res.content)
+        frames[name] = pd.read_csv(path)
+    pv, tr = frames["player_valuations"], frames["transfers"]
+    values = pd.DataFrame({"tm_player_id": pv.player_id, "date": pv.date, "value_eur": pv.market_value_in_eur,
+                           "club_name": pv.current_club_name, "tm_club_id": pv.current_club_id, "source": "dcaribou"})
+    transfers = pd.DataFrame({
+        "tm_player_id": tr.player_id, "date": tr.transfer_date, "season": tr.transfer_season,
+        "from_club_id": tr.from_club_id, "from_club_name": tr.from_club_name, "to_club_id": tr.to_club_id,
+        "to_club_name": tr.to_club_name, "fee": tr.transfer_fee.astype(str),
+        "upcoming": tr.transfer_date > DCARIBOU_TRANSFERS_RECORDED_TO, "source": "dcaribou"})
+    return values, transfers
+
+
+def fetch_player_histories(need: Dict[str, set], out_dir: Path, workers: int,
+                           fetcher_factory: Callable[[], "CachedFetcher"]):
+    """Parallel per-player JSON fetches; each worker has its own session and rate limit.
+    Any block stops every worker; other failures are collected and reported."""
+    endpoints = {"mv": ("/ceapi/marketValueDevelopment/graph/{}", is_json_with("list"), parse_market_values),
+                 "th": ("/ceapi/transferHistory/list/{}", is_json_with("transfers"), parse_transfers)}
+    tasks = sorted((kind, pid) for kind, ids in need.items() for pid in ids)
+    local, blocked = threading.local(), threading.Event()
+    rows, failures, done = {"mv": [], "th": []}, [], [0]
+    lock = threading.Lock()
+
+    def run(task):
+        kind, player_id = task
+        if blocked.is_set():
+            return
+        if not hasattr(local, "fetcher"):
+            local.fetcher = fetcher_factory()
+        path, valid, parse = endpoints[kind]
+        try:
+            parsed = parse(local.fetcher.get(path.format(player_id), f"players/{kind}_{player_id}.json", valid), player_id)
+            with lock:
+                rows[kind].extend(parsed)
+        except BlockedError:
+            blocked.set()
+            raise
+        except (IngestionError, ValueError, KeyError) as exc:
+            with lock:
+                failures.append({"tm_player_id": player_id, "endpoint": kind, "error": str(exc)})
+        with lock:
+            done[0] += 1
+            if done[0] % 500 == 0:
+                logger.info("Players %d/%d histories (failures %d)", done[0], len(tasks), len(failures))
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(run, task) for task in tasks]
+        for future in as_completed(futures):
+            if future.exception() is not None:
+                pool.shutdown(wait=True, cancel_futures=True)
+                raise future.exception()
+    frames = {kind: pd.DataFrame(r).assign(source="scrape") if r else pd.DataFrame()
+              for kind, r in rows.items()}
+    return frames, failures
+
+
 def fetch_all(first_season: int = FIRST_SEASON, last_season: int = LAST_SEASON,
-              fetcher: Optional[CachedFetcher] = None, out_dir: Path = RAW_TM_DIR) -> Dict[str, pd.DataFrame]:
+              fetcher: Optional[CachedFetcher] = None, out_dir: Path = RAW_TM_DIR, workers: int = WORKERS,
+              fetcher_factory: Optional[Callable[[], CachedFetcher]] = None) -> Dict[str, pd.DataFrame]:
     """Fetches clubs, squads and player histories for the seasons and writes the parsed CSVs."""
     fetcher = fetcher or CachedFetcher(cache_dir=out_dir)
-    clubs, squads, values, transfers, failures = [], [], [], [], []
+    fetcher_factory = fetcher_factory or (lambda: CachedFetcher(cache_dir=out_dir, pause_seconds=WORKER_PAUSE_SECONDS))
+    clubs, squads = [], []
 
     for season in range(first_season, last_season + 1):
         html = fetcher.get(f"/premier-league/startseite/wettbewerb/GB1/plus/?saison_id={season}",
@@ -257,29 +337,23 @@ def fetch_all(first_season: int = FIRST_SEASON, last_season: int = LAST_SEASON,
             squads.extend(parse_squad_page(squad_html, season, club["tm_club_id"]))
         logger.info("Season %d: %d clubs, %d squad rows so far", season, len(season_clubs), len(squads))
 
-    player_ids = sorted({row["tm_player_id"] for row in squads})
-    logger.info("%d unique players across %d squad rows", len(player_ids), len(squads))
-    for i, player_id in enumerate(player_ids, 1):
-        try:
-            mv = fetcher.get(f"/ceapi/marketValueDevelopment/graph/{player_id}",
-                             f"players/mv_{player_id}.json", is_json_with("list"))
-            values.extend(parse_market_values(mv, player_id))
-            th = fetcher.get(f"/ceapi/transferHistory/list/{player_id}",
-                             f"players/th_{player_id}.json", is_json_with("transfers"))
-            transfers.extend(parse_transfers(th, player_id))
-        except BlockedError:
-            raise
-        except (IngestionError, ValueError, KeyError) as exc:
-            failures.append({"tm_player_id": player_id, "error": str(exc)})
-        if i % 250 == 0:
-            logger.info("Players %d/%d (network requests %d, failures %d)",
-                        i, len(player_ids), fetcher.network_requests, len(failures))
+    player_ids = {row["tm_player_id"] for row in squads}
+    current = {row["tm_player_id"] for row in squads if row["season"] == last_season}
+    dc_values, dc_transfers = load_dcaribou(out_dir / "dcaribou")
+    # Scrape only what the frozen snapshot lacks, plus current squads (moves after the snapshot).
+    need = {"mv": (player_ids - set(dc_values.tm_player_id)) | current,
+            "th": (player_ids - set(dc_transfers.tm_player_id)) | current}
+    logger.info("%d players; scraping %d value and %d transfer histories with %d workers",
+                len(player_ids), len(need["mv"]), len(need["th"]), workers)
+    scraped, failures = fetch_player_histories(need, out_dir, workers, fetcher_factory)
 
+    values = pd.concat([dc_values[dc_values.tm_player_id.isin(player_ids - need["mv"])], scraped["mv"]])
+    transfers = pd.concat([dc_transfers[dc_transfers.tm_player_id.isin(player_ids - need["th"])], scraped["th"]])
     frames = {
         "tm_club_seasons": pd.DataFrame(clubs).drop(columns="squad_path"),
         "tm_squads": pd.DataFrame(squads).drop_duplicates(["season", "tm_club_id", "tm_player_id"]),
-        "tm_market_values": pd.DataFrame(values).drop_duplicates().sort_values(["tm_player_id", "date"]),
-        "tm_transfers": pd.DataFrame(transfers).drop_duplicates().sort_values(["tm_player_id", "date"]),
+        "tm_market_values": values.drop_duplicates().sort_values(["tm_player_id", "date"]),
+        "tm_transfers": transfers.drop_duplicates().sort_values(["tm_player_id", "date"]),
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, frame in frames.items():
