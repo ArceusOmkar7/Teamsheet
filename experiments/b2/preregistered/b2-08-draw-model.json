@@ -1,0 +1,19 @@
+{
+  "id": "b2-08-draw-model",
+  "title": "Does a score-matrix draw model beat the multinomial odds-Elo logit?",
+  "registered_on": "2026-10-28",
+  "hypothesis": "Independent Poisson score models under-predict draws, and 538 inflates the diagonal of its score matrix by about 9% (grade B); docs/domain_knowledge.md section 5 names a score matrix with a fitted draw parameter as the principled replacement for the production post-hoc draw_alpha. A Poisson score matrix on the odds-derived Elo with a fitted diagonal inflation should match or beat the multinomial odds-Elo logit, whose draw probability comes from a free intercept and slope.",
+  "method": "experiments/b2_candidates.py score_matrix_lr. Home goals and away goals are separate Poisson GLMs (sklearn PoissonRegressor, no penalty) on the standardised odds_elo_diff (b2-03 settings k 120, home 0), fit before each target season on 2007/08 up to the previous season, the same window as odds_elo_lr. 1X2 comes from the 0-10 goal grid. odds_elo_poisson uses independent scores; odds_elo_poisson_diag scales the diagonal by 1 + d, with d fitted by 1X2 log likelihood on the training seasons and bounded to [-0.5, 1]. Nothing else is tuned. Before registration both were run once on 2008/09 (outside the development seasons) to check valid, bit-reproducible output; no score was computed.",
+  "candidates": ["odds_elo_poisson_diag", "odds_elo_poisson"],
+  "references": ["odds_elo_lr", "b365_preclosing_proportional"],
+  "extra_comparisons": [["odds_elo_poisson_diag", "odds_elo_poisson"]],
+  "primary_comparison": ["odds_elo_poisson_diag", "odds_elo_lr"],
+  "development_seasons": ["2010-2011", "2011-2012", "2012-2013", "2013-2014", "2014-2015", "2015-2016", "2016-2017", "2017-2018", "2018-2019", "2019-2020", "2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "Same folds as b2-01..b2-04 (5,700 matches); odds Elo needs only pre-closing odds, available from 2005/06.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: pooled development log-loss difference odds_elo_poisson_diag minus odds_elo_lr. If its paired 95% CI lies entirely below zero, the score-matrix model replaces the multinomial logit as the default B2 rating model and becomes the candidate replacement for the production draw_alpha (separate decision). If the CI includes zero or lies above it, the multinomial logit stays: its fitted draw term already replaces the post-hoc draw_alpha for probability forecasts, and draw_alpha stays only as the existing optional Macro-F1 decision rule. Secondary: odds_elo_poisson_diag minus odds_elo_poisson (does the inflation help a score model?), each minus b365_preclosing_proportional, the fitted d per season, and mean forecast draw probability against the observed draw rate (descriptive). The 2025/26 retrospective is descriptive only.",
+  "limitations": "One covariate drives both goal rates, so the score model has fewer free parameters for the draw than the logit's draw intercept and slope. Diagonal inflation is the 538 form, not Dixon-Coles low-score dependence. Unadjusted multiple comparisons.",
+  "leak_probe": true
+}
