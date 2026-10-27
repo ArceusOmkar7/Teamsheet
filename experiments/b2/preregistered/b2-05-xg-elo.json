@@ -1,0 +1,18 @@
+{
+  "id": "b2-05-xg-elo",
+  "title": "Does xG add to the odds-derived Elo?",
+  "registered_on": "2026-10-27",
+  "hypothesis": "xG predicts future performance better than results (Brechot & Flepp 2020, grade B; Rubin 2023, grade B), and Phase B's xG Poisson was the strongest non-market forecaster. An Elo moved toward each match's xG-implied expected score should therefore add information to the odds-derived Elo (b2-03 default). Inside the market-anchored stack no gain is expected.",
+  "method": "src/models/ratings.py xg_elo: target P(H) + P(D)/2 under independent Poisson goals with Understat xG as rates; the 26 date-disputed xG matches and all pre-2014/15 matches do not update. k = 20 tuned on 2016/17; home advantage 46.2 Elo points set from the mean xG-implied home expected score of 2014/15-2015/16 (tuning home on one season improved monotonically to 400 and was rejected as degenerate; experiments/b2/results/b2-05-xg-elo-tuning.json). All logits train from 2015/16 on seasons before the target, including the odds-Elo reference (odds_elo_lr_from_2015, b2-03 settings), so the comparison isolates xG. anchored_b365_odds_xg_elo_lr fits only the model weight on 2016/17..S-1 walk-forward forecasts.",
+  "candidates": ["odds_xg_elo_lr", "xg_elo_lr", "anchored_b365_odds_xg_elo_lr"],
+  "references": ["odds_elo_lr_from_2015", "b365_preclosing_proportional"],
+  "primary_comparison": ["odds_xg_elo_lr", "odds_elo_lr_from_2015"],
+  "development_seasons": ["2017-2018", "2018-2019", "2019-2020", "2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "xG starts 2014/15 (rating warm-up), logits train from 2015/16, 2016/17 was the tuning target, so development starts 2017/18 (3,040 matches).",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: pooled development log-loss difference odds_xg_elo_lr minus odds_elo_lr_from_2015. If its paired 95% CI lies entirely below zero, the xG Elo joins the default covariate set for later B2 experiments from 2017/18 on and becomes a candidate production feature (separate decision). If the CI includes zero, it is not added. Secondary: xg_elo_lr minus odds_elo_lr_from_2015 (xG alone versus odds Elo), and anchored_b365_odds_xg_elo_lr minus b365_preclosing_proportional (added value over odds). The 2025/26 retrospective is descriptive only.",
+  "limitations": "Shorter development window (8 seasons) than b2-01..04; the xG Elo starts from equal ratings in 2014/15; Understat xG is a provider model estimate, not an observation.",
+  "leak_probe": true
+}
