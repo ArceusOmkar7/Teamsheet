@@ -1,0 +1,35 @@
+{
+  "id": "b2-01a-devig",
+  "title": "De-vig method for market references",
+  "registered_on": "2026-10-27",
+  "hypothesis": "Shin and power (Buchdahl 'logarithmic') de-vigging give lower log loss than proportional normalisation for Bet365 and market-average odds, pre-closing and closing (docs/domain_knowledge.md section 1, Buchdahl grade A, Strumbelj grade C). The Phase B Elo logit is scored alongside as a fixed, non-market yardstick.",
+  "candidates": ["elo_lr"],
+  "references": [
+    "b365_preclosing_proportional", "b365_preclosing_power", "b365_preclosing_shin",
+    "b365_closing_proportional", "b365_closing_power", "b365_closing_shin",
+    "avg_preclosing_proportional", "avg_preclosing_power", "avg_preclosing_shin",
+    "avg_closing_proportional", "avg_closing_power", "avg_closing_shin"
+  ],
+  "extra_comparisons": [
+    ["b365_preclosing_shin", "b365_preclosing_proportional"],
+    ["b365_preclosing_power", "b365_preclosing_proportional"],
+    ["b365_closing_shin", "b365_closing_proportional"],
+    ["b365_closing_power", "b365_closing_proportional"],
+    ["avg_preclosing_shin", "avg_preclosing_proportional"],
+    ["avg_preclosing_power", "avg_preclosing_proportional"],
+    ["avg_closing_shin", "avg_closing_proportional"],
+    ["avg_closing_power", "avg_closing_proportional"],
+    ["b365_preclosing_shin", "b365_preclosing_power"],
+    ["avg_closing_shin", "avg_closing_power"]
+  ],
+  "development_seasons": [
+    "2010-2011", "2011-2012", "2012-2013", "2013-2014", "2014-2015", "2015-2016", "2016-2017",
+    "2017-2018", "2018-2019", "2019-2020", "2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"
+  ],
+  "development_seasons_rationale": "History starts 2005/06; Elo warms up from 2005/06 and the logit trains from 2007/08, so 2010/11 is the first target with three training seasons.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Per odds source (Bet365 pre-closing, Bet365 closing, average pre-closing, average closing), the de-vig method with the lowest pooled development log loss becomes the default for every later B2 reference and odds-derived feature. A method counts as better than proportional only if the paired log-loss 95% CI excludes zero; if no method clears that bar, keep the lowest-log-loss method anyway (the choice is a correctness default, not a promotion) and report the difference as not detectable. The 2025/26 retrospective is descriptive only and cannot change the choice.",
+  "leak_probe": true
+}
