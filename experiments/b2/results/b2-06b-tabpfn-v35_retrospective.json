@@ -1,0 +1,258 @@
+{
+  "spec": {
+    "id": "b2-06b-tabpfn-v35",
+    "title": "Does TabPFN v3.5 beat the production GBDT ensemble on the same 61 features?",
+    "registered_on": "2026-10-28",
+    "hypothesis": "TabPFN-3.5 targets non-i.i.d. data with temporal splits (grade B, arXiv 2609.17895) and might do better than TabPFN v2, which was -0.0104 [-0.0206, +0.0002] against the GBDT ensemble in b2-06.",
+    "method": "Exactly the b2-06 setup (experiments/b2_learners.py, production 61 pre-lineup features, refit before each season on 2020/21+). tabpfn_v3_5 = tabpfn 9.2.0 TabPFNClassifier.create_default_for_version(v3.5), local weights (licence tabpfn-3-5-license-v1.0 accepted by the user), CUDA, random_state 0, defaults otherwise. Nothing tuned. Before registration it was run once on 2021/22 to check valid, bit-reproducible output; no score was computed. Feasibility: python -m experiments.b2_learner_cost b2-06b-tabpfn-v35 tabpfn_v3_5.",
+    "candidates": [
+      "tabpfn_v3_5"
+    ],
+    "references": [
+      "gbdt_ensemble",
+      "tabpfn_v2",
+      "odds_elo_poisson_diag",
+      "odds_elo_lr",
+      "b365_preclosing_proportional"
+    ],
+    "primary_comparison": [
+      "tabpfn_v3_5",
+      "gbdt_ensemble"
+    ],
+    "development_seasons": [
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "Same folds as b2-06 (1,520 matches).",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference tabpfn_v3_5 minus gbdt_ensemble, with the b2-06 rule (CI entirely below zero and warm refit-plus-forecast under 10 minutes within 8 GB GPU memory). Because b2-09 made the odds-Elo score matrix (odds_elo_poisson_diag) the production match model, a winning v3.5 changes production only if it also beats odds_elo_poisson_diag with a CI entirely below zero; otherwise the result is recorded and production stays with the score matrix. Secondary (descriptive): tabpfn_v3_5 minus tabpfn_v2, minus odds_elo_lr and minus b365_preclosing_proportional, RPS. The 2025/26 retrospective is descriptive only.",
+    "limitations": "As b2-06: four development seasons, look-ahead advantage for the incumbent's tuned settings, fold 1 trains on one season. Registered after b2-06 results were known.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-27T19:10:38.723405+00:00",
+  "provenance": {
+    "spec_sha256": "be833de0c418621cd698408b2a9bed0294b106e10a0a2cc3ca93f9a125000f44",
+    "registered_commit": "afa0c0b7bb9f82e8d66980a76b4a59e4d52dfcd8",
+    "code_sha256": "f6f313301c964add725f8852b336b956e0ba3ce3abf4413a511b6aee7fd4db79",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "match_features_sha256": "10a23d6f4d4a25d56bfbdb0937c7ded10a16ead632833c26a5900b47d0fd3935",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0",
+      "torch": "2.13.0+cu130",
+      "catboost": "1.2.10",
+      "xgboost": "3.4.0",
+      "lightgbm": "4.7.0",
+      "tabpfn": "9.2.0",
+      "tabm": "0.0.3"
+    }
+  },
+  "results": {
+    "tabpfn_v3_5": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0398938655853271,
+        "rps": 0.21303385599441005
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0398938655853271,
+          "rps": 0.21303385599441005
+        }
+      }
+    },
+    "gbdt_ensemble": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0417132100850466,
+        "rps": 0.21251501124590877
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0417132100850466,
+          "rps": 0.21251501124590877
+        }
+      }
+    },
+    "tabpfn_v2": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.043676733970642,
+        "rps": 0.2137501387767008
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.043676733970642,
+          "rps": 0.2137501387767008
+        }
+      }
+    },
+    "odds_elo_poisson_diag": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.021724830713562,
+        "rps": 0.2077542130845278
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.021724830713562,
+          "rps": 0.2077542130845278
+        }
+      }
+    },
+    "odds_elo_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0240287687571359,
+        "rps": 0.20858067172254943
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0240287687571359,
+          "rps": 0.20858067172254943
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "tabpfn_v3_5",
+      "reference": "gbdt_ensemble",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0018193822231854285,
+        "ci95": [
+          -0.015934897194700075,
+          0.01291914357393989
+        ]
+      },
+      "rps": {
+        "difference": 0.000518844748501288,
+        "ci95": [
+          -0.0042858376236464,
+          0.005619797593200161
+        ]
+      }
+    },
+    {
+      "model": "tabpfn_v3_5",
+      "reference": "tabpfn_v2",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0037830090150237083,
+        "ci95": [
+          -0.011097470405300833,
+          0.0035606794300885296
+        ]
+      },
+      "rps": {
+        "difference": -0.0007162827822907813,
+        "ci95": [
+          -0.002730211196312095,
+          0.0013247570057118453
+        ]
+      }
+    },
+    {
+      "model": "tabpfn_v3_5",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.018168997148299226,
+        "ci95": [
+          -0.0035768017714795943,
+          0.03766197736728522
+        ]
+      },
+      "rps": {
+        "difference": 0.005279642909882216,
+        "ci95": [
+          -0.0016047273454133633,
+          0.011581261369758044
+        ]
+      }
+    },
+    {
+      "model": "tabpfn_v3_5",
+      "reference": "odds_elo_lr",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.015865059104725392,
+        "ci95": [
+          -0.007759388329810857,
+          0.0365788031131361
+        ]
+      },
+      "rps": {
+        "difference": 0.0044531842718605955,
+        "ci95": [
+          -0.002830963945661423,
+          0.010926829695471884
+        ]
+      }
+    },
+    {
+      "model": "tabpfn_v3_5",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.021346394267417128,
+        "ci95": [
+          0.0025583158787263883,
+          0.036498245790970586
+        ]
+      },
+      "rps": {
+        "difference": 0.007287318052471916,
+        "ci95": [
+          0.0010587311781431216,
+          0.012498457342516124
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}

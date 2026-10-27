@@ -1,0 +1,12 @@
+{
+  "generated_at_utc": "2026-10-27T19:10:47.680230+00:00",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "fit": "train 2020/21-2023/24 (1,520 matches), forecast 2024/25 (380)",
+  "learners": {
+    "tabpfn_v3_5": {
+      "seconds": 3.4,
+      "peak_cuda_mib": 4998.4
+    }
+  }
+}
