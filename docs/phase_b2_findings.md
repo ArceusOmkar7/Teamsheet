@@ -31,13 +31,14 @@ Negative differences favour the first-named forecaster.
 | b2-02 | Does Elo add information to Bet365 pre-closing odds? | Stack with Elo minus market-only stack: +0.0003 [-0.0001, +0.0006] | No added value. Recalibrating the market from earlier seasons hurts (+0.0013 [+0.0001, +0.0024]), so added value is measured with the market anchored |
 | b2-03 | Do pi-ratings or odds-derived Elo beat the goal-margin Elo? | Odds Elo -0.0066 [-0.0108, -0.0028]; pi-ratings +0.0001 [-0.0034, +0.0037] | Odds Elo becomes the default rating covariate. No rating adds information to pre-closing odds (anchored stacks, all CIs include 0) |
 | b2-04 | Does Transfermarkt squad value add to odds-derived Elo? | +0.0002 [-0.0006, +0.0010]; value alone +0.0153 [+0.0101, +0.0205] worse than odds Elo | Not added. Exploratory only: first six match dates -0.0013 (SE 0.0019), promoted-club matches +0.0000 (SE 0.0009) |
+| b2-05 | Does an xG-driven Elo add to odds-derived Elo? (2017/18-2024/25) | -0.0006 [-0.0026, +0.0014] (n = 3,040); xG Elo alone +0.0011 [-0.0035, +0.0060] vs odds Elo | Not added; odds Elo stays the default. An xG rating alone matches one built on past odds |
 
 ## What this says so far
 
 - The pre-closing market is hard to improve with public information: neither
   margin-removal method, the Asian-handicap market, recalibration, any team
-  rating nor squad market value adds measurable value to de-vigged Bet365
-  pre-closing odds.
+  rating (result, odds or xG driven) nor squad market value adds measurable
+  value to de-vigged Bet365 pre-closing odds.
 - Without odds, the best single covariate tested is an Elo driven by past
   pre-match odds (squad value adds nothing to it), about 0.007 log loss better than a goal-margin Elo, and still
   about 0.011 worse than the pre-closing odds themselves.
