@@ -1,0 +1,5 @@
+# #0032 B2 harness leak probe permuted later outcomes within the season, which preserves season aggregates; a forecaster leaking via the season home-win rate passed (caught by test_leak_probe_catches_same_season_outcome_use before commit)
+
+- 2026-10-27T16:13:34Z `issue`: B2 harness leak probe permuted later outcomes within the season, which preserves season aggregates; a forecaster leaking via the season home-win rate passed (caught by test_leak_probe_catches_same_season_outcome_use before commit) [experiments/b2_harness.py]
+- 2026-10-27T16:13:58Z `attempt`: Leak probe now overwrites post-cutoff outcomes/xG/closing odds with two opposite extremes (all 3-0 home wins, then all 0-3 away wins) instead of permuting; leaky season-aggregate forecaster is caught, causal Elo-LR passes with max change 0 [experiments/b2_harness.py] (worked)
+- 2026-10-27T16:13:59Z `fix`: Leak probe uses opposite-extreme outcome overwrites, not permutation; tests/test_b2_harness.py (leaky aggregate caught, causal Elo-LR unchanged) pass, 18 passed with the fetcher tests [experiments/b2_harness.py]
