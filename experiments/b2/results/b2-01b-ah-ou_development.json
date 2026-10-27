@@ -1,0 +1,858 @@
+{
+  "spec": {
+    "id": "b2-01b-ah-ou",
+    "title": "Asian-handicap plus over/under implied 1X2 as the market prior",
+    "registered_on": "2026-10-27",
+    "hypothesis": "Hegarty & Whelan (2023, UCD WP23/05) find Asian-handicap prices free of the favourite-longshot bias that 1X2 prices show. If so, 1X2 probabilities implied jointly by the AH and over/under 2.5 markets should score better than de-vigged 1X2 odds from the same average-of-bookmakers source at the same time. Prior expectation is weak: b2-01a found that de-vig methods designed to correct that bias change log loss by at most 0.0002.",
+    "method": "src/models/ah_market.py: per match, solve home/away Poisson goal rates so that both AH sides and both O/U sides have equal expected payout (the Hegarty & Whelan efficiency assumption); 1X2 from the implied score model. This is an adaptation: their own mapping fixes the refund probability and yields handicap-outcome probabilities only. ah_ou_poisson_* use independent Poisson; ah_ou_dc_* add a Dixon-Coles rho chosen from the grid -0.25..0.05 (step 0.025) by 1X2 log loss on all earlier seasons' pre-closing markets, refit per target season. Closing variants reuse the pre-closing-fitted rho (closing AH odds exist only from 2019/20).",
+    "data": "data/phase_b/b2/markets.csv from experiments/b2_markets.py: average odds, BetBrain (Bb*) to 2018/19 and Oddsportal (Avg*) from 2019/20, a provider break visible in per-season scores. Pre-closing AH/O/U inputs are missing for 10 matches in 2013/14 and 1 in 2025/26; those matches are skipped, never imputed, and coverage is reported.",
+    "candidates": [
+      "ah_ou_dc_pre",
+      "ah_ou_poisson_pre",
+      "ah_ou_dc_close",
+      "ah_ou_poisson_close"
+    ],
+    "allow_missing_inputs": [
+      "ah_ou_dc_pre",
+      "ah_ou_poisson_pre",
+      "ah_ou_dc_close",
+      "ah_ou_poisson_close"
+    ],
+    "references": [
+      "avgmkt_preclosing_proportional",
+      "b365_preclosing_proportional",
+      "avg_closing_shin"
+    ],
+    "extra_comparisons": [
+      [
+        "ah_ou_dc_pre",
+        "ah_ou_poisson_pre"
+      ],
+      [
+        "ah_ou_dc_close",
+        "ah_ou_poisson_close"
+      ]
+    ],
+    "primary_comparison": [
+      "ah_ou_dc_pre",
+      "avgmkt_preclosing_proportional"
+    ],
+    "development_seasons": [
+      "2010-2011",
+      "2011-2012",
+      "2012-2013",
+      "2013-2014",
+      "2014-2015",
+      "2015-2016",
+      "2016-2017",
+      "2017-2018",
+      "2018-2019",
+      "2019-2020",
+      "2020-2021",
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference ah_ou_dc_pre minus avgmkt_preclosing_proportional (same bookmaker set and timing). If its paired 95% CI lies entirely below zero, AH+O/U (DC) pre-closing becomes the default market prior for b2-02 (market-anchored stack); Bet365 pre-closing stays the canonical bar for the production benchmark. If the CI includes zero, keep de-vigged 1X2 as the prior (simpler, no score-model assumptions) and report no detectable difference. If the CI lies entirely above zero, reject the AH+O/U mapping. Secondary and descriptive only: ah_ou_dc_close vs avg_closing_shin on 2019/20-2024/25; DC vs independent Poisson; all candidates vs Bet365 pre-closing. Comparisons of closing candidates with pre-closing references are produced by the harness's full pairing and are not interpreted. A rho chosen at a grid edge is reported as a limitation. The 2025/26 retrospective is descriptive only.",
+    "limitations": "The two-parameter score model may misprice draws beyond what one DC rho captures; the AH line chosen by Football-Data may vary in how close it is to 50-50; BetBrain pre-closing collection times are not timestamped; AH and O/U markets carry their own margins, assumed equal across sides within each market.",
+    "leak_probe": true
+  },
+  "stage": "development",
+  "generated_at_utc": "2026-10-27T16:45:28.301640+00:00",
+  "provenance": {
+    "spec_sha256": "00985c0a0d4f87d532505160d344dc4504c2c9d66e67aee4f4cd669447920e49",
+    "registered_commit": "dfa5922cca87aa0eafaf2bc120e26ea13cdc86bc",
+    "code_sha256": "1c78a810e4ce07fd3a078c12966835c76cea7c284517c106caa7f39fa8c4d313",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0"
+    }
+  },
+  "results": {
+    "ah_ou_dc_pre": {
+      "pooled": {
+        "n": 5690,
+        "log_loss": 0.9606312974511249,
+        "rps": 0.19485980050182716
+      },
+      "by_season": {
+        "2010-2011": {
+          "n": 380,
+          "log_loss": 1.0096446304386957,
+          "rps": 0.20036623646851748
+        },
+        "2011-2012": {
+          "n": 380,
+          "log_loss": 0.9919630443747176,
+          "rps": 0.20370285013643102
+        },
+        "2012-2013": {
+          "n": 380,
+          "log_loss": 0.9644349185928296,
+          "rps": 0.18684423762345145
+        },
+        "2013-2014": {
+          "n": 370,
+          "log_loss": 0.9317665969417598,
+          "rps": 0.19140326583191877
+        },
+        "2014-2015": {
+          "n": 380,
+          "log_loss": 0.9725385221313155,
+          "rps": 0.19721491462059954
+        },
+        "2015-2016": {
+          "n": 380,
+          "log_loss": 1.0339163013010093,
+          "rps": 0.20939735602356005
+        },
+        "2016-2017": {
+          "n": 380,
+          "log_loss": 0.9079805896276055,
+          "rps": 0.18110793421414018
+        },
+        "2017-2018": {
+          "n": 380,
+          "log_loss": 0.9433864657881504,
+          "rps": 0.1858666640845272
+        },
+        "2018-2019": {
+          "n": 380,
+          "log_loss": 0.8936229096464986,
+          "rps": 0.1857109018596583
+        },
+        "2019-2020": {
+          "n": 380,
+          "log_loss": 0.9749405819580284,
+          "rps": 0.19898464494608575
+        },
+        "2020-2021": {
+          "n": 380,
+          "log_loss": 1.0051200404376854,
+          "rps": 0.21335188254259654
+        },
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9355200400355504,
+          "rps": 0.18877972681277505
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9657039508342676,
+          "rps": 0.1990895152967728
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9090112747853989,
+          "rps": 0.183654469001913
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9691599974915346,
+          "rps": 0.19733144662577848
+        }
+      }
+    },
+    "ah_ou_poisson_pre": {
+      "pooled": {
+        "n": 5690,
+        "log_loss": 0.9612053272166836,
+        "rps": 0.1949514772624699
+      },
+      "by_season": {
+        "2010-2011": {
+          "n": 380,
+          "log_loss": 1.0153059109961184,
+          "rps": 0.20089519185890908
+        },
+        "2011-2012": {
+          "n": 380,
+          "log_loss": 0.9906408972246531,
+          "rps": 0.20351689411802495
+        },
+        "2012-2013": {
+          "n": 380,
+          "log_loss": 0.9710941357148646,
+          "rps": 0.1875269841215989
+        },
+        "2013-2014": {
+          "n": 370,
+          "log_loss": 0.9288924685681705,
+          "rps": 0.19155992672558764
+        },
+        "2014-2015": {
+          "n": 380,
+          "log_loss": 0.9723612256481802,
+          "rps": 0.1972728241523059
+        },
+        "2015-2016": {
+          "n": 380,
+          "log_loss": 1.0354932866738467,
+          "rps": 0.2093508954952229
+        },
+        "2016-2017": {
+          "n": 380,
+          "log_loss": 0.9091130616792648,
+          "rps": 0.18157662873271266
+        },
+        "2017-2018": {
+          "n": 380,
+          "log_loss": 0.9460617530226825,
+          "rps": 0.1860180331679694
+        },
+        "2018-2019": {
+          "n": 380,
+          "log_loss": 0.8890903666518171,
+          "rps": 0.1853119546120998
+        },
+        "2019-2020": {
+          "n": 380,
+          "log_loss": 0.9750670175331503,
+          "rps": 0.19902234701323687
+        },
+        "2020-2021": {
+          "n": 380,
+          "log_loss": 1.0016492686763923,
+          "rps": 0.2129401152094099
+        },
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9363142549101714,
+          "rps": 0.18896963213885773
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9651840106032433,
+          "rps": 0.19900223907891
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9097069304082743,
+          "rps": 0.1837631699336856
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.971254981553937,
+          "rps": 0.19745607124859907
+        }
+      }
+    },
+    "ah_ou_dc_close": {
+      "pooled": {
+        "n": 2280,
+        "log_loss": 0.9561911915084478,
+        "rps": 0.19545556861138239
+      },
+      "by_season": {
+        "2019-2020": {
+          "n": 380,
+          "log_loss": 0.9760088117027141,
+          "rps": 0.19885726173733992
+        },
+        "2020-2021": {
+          "n": 380,
+          "log_loss": 0.9965830187618752,
+          "rps": 0.2110092641564866
+        },
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9365628993841124,
+          "rps": 0.18888211874776306
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9613294180816113,
+          "rps": 0.19734998033863885
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.900758687617233,
+          "rps": 0.18069034639092435
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9659043135031399,
+          "rps": 0.1959444402971415
+        }
+      }
+    },
+    "ah_ou_poisson_close": {
+      "pooled": {
+        "n": 2280,
+        "log_loss": 0.9564224665654177,
+        "rps": 0.19553454761252653
+      },
+      "by_season": {
+        "2019-2020": {
+          "n": 380,
+          "log_loss": 0.9763169410483972,
+          "rps": 0.19899602419628398
+        },
+        "2020-2021": {
+          "n": 380,
+          "log_loss": 0.9938468798709699,
+          "rps": 0.21077579580682496
+        },
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9370406169286956,
+          "rps": 0.18898149276887272
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9613161009999842,
+          "rps": 0.19739101304375534
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9017101611317885,
+          "rps": 0.1808608589114483
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9683040994126705,
+          "rps": 0.196202100947974
+        }
+      }
+    },
+    "avgmkt_preclosing_proportional": {
+      "pooled": {
+        "n": 5700,
+        "log_loss": 0.9599237747798032,
+        "rps": 0.19476469299876978
+      },
+      "by_season": {
+        "2010-2011": {
+          "n": 380,
+          "log_loss": 1.011067715544454,
+          "rps": 0.20066710518432276
+        },
+        "2011-2012": {
+          "n": 380,
+          "log_loss": 0.9841778983304619,
+          "rps": 0.2014871999011406
+        },
+        "2012-2013": {
+          "n": 380,
+          "log_loss": 0.9636413963435856,
+          "rps": 0.18692096672470107
+        },
+        "2013-2014": {
+          "n": 380,
+          "log_loss": 0.9317511362731657,
+          "rps": 0.1920438344952727
+        },
+        "2014-2015": {
+          "n": 380,
+          "log_loss": 0.9712381834875723,
+          "rps": 0.19709810101532504
+        },
+        "2015-2016": {
+          "n": 380,
+          "log_loss": 1.0320514275725639,
+          "rps": 0.20910556714427056
+        },
+        "2016-2017": {
+          "n": 380,
+          "log_loss": 0.9085939089010684,
+          "rps": 0.18139936037703636
+        },
+        "2017-2018": {
+          "n": 380,
+          "log_loss": 0.9443935642903756,
+          "rps": 0.18587153604873988
+        },
+        "2018-2019": {
+          "n": 380,
+          "log_loss": 0.8935632673946184,
+          "rps": 0.18575009473477458
+        },
+        "2019-2020": {
+          "n": 380,
+          "log_loss": 0.972590468932399,
+          "rps": 0.19871482763862006
+        },
+        "2020-2021": {
+          "n": 380,
+          "log_loss": 1.0042126936570532,
+          "rps": 0.213146939952863
+        },
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9359714254015704,
+          "rps": 0.1889705971922457
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9658011480552079,
+          "rps": 0.19911908193439273
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9092502625018826,
+          "rps": 0.18379008384450132
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9705521250110707,
+          "rps": 0.1973850987933401
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 5700,
+        "log_loss": 0.9603069938690341,
+        "rps": 0.19478669618190467
+      },
+      "by_season": {
+        "2010-2011": {
+          "n": 380,
+          "log_loss": 1.01138958115378,
+          "rps": 0.20033388197319577
+        },
+        "2011-2012": {
+          "n": 380,
+          "log_loss": 0.9837476660162088,
+          "rps": 0.20130441250109024
+        },
+        "2012-2013": {
+          "n": 380,
+          "log_loss": 0.9641119635237138,
+          "rps": 0.1871392204079039
+        },
+        "2013-2014": {
+          "n": 380,
+          "log_loss": 0.9307976033925935,
+          "rps": 0.1918149478129217
+        },
+        "2014-2015": {
+          "n": 380,
+          "log_loss": 0.9708414326491144,
+          "rps": 0.19693293097288933
+        },
+        "2015-2016": {
+          "n": 380,
+          "log_loss": 1.0352389356424196,
+          "rps": 0.2098221099353308
+        },
+        "2016-2017": {
+          "n": 380,
+          "log_loss": 0.9065197975628162,
+          "rps": 0.18095142769313916
+        },
+        "2017-2018": {
+          "n": 380,
+          "log_loss": 0.9454629313685368,
+          "rps": 0.1861860560509622
+        },
+        "2018-2019": {
+          "n": 380,
+          "log_loss": 0.8929010772547757,
+          "rps": 0.18568416590302295
+        },
+        "2019-2020": {
+          "n": 380,
+          "log_loss": 0.9732089102123394,
+          "rps": 0.19875603406004005
+        },
+        "2020-2021": {
+          "n": 380,
+          "log_loss": 1.0070132279723896,
+          "rps": 0.2137105823197079
+        },
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9372433613219306,
+          "rps": 0.18903718800936734
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9661582704386319,
+          "rps": 0.1990176973832362
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9092124760895899,
+          "rps": 0.18387471407236677
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9707576734366715,
+          "rps": 0.19723507363339546
+        }
+      }
+    },
+    "avg_closing_shin": {
+      "pooled": {
+        "n": 2280,
+        "log_loss": 0.9558839377645523,
+        "rps": 0.19543992485505404
+      },
+      "by_season": {
+        "2019-2020": {
+          "n": 380,
+          "log_loss": 0.9743584451784614,
+          "rps": 0.19870114233861694
+        },
+        "2020-2021": {
+          "n": 380,
+          "log_loss": 0.9971240128913409,
+          "rps": 0.21118933314011118
+        },
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9360023676706374,
+          "rps": 0.18878088614844063
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9618806719621579,
+          "rps": 0.19741818415673187
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.8991091866367235,
+          "rps": 0.18039210166937658
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9668289422479924,
+          "rps": 0.19615790167704708
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "ah_ou_dc_pre",
+      "reference": "avgmkt_preclosing_proportional",
+      "n": 5690,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0005660450315321947,
+        "ci95": [
+          -0.0003491247721405678,
+          0.0017466952228158898
+        ]
+      },
+      "rps": {
+        "difference": 0.00010234299853194152,
+        "ci95": [
+          -0.00014617857746831964,
+          0.00044824093443312656
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_pre",
+      "reference": "b365_preclosing_proportional",
+      "n": 5690,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0001699052940649046,
+        "ci95": [
+          -0.0009309029563644273,
+          0.0014265659969779191
+        ]
+      },
+      "rps": {
+        "difference": 7.667398018524344e-05,
+        "ci95": [
+          -0.00020104073372234006,
+          0.00042627811080171057
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_pre",
+      "reference": "avg_closing_shin",
+      "n": 2280,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.00402537649252531,
+        "ci95": [
+          0.001359969491089393,
+          0.0066861862706986755
+        ]
+      },
+      "rps": {
+        "difference": 0.0014253560159328913,
+        "ci95": [
+          0.0006351925640550678,
+          0.002210952405871725
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_pre",
+      "reference": "avgmkt_preclosing_proportional",
+      "n": 5690,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0011400747970909506,
+        "ci95": [
+          -0.0003981735904360061,
+          0.002697940885686291
+        ]
+      },
+      "rps": {
+        "difference": 0.00019401975917466272,
+        "ci95": [
+          -7.372752717657401e-05,
+          0.0005274018516721374
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_pre",
+      "reference": "b365_preclosing_proportional",
+      "n": 5690,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0007439350596236605,
+        "ci95": [
+          -0.0008805984801292825,
+          0.0023579321541528932
+        ]
+      },
+      "rps": {
+        "difference": 0.00016835074082796457,
+        "ci95": [
+          -0.0001439590045401899,
+          0.0005231784621555723
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_pre",
+      "reference": "avg_closing_shin",
+      "n": 2280,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.003978806182975927,
+        "ci95": [
+          0.0006078434058297565,
+          0.0073593420512757775
+        ]
+      },
+      "rps": {
+        "difference": 0.0014190042487291286,
+        "ci95": [
+          0.0005626050720443534,
+          0.002254640328519067
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_close",
+      "reference": "avgmkt_preclosing_proportional",
+      "n": 2280,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.003538495751416272,
+        "ci95": [
+          -0.006440440348718828,
+          -0.0006408563342107948
+        ]
+      },
+      "rps": {
+        "difference": -0.0013988696146114263,
+        "ci95": [
+          -0.0022419109300308767,
+          -0.0005646999166032062
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_close",
+      "reference": "b365_preclosing_proportional",
+      "n": 2280,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.004407795070144458,
+        "ci95": [
+          -0.007486903425341475,
+          -0.001349440344534361
+        ]
+      },
+      "rps": {
+        "difference": -0.0014829796349698908,
+        "ci95": [
+          -0.0023240404476077537,
+          -0.0006154087248095512
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_close",
+      "reference": "avg_closing_shin",
+      "n": 2280,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.00030725374389546726,
+        "ci95": [
+          -0.000592999696987118,
+          0.0011480086563081043
+        ]
+      },
+      "rps": {
+        "difference": 1.5643756328349165e-05,
+        "ci95": [
+          -0.0001403523856038193,
+          0.00016539169074501726
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_close",
+      "reference": "avgmkt_preclosing_proportional",
+      "n": 2280,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0033072206944463056,
+        "ci95": [
+          -0.0063170033530354245,
+          -0.0002257056357270236
+        ]
+      },
+      "rps": {
+        "difference": -0.0013198906134672711,
+        "ci95": [
+          -0.0021311449261469766,
+          -0.0005117078087836977
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_close",
+      "reference": "b365_preclosing_proportional",
+      "n": 2280,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.004176520013174492,
+        "ci95": [
+          -0.007214060407500885,
+          -0.0009152113451601956
+        ]
+      },
+      "rps": {
+        "difference": -0.0014040006338257355,
+        "ci95": [
+          -0.002264453258662398,
+          -0.0005059806531919775
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_close",
+      "reference": "avg_closing_shin",
+      "n": 2280,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.000538528800865433,
+        "ci95": [
+          -0.0015192022844037882,
+          0.0025030485008498142
+        ]
+      },
+      "rps": {
+        "difference": 9.462275747250435e-05,
+        "ci95": [
+          -0.0001779026827075812,
+          0.0003423715072833015
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_pre",
+      "reference": "ah_ou_poisson_pre",
+      "n": 5690,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0005740297655587555,
+        "ci95": [
+          -0.002019844365897606,
+          0.0007734416900769283
+        ]
+      },
+      "rps": {
+        "difference": -9.16767606427212e-05,
+        "ci95": [
+          -0.0002582981408182623,
+          6.974710994891909e-05
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_close",
+      "reference": "ah_ou_poisson_close",
+      "n": 2280,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.00023127505696996566,
+        "ci95": [
+          -0.0020549277580136525,
+          0.0016536658594939345
+        ]
+      },
+      "rps": {
+        "difference": -7.897900114415518e-05,
+        "ci95": [
+          -0.0002722711119435582,
+          0.00013160623501521786
+        ]
+      }
+    }
+  ],
+  "leak_probes": {
+    "ah_ou_dc_pre": {
+      "season": "2024-2025",
+      "cutoff": "2025-01-04",
+      "matches_checked": 189,
+      "max_change": 0.0
+    },
+    "ah_ou_poisson_pre": {
+      "season": "2024-2025",
+      "cutoff": "2025-01-04",
+      "matches_checked": 189,
+      "max_change": 0.0
+    },
+    "ah_ou_dc_close": {
+      "season": "2024-2025",
+      "cutoff": "2025-01-04",
+      "matches_checked": 189,
+      "max_change": 0.0
+    },
+    "ah_ou_poisson_close": {
+      "season": "2024-2025",
+      "cutoff": "2025-01-04",
+      "matches_checked": 189,
+      "max_change": 0.0
+    }
+  }
+}

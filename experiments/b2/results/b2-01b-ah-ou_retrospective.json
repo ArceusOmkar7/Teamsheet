@@ -1,0 +1,478 @@
+{
+  "spec": {
+    "id": "b2-01b-ah-ou",
+    "title": "Asian-handicap plus over/under implied 1X2 as the market prior",
+    "registered_on": "2026-10-27",
+    "hypothesis": "Hegarty & Whelan (2023, UCD WP23/05) find Asian-handicap prices free of the favourite-longshot bias that 1X2 prices show. If so, 1X2 probabilities implied jointly by the AH and over/under 2.5 markets should score better than de-vigged 1X2 odds from the same average-of-bookmakers source at the same time. Prior expectation is weak: b2-01a found that de-vig methods designed to correct that bias change log loss by at most 0.0002.",
+    "method": "src/models/ah_market.py: per match, solve home/away Poisson goal rates so that both AH sides and both O/U sides have equal expected payout (the Hegarty & Whelan efficiency assumption); 1X2 from the implied score model. This is an adaptation: their own mapping fixes the refund probability and yields handicap-outcome probabilities only. ah_ou_poisson_* use independent Poisson; ah_ou_dc_* add a Dixon-Coles rho chosen from the grid -0.25..0.05 (step 0.025) by 1X2 log loss on all earlier seasons' pre-closing markets, refit per target season. Closing variants reuse the pre-closing-fitted rho (closing AH odds exist only from 2019/20).",
+    "data": "data/phase_b/b2/markets.csv from experiments/b2_markets.py: average odds, BetBrain (Bb*) to 2018/19 and Oddsportal (Avg*) from 2019/20, a provider break visible in per-season scores. Pre-closing AH/O/U inputs are missing for 10 matches in 2013/14 and 1 in 2025/26; those matches are skipped, never imputed, and coverage is reported.",
+    "candidates": [
+      "ah_ou_dc_pre",
+      "ah_ou_poisson_pre",
+      "ah_ou_dc_close",
+      "ah_ou_poisson_close"
+    ],
+    "allow_missing_inputs": [
+      "ah_ou_dc_pre",
+      "ah_ou_poisson_pre",
+      "ah_ou_dc_close",
+      "ah_ou_poisson_close"
+    ],
+    "references": [
+      "avgmkt_preclosing_proportional",
+      "b365_preclosing_proportional",
+      "avg_closing_shin"
+    ],
+    "extra_comparisons": [
+      [
+        "ah_ou_dc_pre",
+        "ah_ou_poisson_pre"
+      ],
+      [
+        "ah_ou_dc_close",
+        "ah_ou_poisson_close"
+      ]
+    ],
+    "primary_comparison": [
+      "ah_ou_dc_pre",
+      "avgmkt_preclosing_proportional"
+    ],
+    "development_seasons": [
+      "2010-2011",
+      "2011-2012",
+      "2012-2013",
+      "2013-2014",
+      "2014-2015",
+      "2015-2016",
+      "2016-2017",
+      "2017-2018",
+      "2018-2019",
+      "2019-2020",
+      "2020-2021",
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference ah_ou_dc_pre minus avgmkt_preclosing_proportional (same bookmaker set and timing). If its paired 95% CI lies entirely below zero, AH+O/U (DC) pre-closing becomes the default market prior for b2-02 (market-anchored stack); Bet365 pre-closing stays the canonical bar for the production benchmark. If the CI includes zero, keep de-vigged 1X2 as the prior (simpler, no score-model assumptions) and report no detectable difference. If the CI lies entirely above zero, reject the AH+O/U mapping. Secondary and descriptive only: ah_ou_dc_close vs avg_closing_shin on 2019/20-2024/25; DC vs independent Poisson; all candidates vs Bet365 pre-closing. Comparisons of closing candidates with pre-closing references are produced by the harness's full pairing and are not interpreted. A rho chosen at a grid edge is reported as a limitation. The 2025/26 retrospective is descriptive only.",
+    "limitations": "The two-parameter score model may misprice draws beyond what one DC rho captures; the AH line chosen by Football-Data may vary in how close it is to 50-50; BetBrain pre-closing collection times are not timestamped; AH and O/U markets carry their own margins, assumed equal across sides within each market.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-27T16:57:31.225476+00:00",
+  "provenance": {
+    "spec_sha256": "00985c0a0d4f87d532505160d344dc4504c2c9d66e67aee4f4cd669447920e49",
+    "registered_commit": "dfa5922cca87aa0eafaf2bc120e26ea13cdc86bc",
+    "code_sha256": "1c78a810e4ce07fd3a078c12966835c76cea7c284517c106caa7f39fa8c4d313",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0"
+    }
+  },
+  "results": {
+    "ah_ou_dc_pre": {
+      "pooled": {
+        "n": 379,
+        "log_loss": 1.0206003660602834,
+        "rps": 0.20736094272943997
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 379,
+          "log_loss": 1.0206003660602834,
+          "rps": 0.20736094272943997
+        }
+      }
+    },
+    "ah_ou_poisson_pre": {
+      "pooled": {
+        "n": 379,
+        "log_loss": 1.0229363480934526,
+        "rps": 0.2073687531173134
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 379,
+          "log_loss": 1.0229363480934526,
+          "rps": 0.2073687531173134
+        }
+      }
+    },
+    "ah_ou_dc_close": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0116022087963057,
+        "rps": 0.20467005652262552
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0116022087963057,
+          "rps": 0.20467005652262552
+        }
+      }
+    },
+    "ah_ou_poisson_close": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0141732194870445,
+        "rps": 0.20468758048879113
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0141732194870445,
+          "rps": 0.20468758048879113
+        }
+      }
+    },
+    "avgmkt_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0152523829672504,
+        "rps": 0.20527952612094075
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0152523829672504,
+          "rps": 0.20527952612094075
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    },
+    "avg_closing_shin": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0122167859325877,
+        "rps": 0.20470167523279928
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0122167859325877,
+          "rps": 0.20470167523279928
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "ah_ou_dc_pre",
+      "reference": "avgmkt_preclosing_proportional",
+      "n": 379,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.005181538444899729,
+        "ci95": [
+          -0.0017580047834892549,
+          0.0174705476391793
+        ]
+      },
+      "rps": {
+        "difference": 0.002202607175755339,
+        "ci95": [
+          -0.00012140716652910058,
+          0.006480448145902439
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_pre",
+      "reference": "b365_preclosing_proportional",
+      "n": 379,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0019271056771781384,
+        "ci95": [
+          -0.005370468075909268,
+          0.014431760597679213
+        ]
+      },
+      "rps": {
+        "difference": 0.0017429544223007951,
+        "ci95": [
+          -0.0005163631553013924,
+          0.005900523800957415
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_pre",
+      "reference": "avg_closing_shin",
+      "n": 379,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.008023710163337002,
+        "ci95": [
+          -0.00201886042532524,
+          0.022315508199525165
+        ]
+      },
+      "rps": {
+        "difference": 0.0026965292649702376,
+        "ci95": [
+          -0.0005644759913969146,
+          0.0075743039094146
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_pre",
+      "reference": "avgmkt_preclosing_proportional",
+      "n": 379,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.007517520478069035,
+        "ci95": [
+          -0.0009767116163713506,
+          0.019910245225135452
+        ]
+      },
+      "rps": {
+        "difference": 0.0022104175636287523,
+        "ci95": [
+          -0.00014670345595444015,
+          0.006461937726478938
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_pre",
+      "reference": "b365_preclosing_proportional",
+      "n": 379,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.004263087710347443,
+        "ci95": [
+          -0.004335859452494328,
+          0.016537940322959663
+        ]
+      },
+      "rps": {
+        "difference": 0.0017507648101742076,
+        "ci95": [
+          -0.0006562147375376381,
+          0.0058914674621312986
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_pre",
+      "reference": "avg_closing_shin",
+      "n": 379,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.01035969219650631,
+        "ci95": [
+          0.0005768910669888467,
+          0.022888432346570377
+        ]
+      },
+      "rps": {
+        "difference": 0.00270433965284365,
+        "ci95": [
+          -0.0005141123118099082,
+          0.007382261954368559
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_close",
+      "reference": "avgmkt_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0036501741709448433,
+        "ci95": [
+          -0.008692623292782564,
+          0.0017141842094564527
+        ]
+      },
+      "rps": {
+        "difference": -0.0006094695983152172,
+        "ci95": [
+          -0.0021554280881388474,
+          0.0010361203283804417
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_close",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.006945224798138373,
+        "ci95": [
+          -0.011797662330106292,
+          -0.001759523987350732
+        ]
+      },
+      "rps": {
+        "difference": -0.0010764814193125881,
+        "ci95": [
+          -0.002722339177884813,
+          0.0005652192179550034
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_close",
+      "reference": "avg_closing_shin",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0006145771362819854,
+        "ci95": [
+          -0.002671046072767805,
+          0.001497709980428063
+        ]
+      },
+      "rps": {
+        "difference": -3.161871017373126e-05,
+        "ci95": [
+          -0.0004122965289568991,
+          0.00035449898218862657
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_close",
+      "reference": "avgmkt_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0010791634802058785,
+        "ci95": [
+          -0.009254138060854431,
+          0.007496698035933004
+        ]
+      },
+      "rps": {
+        "difference": -0.0005919456321496359,
+        "ci95": [
+          -0.0023937634884753476,
+          0.001286429309176928
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_close",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.004374214107399407,
+        "ci95": [
+          -0.012543287714059286,
+          0.003890744646571365
+        ]
+      },
+      "rps": {
+        "difference": -0.0010589574531470066,
+        "ci95": [
+          -0.0029395165311861923,
+          0.0008912423054909012
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_poisson_close",
+      "reference": "avg_closing_shin",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0019564335544569795,
+        "ci95": [
+          -0.003774067270667748,
+          0.007939689147478227
+        ]
+      },
+      "rps": {
+        "difference": -1.4094744008149957e-05,
+        "ci95": [
+          -0.0007795968666597366,
+          0.000761640862165571
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_pre",
+      "reference": "ah_ou_poisson_pre",
+      "n": 379,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0023359820331693053,
+        "ci95": [
+          -0.007628097012188609,
+          0.0031705628258363984
+        ]
+      },
+      "rps": {
+        "difference": -7.810387873412559e-06,
+        "ci95": [
+          -0.0005710474087910168,
+          0.0005884969371042863
+        ]
+      }
+    },
+    {
+      "model": "ah_ou_dc_close",
+      "reference": "ah_ou_poisson_close",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0025710106907389655,
+        "ci95": [
+          -0.007770831922176536,
+          0.002878315523879008
+        ]
+      },
+      "rps": {
+        "difference": -1.7523966165581284e-05,
+        "ci95": [
+          -0.0005962058411325042,
+          0.000600912603634013
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}
