@@ -1,0 +1,19 @@
+{
+  "id": "b2-09-production-model",
+  "title": "Which production match model: the odds-Elo score matrix or the odds-Elo GBDT ensemble?",
+  "registered_on": "2026-10-28",
+  "hypothesis": "b2-07 found the odds-Elo logit 0.023 better than the production GBDT recipe with odds Elo (2021/22-2024/25), and b2-08 found the odds-Elo Poisson score matrix 0.0035 better than that logit (2010/11-2024/25). On the production folds the score matrix should therefore beat the odds-Elo ensemble.",
+  "method": "Same forecasters as b2-07 and b2-08, unchanged and untuned: odds_elo_poisson_diag (home/away Poisson GLMs on odds_elo_diff, k 120, home 0, diagonal inflation fitted on 2007/08 up to the previous season) against gbdt_odds_elo_swap (production recipe with odds_elo_diff replacing the goal-margin Elo, refit on 2020/21+). Each forecaster uses the training window it would use in production.",
+  "candidates": ["odds_elo_poisson_diag"],
+  "references": ["gbdt_odds_elo_swap", "gbdt_ensemble", "b365_preclosing_proportional"],
+  "extra_comparisons": [["gbdt_odds_elo_swap", "gbdt_ensemble"]],
+  "primary_comparison": ["odds_elo_poisson_diag", "gbdt_odds_elo_swap"],
+  "development_seasons": ["2021-2022", "2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "The production features start in 2020/21, so 2021/22-2024/25 (1,520 matches) is the longest window on which both options can be scored.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: pooled development log-loss difference odds_elo_poisson_diag minus gbdt_odds_elo_swap. If its paired 95% CI lies entirely above zero, the odds-Elo GBDT ensemble becomes the production match model. Otherwise (CI below zero or including zero) the score matrix becomes the production match model: it is at least as good, needs only results and pre-closing odds, and gives goal rates for the goal-difference output directly. Either way production changes in a separate step that keeps the pinned live-evaluation protocol frozen and re-runs the canonical benchmark. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Four development seasons (1,520 matches). The two options use different training windows (2007/08+ against 2020/21+), as they would in production. b2-07 and b2-08 already scored these forecasters on overlapping seasons, so this comparison is not independent of what motivated it.",
+  "leak_probe": true
+}
