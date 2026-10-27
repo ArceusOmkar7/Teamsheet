@@ -20,10 +20,12 @@
 - [x] Fix live-snapshot coverage mismatch and completed-ingestion metadata; finish player tooltips/Humanizer copy and in-app desktop/mobile checks (2026-10-18 evening, issues #0024/#0025; docs/player_projection_recovery.md).
 - [x] Settle the registered forecasts when final source confirmation arrives and ingest the missing results when required match coverage is published. Done 2026-10-27: Football-Data and Understat both at 80 results (latest 2026-10-25), processed coverage complete, all 5 recorded forecasts settled under the unchanged protocol (interim descriptive only). Stale soccerdata league cache fixed and guarded (#0030).
 - [ ] Phase B2 research experiments from docs/domain_knowledge.md (27 Oct research pass; evidence-graded). Pre-register each, expanding folds on 2005/06+ history, paired log loss/RPS vs de-vigged pre-closing and closing odds; never touch pinned live-evaluation files. Priority order:
-  - [ ] Shin/log de-vigging in benchmark and odds-derived features (currently proportional)
+  - [x] Walk-forward harness: experiments/b2_harness.py (committed-spec check, expanding season folds 2010/11-2024/25, leak probe, paired week bootstrap), specs in experiments/b2/preregistered/, reports in experiments/b2/results/ (27 Oct)
+  - [x] b2-01a de-vig methods: no detectable difference (|diff| <= 0.0002, all CIs include 0); proportional stays default, Shin for avg closing (27 Oct)
+  - [ ] b2-01b Asian-handicap-derived market prior (Hegarty & Whelan mapping; AH columns are in data/phase_b/raw E0 files, not yet in history.csv)
   - [ ] Market-anchored stack (de-vigged log-odds + model log-odds) to measure each model's added value
   - [ ] Rating upgrades on full history: goal-difference Elo, pi-ratings, odds-derived Elo, xG-composite attack/defence
-  - [ ] Preseason priors (prior rating + squad market value; promoted-club shrinkage). Terms checked 27 Oct: Transfermarkt T&C 11.1 bans scraping and ML training on its content; dcaribou CC0 snapshot frozen at 2026-06-12. Squad-value part blocked on user decision; prior-rating/shrinkage part can proceed without it
+  - [ ] Preseason priors (prior rating + squad market value; promoted-club shrinkage). Terms checked 27 Oct: Transfermarkt T&C 11.1 bans scraping and ML training on its content; dcaribou CC0 snapshot frozen at 2026-06-12. User decided 27 Oct to scrape anyway (educational, user accepts responsibility): src/data_collection/transfermarkt_fetcher.py collects clubs, squads, dated player values and transfers 2005/06-2026/27 into data/raw/transfermarkt/. Next: crosswalk TM club ids to canonical codes and build point-in-time squad value
   - [ ] Fitted player ratings for expected/confirmed XI replacing hand-weighted lineup scores
   - [ ] Score-matrix draw model (Dixon-Coles / diagonal inflation) replacing post-hoc draw_alpha
   - [ ] Match importance and 2020/21 no-crowd home-advantage term

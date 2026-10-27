@@ -53,9 +53,14 @@ first a leakage suspect (practitioners' most common failure, r/algobetting
   already ingested here, carry AH lines and prices, so an AH-derived probability
   is a candidate for the sharpest market prior and benchmark.
 
-This project currently normalises proportionally (`src/models/benchmark.py`);
-switching the benchmark and any odds-derived feature to a Shin/log method is a
-cheap correctness fix.
+This project currently normalises proportionally (`src/models/benchmark.py`).
+**Tested here (b2-01a, pre-registered, 27 Oct):** on 5,700 EPL matches
+2010/11-2024/25 (closing and market-average odds: 2,280 from 2019/20), Shin and
+power de-vigging change log loss and RPS by at most 0.0002 against proportional,
+with every paired 95% interval including zero. Buchdahl's ranking is about
+betting yield, which is sensitive to longshot pricing; probability-scoring
+metrics barely move. Proportional stays the default
+(`experiments/b2/results/b2-01a-devig_development.md`).
 
 ## 2. Estimating team strength
 
