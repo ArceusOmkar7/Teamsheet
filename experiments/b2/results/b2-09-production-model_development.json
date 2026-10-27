@@ -1,0 +1,280 @@
+{
+  "spec": {
+    "id": "b2-09-production-model",
+    "title": "Which production match model: the odds-Elo score matrix or the odds-Elo GBDT ensemble?",
+    "registered_on": "2026-10-28",
+    "hypothesis": "b2-07 found the odds-Elo logit 0.023 better than the production GBDT recipe with odds Elo (2021/22-2024/25), and b2-08 found the odds-Elo Poisson score matrix 0.0035 better than that logit (2010/11-2024/25). On the production folds the score matrix should therefore beat the odds-Elo ensemble.",
+    "method": "Same forecasters as b2-07 and b2-08, unchanged and untuned: odds_elo_poisson_diag (home/away Poisson GLMs on odds_elo_diff, k 120, home 0, diagonal inflation fitted on 2007/08 up to the previous season) against gbdt_odds_elo_swap (production recipe with odds_elo_diff replacing the goal-margin Elo, refit on 2020/21+). Each forecaster uses the training window it would use in production.",
+    "candidates": [
+      "odds_elo_poisson_diag"
+    ],
+    "references": [
+      "gbdt_odds_elo_swap",
+      "gbdt_ensemble",
+      "b365_preclosing_proportional"
+    ],
+    "extra_comparisons": [
+      [
+        "gbdt_odds_elo_swap",
+        "gbdt_ensemble"
+      ]
+    ],
+    "primary_comparison": [
+      "odds_elo_poisson_diag",
+      "gbdt_odds_elo_swap"
+    ],
+    "development_seasons": [
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "The production features start in 2020/21, so 2021/22-2024/25 (1,520 matches) is the longest window on which both options can be scored.",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference odds_elo_poisson_diag minus gbdt_odds_elo_swap. If its paired 95% CI lies entirely above zero, the odds-Elo GBDT ensemble becomes the production match model. Otherwise (CI below zero or including zero) the score matrix becomes the production match model: it is at least as good, needs only results and pre-closing odds, and gives goal rates for the goal-difference output directly. Either way production changes in a separate step that keeps the pinned live-evaluation protocol frozen and re-runs the canonical benchmark. The 2025/26 retrospective is descriptive only.",
+    "limitations": "Four development seasons (1,520 matches). The two options use different training windows (2007/08+ against 2020/21+), as they would in production. b2-07 and b2-08 already scored these forecasters on overlapping seasons, so this comparison is not independent of what motivated it.",
+    "leak_probe": true
+  },
+  "stage": "development",
+  "generated_at_utc": "2026-10-27T19:01:13.847535+00:00",
+  "provenance": {
+    "spec_sha256": "9a044bd3177b6897df5aba93aa268fe3784bd0a72fe07c1fea44c7ca32e70b5c",
+    "registered_commit": "68867bb32587fb54a196327409fb466f42f51d1b",
+    "code_sha256": "f6f313301c964add725f8852b336b956e0ba3ce3abf4413a511b6aee7fd4db79",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "match_features_sha256": "10a23d6f4d4a25d56bfbdb0937c7ded10a16ead632833c26a5900b47d0fd3935",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0",
+      "torch": "2.13.0+cu130",
+      "catboost": "1.2.10",
+      "xgboost": "3.4.0",
+      "lightgbm": "4.7.0",
+      "tabpfn": "9.2.0",
+      "tabm": "0.0.3"
+    }
+  },
+  "results": {
+    "odds_elo_poisson_diag": {
+      "pooled": {
+        "n": 1520,
+        "log_loss": 0.9549585078099531,
+        "rps": 0.19548912052090328
+      },
+      "by_season": {
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9424025934997768,
+          "rps": 0.19145563120706766
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9772110037860713,
+          "rps": 0.2023579995918335
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9169259612143423,
+          "rps": 0.1863524678983183
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9832944727396213,
+          "rps": 0.20179038338639363
+        }
+      }
+    },
+    "gbdt_odds_elo_swap": {
+      "pooled": {
+        "n": 1520,
+        "log_loss": 0.9783350880136871,
+        "rps": 0.20170470215013236
+      },
+      "by_season": {
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9880785679456835,
+          "rps": 0.20496560094281155
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9959865438624742,
+          "rps": 0.20817489353855792
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9448390362636918,
+          "rps": 0.1929717796498306
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9844362039828991,
+          "rps": 0.2007065344693294
+        }
+      }
+    },
+    "gbdt_ensemble": {
+      "pooled": {
+        "n": 1520,
+        "log_loss": 0.9849623464848044,
+        "rps": 0.20375880217117165
+      },
+      "by_season": {
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 1.0079393780673387,
+          "rps": 0.211134522233369
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9889710905045551,
+          "rps": 0.2058859593479214
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9552603395156919,
+          "rps": 0.1961529231264459
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9876785778516319,
+          "rps": 0.2018618039769503
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 1520,
+        "log_loss": 0.945842945321706,
+        "rps": 0.19229116827459145
+      },
+      "by_season": {
+        "2021-2022": {
+          "n": 380,
+          "log_loss": 0.9372433613219306,
+          "rps": 0.18903718800936734
+        },
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9661582704386319,
+          "rps": 0.1990176973832362
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9092124760895899,
+          "rps": 0.18387471407236677
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9707576734366715,
+          "rps": 0.19723507363339546
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "odds_elo_poisson_diag",
+      "reference": "gbdt_odds_elo_swap",
+      "n": 1520,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.023376580203734235,
+        "ci95": [
+          -0.03575366435451608,
+          -0.011855352536562131
+        ]
+      },
+      "rps": {
+        "difference": -0.00621558162922909,
+        "ci95": [
+          -0.01010401695861279,
+          -0.0025102088589222856
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_diag",
+      "reference": "gbdt_ensemble",
+      "n": 1520,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.03000383867485149,
+        "ci95": [
+          -0.04448669133202985,
+          -0.0163843433180498
+        ]
+      },
+      "rps": {
+        "difference": -0.008269681650268377,
+        "ci95": [
+          -0.01278834122436621,
+          -0.0038785749771763443
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_diag",
+      "reference": "b365_preclosing_proportional",
+      "n": 1520,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.009115562488246952,
+        "ci95": [
+          0.0033674622291379,
+          0.015027725109716247
+        ]
+      },
+      "rps": {
+        "difference": 0.003197952246311839,
+        "ci95": [
+          0.0013425018229998487,
+          0.005003406131656837
+        ]
+      }
+    },
+    {
+      "model": "gbdt_odds_elo_swap",
+      "reference": "gbdt_ensemble",
+      "n": 1520,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.006627258471117248,
+        "ci95": [
+          -0.012156675656333236,
+          -0.0008023913839333808
+        ]
+      },
+      "rps": {
+        "difference": -0.0020541000210392867,
+        "ci95": [
+          -0.0039409423261656945,
+          -0.00014088864549948707
+        ]
+      }
+    }
+  ],
+  "leak_probes": {
+    "odds_elo_poisson_diag": {
+      "season": "2024-2025",
+      "cutoff": "2025-01-04",
+      "matches_checked": 189,
+      "max_change": 0.0
+    }
+  }
+}
