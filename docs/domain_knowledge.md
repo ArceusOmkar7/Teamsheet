@@ -11,8 +11,10 @@ forums say about forecasting 1X2 probabilities, and maps it onto this project.
 - **C** - search-result snippet or unaudited practitioner self-report. Treat as a
   lead to verify, never as a finding.
 
-Sources that blocked automated access (Sage, Princeton, ClubElo, Significance,
-UCD) were not worked around; claims from them stay at grade C or are omitted.
+Sources behind bot checks (Sage, Princeton, ClubElo, Significance, UCD) were
+not worked around; the user cleared the checks in their browser and those pages
+were then read normally. Sage itself is paywalled; Arntzen & Hvattum was read
+from the authors' open accepted manuscript.
 
 ## 1. The scorecard: the market is the bar
 
@@ -42,6 +44,14 @@ first a leakage suspect (practitioners' most common failure, r/algobetting
 - The favourite-longshot bias in EPL odds shows for exact scores but is "not
   generally present for match results" (C, Reade 2020 snippet); a home-favourite
   bias for home wins priced above 75% is reported on one no-limit book (A, CBS).
+- On more than 80,000 European matches the traditional 1X2 market shows a strong
+  favourite-longshot bias, while probabilities mapped from **Asian handicap**
+  odds (with a modelled refund probability) show no such bias, are unbiased
+  estimates of win rates, and their implied loss rates match realised losses.
+  The AH market's low-margin, "winners welcome" books attract professional
+  syndicates (A, Hegarty & Whelan 2023, UCD WP23/05). football-data.co.uk files,
+  already ingested here, carry AH lines and prices, so an AH-derived probability
+  is a candidate for the sharpest market prior and benchmark.
 
 This project currently normalises proportionally (`src/models/benchmark.py`);
 switching the benchmark and any odds-derived feature to a Shin/log method is a
@@ -55,6 +65,8 @@ cheap correctness fix.
 | Pi-ratings (separate home/away ratings from score discrepancies) were by far the most-used features of the challenge winner; recent-form features were "used only sporadically" | A | Hubáček et al. 2019 |
 | Pi-ratings "outperform considerably" Elo variants and were profitable against odds over EPL 2007/08-2011/12 (betting simulation, older market) | B | Constantinou & Fenton 2013, JQAS |
 | xG predicts future performance better than recent results | B | Brechot & Flepp, J. Sports Econ. 2020 |
+| On EPL 2017-2022, an xG Poisson model (Gaussian likelihood on expected scores) forecasts significantly better than an observed-goals model when training samples are small and team strengths vary over time; xG is roughly unbiased for goals, but skilled teams and players can outperform it for long periods | B | Rubin 2023, Princeton senior thesis (abstract) |
+| ClubElo shows a league-specific home-field advantage (e.g. 34 to 119 Elo points), a prior rating difference with an uncertainty band updated after each game, and an "at stake" column (title/relegation chances conditional on win/draw/loss) | B | clubelo.com (live page; methodology page not reachable) |
 | FiveThirtyEight SPI: offensive/defensive ratings updated from a composite of adjusted goals (goals vs 10 men ≈0.8; goals while leading after 70' decay to 0.5 at 90'), shot xG and non-shot xG; actual score dropped from the update in 2018 | B | 538 methodology (archived, last edit 2020-07-02) |
 | 538 quantified the gains in RPS over three seasons of the top five leagues: +xG −0.0018, +preseason Transfermarkt value −0.0011, +match importance −0.0006 (final 0.1957) | B | same |
 | Transfermarkt squad values forecast international results better than FIFA ranking and Elo | B | Peeters 2018, IJF 34(1) |
@@ -73,7 +85,7 @@ that today only Phase B uses.
 
 | Finding | Grade | Source |
 |---|---|---|
-| Elo team ratings and plus-minus player ratings of the starting XI perform about equally alone; using both is significantly better than either | B | Arntzen & Hvattum 2021, Statistical Modelling 21(5) |
+| Elo team ratings and plus-minus player ratings of the starting XI perform about equally alone; using both is significantly better than either. Test: 4,225 English matches (four divisions + League Cup), 2017/18-2018/19, daily re-estimation. Informational loss in bits (log2): Elo 1.4781, plus-minus 1.4760, both 1.4721 (both vs Elo p < 0.001; vs plus-minus p < 0.05). In natural-log units the combined gain over Elo is ≈0.004. On the 4,016 matches with odds, Pinnacle pre-match 1.467 and closing 1.462 bits vs the combined model 1.479, i.e. the model still trails the close by ≈0.012 nats (p < 0.005), with proportionally normalised odds | A | Arntzen & Hvattum 2021, Statistical Modelling 21(5), accepted manuscript via nva.sikt.no (hdl 11250/3036758) |
 | Player-up attack (starter npxG+xA per 90, minutes-shrunk, league-adjusted) plus team-level defence weighted to GK/CBs; "individual defensive stats are volume junk" | C | r/algobetting 1v7ye37 |
 | "Lineups matter more than I expected" - largest single difference between preview and final model | C | r/algobetting 1s66qzz |
 | Experienced bettors: higher leagues look unbeatable "without player level models" | C | r/algobetting 1jf33v4 |
@@ -90,7 +102,7 @@ lineup scores (`xG*2 + perf*0.5`, constant fills) with a fitted player rating
 | Factor | Verdict | Grade | Source |
 |---|---|---|---|
 | Match importance (title/Europe/relegation stakes) | Small real gain: −0.0006 RPS at 538 | B | 538 |
-| Home advantage | Real; dropped with empty stadiums in 2020/21 | C | Liu et al. 2025 PLoS ONE / Northumbria snippets |
+| Home advantage | EPL home/away win ratio averaged 1.68 before 2020, fell to 0.94 in the empty-stadium 2020/21 season (none left), 1.26 in 2021/22, and returned to its usual level from 2022/23; lower divisions kept ~1.2 without fans; stadium moves made no clear difference | A | Jackson, Significance, 6 Oct 2025 |
 | Fixture congestion (≤96h) | No effect on distance covered (meta-analysis); technical performance unchanged | B | Julian et al. 2021, Sports Medicine (PMC7846542) |
 | Midweek European games | CL teams "do not seem to suffer much" domestically; away-then-away sequences hardest | B | Buchheit et al. 20-season study (Kitman Labs) |
 | New-manager bounce | Regression to the mean: matched non-changes improve equally | B | van Ours & van Tuijl 2016, Economic Inquiry |
@@ -200,7 +212,9 @@ before using v3/3.5; otherwise use v2 or TabM.
   scraping terms to check), StatsBomb open data (limited competitions).
 - Already on disk but unused by the match model: Pinnacle and closing odds,
   Asian handicap and over/under lines, referee, half-time scores, cards, Understat
-  xGChain/xGBuildup, FPL ICT/form fields, kickoff time.
+  xGChain/xGBuildup, FPL ICT/form fields, kickoff time. Asian handicap coverage in
+  `combined_football_data.csv` (checked 27 Oct): line `AHh`/`AHCh` and Bet365,
+  market-average and maximum prices 100% (opening and closing), Pinnacle 89%.
 
 ## 10. Testable hypotheses for this project, in priority order
 
@@ -209,7 +223,9 @@ Each would be a pre-registered Phase B experiment: expanding folds on 2005/06+
 and Pinnacle/market closing, frozen before the 2025/26 retrospective. None of
 these touches the pinned live-evaluation files.
 
-1. **Shin/log de-vigging** for every odds-derived benchmark and feature.
+1. **Shin/log de-vigging** for every odds-derived benchmark and feature, plus an
+   **Asian-handicap-derived probability** (Hegarty & Whelan mapping) compared
+   against de-vigged 1X2 as the market prior.
 2. **Market-anchored stack:** logit on de-vigged pre-closing log-odds + model
    log-odds; the fitted weights show how much each model adds.
 3. **Better ratings on the full history:** goal-difference Elo, pi-ratings,
@@ -231,17 +247,17 @@ these touches the pinned live-evaluation files.
 
 ## 11. Open questions
 
-- Hegarty 2023 (UCD WP23/05, 84,230 matches incl. Asian handicap) and the
-  Princeton xG thesis could not be retrieved; worth reading before hypothesis 3.
-- Whether Transfermarkt data can be used under its terms for this project.
-- Whether the non-commercial TabPFN licence fits the project's intended use.
+- Whether Transfermarkt data can be used under its terms for this project
+  (user approved adding squad values, 27 Oct; terms check pending).
+- User decision 27 Oct: try TabPFN (v3.5 and v2), TabM and the current ensemble
+  and keep whichever wins on accuracy and feasibility.
 
 ## Sources opened in this pass
 
 - Wunderlich & Memmert 2018: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0198668
 - Hubáček, Šourek & Železný 2019: https://link.springer.com/article/10.1007/s10994-018-5704-6
 - Constantinou & Fenton 2013: https://doi.org/10.1515/jqas-2012-0036
-- Arntzen & Hvattum 2021 (abstract): https://www.himolde.no/english/employees/log/aca/arntzen/
+- Arntzen & Hvattum 2021 (accepted manuscript): https://hdl.handle.net/11250/3036758
 - Brechot & Flepp: https://ideas.repec.org/p/zrh/wpaper/374.html
 - Peeters 2018: https://ideas.repec.org/a/eee/intfor/v34y2018i1p17-29.html
 - van Ours & van Tuijl: https://ideas.repec.org/p/tiu/tiutis/3e3b1dc7-5aae-495e-bf77-cfe6793d066d.html
@@ -262,5 +278,9 @@ these touches the pinned live-evaluation files.
 - TabPFN licence and limits: https://github.com/PriorLabs/TabPFN
 - Prior Labs football demo: https://github.com/PriorLabs/tabpfn-football-predictions
 - Data sources 2026: https://www.liamhenshaw.com/writing/where-to-find-football-data
+- Hegarty & Whelan 2023: https://www.ucd.ie/economics/t4media/WP23_05.pdf
+- Rubin 2023 (Princeton thesis abstract): https://dataspace.princeton.edu/handle/88435/dsp01xw42nc19k
+- Jackson 2025, Significance: https://significancemagazine.com/home-advantage-whats-changed-since-covid/
+- ClubElo: https://clubelo.com/
 - Reddit threads (r/algobetting): 1v7ye37, 1x6dx9c, 1s66qzz, 1rr58y9, 1jf33v4,
   1wzv3f7, 1ozd0dm, 1plaglc, 10dqn0y; r/SoccerBetting 1wi14yc
