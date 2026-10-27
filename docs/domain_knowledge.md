@@ -57,6 +57,14 @@ first a leakage suspect (practitioners' most common failure, r/algobetting
   probability fixed at its historical average per line type; it never separates
   the draw from an away win. A 1X2 forecast from the AH market needs a second
   market (e.g. over/under 2.5, also in the files every season) or a score model.
+  **Tested here (b2-01b, pre-registered, 27 Oct):** 1X2 implied jointly by AH and
+  over/under 2.5 average odds (equal-payout adaptation with a Dixon-Coles score
+  model, rho fitted on earlier seasons) scores the same as de-vigged 1X2 odds
+  from the same bookmakers: +0.0006 log loss [-0.0003, +0.0017] over 5,690
+  matches, 2010/11-2024/25; at closing +0.0003 [-0.0006, +0.0011]. The 1X2
+  favourite-longshot bias does not cost measurable log loss in EPL averages,
+  so de-vigged 1X2 stays the market prior
+  (`experiments/b2/results/b2-01b-ah-ou_development.md`).
 
 This project currently normalises proportionally (`src/models/benchmark.py`).
 **Tested here (b2-01a, pre-registered, 27 Oct):** on 5,700 EPL matches

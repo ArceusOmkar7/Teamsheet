@@ -1,0 +1,5 @@
+# #0033 AH/OU solver (new, uncommitted) failed round-trip tests: scipy skellam.pmf too noisy for finite-difference Jacobian (hybr stalls at -0.75 line), and gd-level DC feasibility check missed negative score cells
+
+- 2026-10-27T16:32:47Z `issue`: AH/OU solver (new, uncommitted) failed round-trip tests: scipy skellam.pmf too noisy for finite-difference Jacobian (hybr stalls at -0.75 line), and gd-level DC feasibility check missed negative score cells [src/models/ah_market.py]
+- 2026-10-27T16:32:53Z `attempt`: goal_difference_pmf now built from the exact Poisson score grid with per-cell DC tau check (dc_tau); bounded least_squares (rates < -1/rho for rho<0) replaces hybr; solution at the bound reports 'Dixon-Coles rho infeasible'. 17 round-trip/payout tests pass; 400 real matches solve at rho 0, -0.1, -0.25, 0.05 with no failures (~7.7 ms each) [src/models/ah_market.py] (worked)
+- 2026-10-27T16:35:12Z `fix`: AH/OU solver uses the exact Poisson score grid, per-cell DC check and bounded least_squares; tests/test_ah_market.py round-trips rates from margined odds on integer/half/quarter lines at rho 0 and -0.1; full suite 204 passed [src/models/ah_market.py]
