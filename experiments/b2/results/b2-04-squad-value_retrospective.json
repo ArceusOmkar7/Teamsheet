@@ -1,0 +1,268 @@
+{
+  "spec": {
+    "id": "b2-04-squad-value",
+    "title": "Transfermarkt squad market value as a rating covariate",
+    "registered_on": "2026-10-27",
+    "hypothesis": "Squad market value carries information about team strength that results- and odds-based ratings learn slowly, especially after summer transfers and for promoted clubs (538: preseason Transfermarkt value improved RPS by 0.0011, grade B; Peeters 2018, grade B). Adding the log home/away squad-value ratio to the b2-03 default rating (odds-derived Elo) should lower log loss. Inside the market-anchored stack no gain is expected (b2-02/b2-03).",
+    "method": "src/features/squad_value.py: Transfermarkt club ids mapped to team codes by an exact table validated in all 22 seasons; squad = players whose transfers place them at the club strictly before the match date; value = sum of each member's latest valuation dated strictly before the match. Covariate log_value_ratio = log(home value / away value), no imputation (all 7,980 history matches have positive values for both clubs). value_lr: one-covariate multinomial logit; odds_elo_value_lr: logit on odds-Elo difference (b2-03 settings k=120, home 0) plus log_value_ratio; both train from 2007/08 on seasons before the target. anchored_b365_odds_elo_value_lr: market-anchored pool (weight 1, no intercepts) fitting only the model weight.",
+    "data": "data/raw/transfermarkt/ built 2026-10-27: dcaribou/transfermarkt-datasets CC0 snapshot (valuations to 2026-06-12) plus scraped gaps and current squads; hashed in provenance. User decision: scraping and ML use despite Transfermarkt T&C 11.1, educational use, user accepts responsibility. Squad-page players contracted to youth sides are not members (at most 0.6% of value per season). Transfermarkt valuations are crowd estimates published in batches; a valuation's publication can lag its date, which this design cannot detect.",
+    "candidates": [
+      "odds_elo_value_lr",
+      "value_lr",
+      "anchored_b365_odds_elo_value_lr"
+    ],
+    "references": [
+      "odds_elo_lr",
+      "b365_preclosing_proportional"
+    ],
+    "primary_comparison": [
+      "odds_elo_value_lr",
+      "odds_elo_lr"
+    ],
+    "development_seasons": [
+      "2010-2011",
+      "2011-2012",
+      "2012-2013",
+      "2013-2014",
+      "2014-2015",
+      "2015-2016",
+      "2016-2017",
+      "2017-2018",
+      "2018-2019",
+      "2019-2020",
+      "2020-2021",
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference odds_elo_value_lr minus odds_elo_lr. If its paired 95% CI lies entirely below zero, squad value joins the default covariate set for later B2 experiments (learner swap) and becomes a candidate production feature, subject to a separate production decision that weighs the Transfermarkt terms. If the CI includes zero, squad value is not added. Secondary: value_lr minus odds_elo_lr (standalone strength of value alone), and anchored_b365_odds_elo_value_lr minus b365_preclosing_proportional (added value over odds). The 2025/26 retrospective is descriptive only.",
+    "limitations": "Valuation dates are taken at face value; if Transfermarkt back-dated or revised values after publication, the covariate could contain information not available on the date. Membership relies on transfer dates; 24 transfer rows with unknown dates were dropped.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-27T17:41:07.057458+00:00",
+  "provenance": {
+    "spec_sha256": "8b77e08b6202c8b21b5b561a7ee6d0c8391a4471105cc16281ccd1f6f986fafc",
+    "registered_commit": "1b07fa92e4c2a5decc4dd2ebb595df32fe470872",
+    "code_sha256": "e830987a11c3fe5f225f13425e62d64679af8a48e8bd3fa06f1de0393cc8dc09",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0"
+    }
+  },
+  "results": {
+    "odds_elo_value_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0250913302645708,
+        "rps": 0.2088644315940704
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0250913302645708,
+          "rps": 0.2088644315940704
+        }
+      }
+    },
+    "value_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0441288651359206,
+        "rps": 0.21531192242397998
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0441288651359206,
+          "rps": 0.21531192242397998
+        }
+      }
+    },
+    "anchored_b365_odds_elo_value_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0193574907634344,
+        "rps": 0.20600438896458623
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0193574907634344,
+          "rps": 0.20600438896458623
+        }
+      }
+    },
+    "odds_elo_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0240287687571359,
+        "rps": 0.20858067172254943
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0240287687571359,
+          "rps": 0.20858067172254943
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "odds_elo_value_lr",
+      "reference": "odds_elo_lr",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.001062561507435054,
+        "ci95": [
+          -0.00023455192177349472,
+          0.00228665192971222
+        ]
+      },
+      "rps": {
+        "difference": 0.0002837598715209367,
+        "ci95": [
+          -9.831170478953414e-05,
+          0.0006513105420653726
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_value_lr",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.006543896670126797,
+        "ci95": [
+          -0.005277546320960282,
+          0.018726237952272594
+        ]
+      },
+      "rps": {
+        "difference": 0.0031178936521322562,
+        "ci95": [
+          -0.000500966486435557,
+          0.0065612802765936135
+        ]
+      }
+    },
+    {
+      "model": "value_lr",
+      "reference": "odds_elo_lr",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.020100096378784873,
+        "ci95": [
+          0.004389297140911115,
+          0.034518405328872584
+        ]
+      },
+      "rps": {
+        "difference": 0.0067312507014305354,
+        "ci95": [
+          0.0016132372398337976,
+          0.011436902222471311
+        ]
+      }
+    },
+    {
+      "model": "value_lr",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.025581431541476626,
+        "ci95": [
+          0.00631836217621697,
+          0.04401296766304851
+        ]
+      },
+      "rps": {
+        "difference": 0.009565384482041854,
+        "ci95": [
+          0.00329263175693473,
+          0.015559703137090907
+        ]
+      }
+    },
+    {
+      "model": "anchored_b365_odds_elo_value_lr",
+      "reference": "odds_elo_lr",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.004671277993701487,
+        "ci95": [
+          -0.016895299661297398,
+          0.007513529488296104
+        ]
+      },
+      "rps": {
+        "difference": -0.0025762827579631775,
+        "ci95": [
+          -0.005854737687152444,
+          0.000931754280066911
+        ]
+      }
+    },
+    {
+      "model": "anchored_b365_odds_elo_value_lr",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0008100571689902557,
+        "ci95": [
+          -0.0005997587822173525,
+          0.002173227728451345
+        ]
+      },
+      "rps": {
+        "difference": 0.0002578510226481415,
+        "ci95": [
+          -0.00015645913882154317,
+          0.0006636625952200322
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}
