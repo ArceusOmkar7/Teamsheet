@@ -1,168 +1,143 @@
-# Handoff: 18 October 2026
+# Handoff: 27 October 2026
 
-The current user priority is a fan-first data explorer centred on team/player
-comparisons, with advanced options and FPL profiles/photo references. Its first
-usable delivery is implemented; see [the expansion plan](data_explorer_plan.md)
-for delivered scope and the remaining work. FotMob ingestion remains a separate
-later task, to start only when the user asks.
+The 18 October backlog (missing results, unsettled forecasts) is closed. Today's
+work was a research pass that sets the direction for the next modelling phase.
+Read [the domain knowledge review](domain_knowledge.md) before any modelling
+work. It grades every claim by evidence (A/B/C), lists its sources and maps them
+to the experiments in [`.projectmem/plan.md`](../.projectmem/plan.md) under
+"Phase B2".
 
-## Explorer delivery
+## Where things are
 
-- Read-only `/api/explorer` options/query endpoints use a versioned cache of
-  8,040 unique matches and 68,517 eligible player observations. Coverage follows
-  the current selection; match, xG and player coverage are separate.
-- Teams/Players comparisons include bars, date-spaced observed-total trends,
-  goals-versus-xG scatter, player profiles and observed appearance rows. Filters
-  cover season, club, name search, role, date, venue and minimum minutes, with
-  player totals/per90, pagination, full-filter CSV and restored URL state.
-- xGChain/xGBuildup use stable player/match joins from raw Understat logs.
-  Accepted FPL links supply photo references, current club/position/status code,
-  news and fantasy price, clearly separated from historical appearances. Initials
-  handle missing photos. A Haaland portrait loaded during browser verification.
-- Arbitrary tactical profiles and misleading proxy units have left the explorer
-  UI. The retired tactical-profile endpoint returns HTTP 410. Legacy feature
-  queries count before pagination. The Euro freeze-frame demo is separate.
-- League rankings use filtered team aggregates sorted by the requested metric.
-  Season coverage counts results, xG and eligible player observations. Advanced
-  uses `/api/explorer/analysis` for six registered calculated pre-match metrics,
-  configurable axes/ranges, full matched scatter, histogram, quartile box/summary,
-  exact rows and matching CSV export.
-- Richer FPL statistics mode and flexible multi-provider datasets remain optional
-  future work. Broader multi-season and metric-specific coverage ambitions in the
-  plan should not be mistaken for delivered controls. No ingestion was run for
-  this explorer delivery; the source snapshot below is unchanged.
+Work in `C:\Users\hp\Documents\Projects\football_pred` on `main`. All work,
+including the former `codex/live-evaluation` branch, is merged and pushed to
+`origin/main`. Read `AGENTS.md` and `CLAUDE.md`, then run the mandatory projectmem
+startup tools. Untracked `.mcp.json` and `.impeccable/review/` are local files;
+leave them alone.
 
-Nine source-backed explorer tests, TypeScript checks and the final Vite build pass.
-The suite includes population agreement for missing y-axis values; it completed in
-9.09 seconds with three nonblocking warnings. Desktop and a
-390-pixel mobile viewport have been checked, including Advanced without page
-overflow. Browser checks confirmed all 380 feature rows for 2025/26, plus histogram,
-quartiles and coverage matrix rendering.
-The normal backend needs a restart to load the new routes. QA used
-frontend port 5174 and backend port 8001 with model startup disabled; an offline
-prediction-model indicator is expected in that QA session.
-
-## Existing operational handoff
-
-Continue in `C:\Users\hp\Documents\Projects\football_pred`, on
-`codex/live-evaluation`. The latest implementation commit is `b3c92cf`;
-player recovery commits are `4ded2c3` and `5ae5879`. These changes have not been
-merged into `main` or pushed during this work. Continue the existing checkout.
-
-Read `AGENTS.md` and `CLAUDE.md`, then run the mandatory projectmem startup tools.
-The editable working plan is [`.projectmem/plan.md`](../.projectmem/plan.md).
-Some older project-map counts and reports describe earlier snapshots; use the
-timestamped records below for this handoff and recheck live state before acting.
-
-## Completed work
-
-- Phase A integrity and evaluation audit, including current processed-game player
-  coverage and the constant-feature guard. Provider gaps remain explicit.
-- Phase B historical backfill and baseline research. The selected xG Poisson
-  retrospective log loss was 1.0349, versus 1.0402 for the production ensemble and
-  1.0185 for Bet365 pre-closing. The paired comparison did not establish a reliable
-  improvement. No replacement match model was promoted. See
-  [Phase B findings](phase_b_findings.md); research completion does not mean all
-  production-hardening work is complete.
-- Separate player projections restored using observed history, without fabricated
-  shots on target. Predictions are conditional on the player appearing; they do
-  not model selection, injuries or confirmed lineups. The saved evaluated weights
-  were fitted through 19 May 2024, without an after-evaluation refit.
-- Player pitch/table rendering, history dates, source freshness, and Mins, Impact
-  and Goal involvement tooltips. Copy was revised with the humanizer skill.
-- Coverage now reloads and hash-validates the live snapshot, rather than reporting
-  stale raw-cache counts. Completed ingestion responses include completed run
-  metadata. A corrupt snapshot yields unverified coverage.
-
-The impact target is `minutes/90 + 4*goals + 3*assists + 0.2*shots + 0.5*key_passes`.
-The model predicts that custom index from past observations. It is not an official
-fantasy score or provider rating. See [player recovery](player_projection_recovery.md)
-for the exact input contract, validation, minutes baseline and limitations.
+Full test suite: 169 passed on 27 October.
 
 ## Last verified live state
 
-These are snapshot facts, not a claim about the time this file is read. The normal
-ingestion check captured sources at about 15:38 UTC on 18 October; API startup
-captured a further snapshot at about 15:39 UTC (21:09 IST) with the same counts.
+Snapshot facts, not a claim about the time this file is read. Ingestion completed
+at 06:27 UTC on 27 October.
 
 | Item | Last verified value |
 |---|---|
-| Processed current-season results | 60, latest result date 12 October 2026 |
-| Football-Data current-season results | 60 |
-| Live Understat completed results with xG | 68, latest result date 18 October |
-| Source results absent from processed data | 8 |
-| FPL state for those eight results | Provisional completion true; final completion false |
-| Raw player-log cache | 65 completed games; 68,671 player observations in all seasons |
-| Eligible player feature rows | 68,517 |
-| Quarantined rows | 154 across five older games lacking required match metadata |
-| Original prospective forecasts | 4, all preserved |
-| Settled forecasts | 0; performance metrics remain null |
+| Football-Data current-season results | 80 |
+| Live Understat completed results with xG | 80 |
+| Settlement-confirmed results | 80 |
+| Processed current-season results | 80, latest result date 25 October 2026 |
+| Processed matches, all seasons | 2,360 |
+| Player observations / eligible player feature rows | 69,125 / 69,125 |
+| Quarantined player rows | 0 |
+| Registered prospective forecasts | 5 recorded, 5 settled, none pending |
+| Interim model metrics (n = 5) | log loss 0.7858, RPS 0.1395, accuracy 80% |
+| Interim captured-market metrics (n = 5) | log loss 0.7038, RPS 0.1132, accuracy 80% |
 
-The five older missing games are Brentford-Liverpool, Everton-Chelsea,
-Fulham-Hull, Manchester City-Ipswich and Newcastle-Aston Villa. The three newer
-source results are Brighton-Crystal Palace, Bournemouth-Sunderland and
-Leeds-Manchester United. Those three have provisional results but no downloaded
-player rows in the checked cache. Nottingham Forest-Arsenal had no completed
-result in the last snapshot. Recheck all of this before describing present status.
+Five forecasts are descriptive only. Primary analysis is after 2026/27; do not
+tune or promote a model from them.
 
-An ingestion run today does not imply that the latest processed match date is
-today. The UI now separates run time, source capture time and processed result date.
-The CLI returns nonzero when required processed coverage is incomplete; inspect
-the report to distinguish a provider gap from an execution failure.
+## What changed on 27 October
+
+- **Ingestion fix (#0030).** soccerdata's cached Understat league list
+  (`~/soccerdata/data/Understat/leagues.json`) dated from 11 August and did not
+  know 2026/27. The schedule came back empty, and the pipeline appended it to
+  `data/raw/stats/understat_matches_raw.csv` as an all-NaN row. That turned
+  `game_id` into floats (`M_14087.0`) and emptied the player-feature bridge. The
+  cache was refreshed and the raw file repaired. `read_understat_schedule` in
+  `src/data_collection/update_pipeline.py` now refreshes the league list once and
+  otherwise fails loudly, leaving the raw file untouched. Two regression tests
+  are in `tests/test_live_data.py`. It calls soccerdata's private
+  `_read_leagues`; recheck after any soccerdata upgrade.
+- **Stale tests (#0031).** Four fetcher tests, the retired tactical-profile
+  endpoint (now asserts 410) and the upcoming-predictions contract were aligned
+  with current behaviour.
+- **Research.** `docs/domain_knowledge.md`. The points that drive the next phase:
+  - Odds beat every rating built from results. Judge each model and feature by
+    paired log loss/RPS against de-vigged closing odds on walk-forward folds.
+  - `src/models/benchmark.py` removes the overround proportionally, which is
+    the least accurate de-vig method on 136,876 Pinnacle closes. Switch to
+    Shin/log.
+  - Asian-handicap-derived probabilities are unbiased, while 1X2 odds carry a
+    favourite-longshot bias (Hegarty & Whelan 2023). AH opening/closing lines
+    are already in `combined_football_data.csv` (100% coverage; Pinnacle 89%).
+  - Better ratings (pi-ratings, goal-difference Elo, odds-derived Elo,
+    xG-composite) beat more rolling form stats. Fit them on the full 2005/06+
+    history in `data/phase_b`, which production does not use yet.
+  - Team and starting-XI player ratings together beat either alone, but the gain
+    is small (≈0.004 natural-log units) and still trails Pinnacle's close.
+  - The EPL had no home advantage in 2020/21 (no fans), inside our training window.
+  - New-manager bounce and fixture congestion are mostly folklore.
+  - FBref lost its Opta advanced data in January 2026.
+
+Current model standing (2025/26 holdout, unchanged): production ensemble log
+loss 1.0402; Elo-only logistic regression 1.0322; Phase B xG Poisson 1.0349;
+Bet365 pre-closing 1.0185; Pinnacle closing 0.9875 (n = 210). See
+[the benchmark](benchmark_2025_2026.md) and [Phase B findings](phase_b_findings.md).
+
+## User decisions (27 October)
+
+1. Try every learner (TabPFN v3.5 and v2, TabM, the current GBDT ensemble) and
+   keep the one that wins on accuracy and feasibility. TabPFN-3/3.5 weights are
+   non-commercial and need a Prior Labs login and licence acceptance; v2 weights
+   are Apache-2.0 with attribution. The local RTX 4060 (8 GB) with `.venv`
+   torch 2.13 + CUDA can run TabPFN.
+2. Add Transfermarkt squad market values. Check the site terms first and prefer
+   the CC0 dataset `dcaribou/transfermarkt-datasets` over scraping.
+3. Merge finished work to `main` once the full suite passes. Keep code, test,
+   docs and data commits separate. Ask before any force-push.
 
 ## Next work
 
-1. Inspect existing services and local reports, then run a normal ingestion check:
-   `.venv\Scripts\python.exe -m src.data_collection.update_pipeline`.
-2. Reconcile newly available source data. Merge missing games into the processed
-   dataset only when required real match metadata and statistics are available.
-   Do not fill missing measurements with invented values.
-3. Score the existing four forecasts only when the registered settlement rule is
-   met. If sources remain provisional or incomplete, report the exact blocker.
+1. Transfermarkt: terms check and an ingestion plan. Propose before building.
+2. A pre-registered walk-forward experiment harness: expanding folds on 2005/06+
+   (xG from 2014/15), paired log loss/RPS with bootstrap CIs against de-vigged
+   pre-closing and closing odds, settings frozen before any 2025/26 retrospective.
+3. The Phase B2 experiments, in plan order: Shin/log de-vig and an AH market
+   prior; a market-anchored stack; rating upgrades; preseason priors from squad
+   value; fitted player ratings; a score-matrix draw model replacing
+   `draw_alpha`; match importance and a 2020/21 no-crowd term; the learner swap;
+   low-expectation context checks.
+4. Product gap: `/api/predictions/upcoming` is always empty, because
+   `get_upcoming_fixture_slate` reads only played results while the FPL snapshot
+   lists scheduled fixtures with kickoff times.
 
-Settlement requires matching Football-Data/Understat results or matching final
-FPL `finished=true`/Understat results. `finished_provisional=true` alone is
-insufficient. Preserve first forecasts, their capture times and archived sources.
+Older pending work remains: review/retrain or retire the legacy MatchMLP, remove
+custom-fixture matchweek/weather placeholders, and implement scheduled ingestion.
+Optional explorer follow-ups are in [the explorer plan](data_explorer_plan.md).
+
+## Live-evaluation protocol (unchanged)
 
 The registered protocol ID is
 `d64b067bbb99d0c8ac38cea3962f6403a676baf12368aaf30531b69cacc5d4a8`, recorded in
 [`experiments/live_evaluation_registration.json`](../experiments/live_evaluation_registration.json).
-The registered bytes of these files were verified unchanged at the last check:
+Do not edit these pinned files or rewrite forecasts after outcomes arrive:
 
 - `src/models/phase_b_models.py`
 - `src/pipeline/live_evaluation.py`
 - `src/data_collection/live_sources.py`
 
-Do not casually edit these pinned files or rewrite forecasts after outcomes arrive.
-Any protocol change needs explicit version review. Interim metrics are descriptive;
-primary analysis is after 2026/27. Do not tune or promote a model from this tiny sample.
+Settlement requires matching Football-Data/Understat results, or matching final
+FPL `finished=true`/Understat results. `finished_provisional=true` alone is
+insufficient. Preserve first forecasts, their capture times and archived sources.
+Any protocol change needs explicit version review.
 
-Later work remains: review/retrain or retire legacy MatchMLP components, remove
-custom-fixture matchweek/weather placeholders, and implement scheduled ingestion.
-Legacy PlayerMLP remains for compatibility but is not the restored player inference
-path. Tactical data, broader production hardening and later roadmap phases are
-still pending. Frontend status polling every 30 seconds only reads status.
+## Local evidence
 
-## Local evidence and verification
+`data/` is gitignored and regenerated by
+`.venv\Scripts\python.exe -m src.data_collection.update_pipeline` (add `--force`
+to refetch; `--no-live-evaluation` skips only the ledger step). Inspect
+`data/processed/ingestion_status.json`, `data/processed/source_reconciliation.json`
+and `data/live_evaluation/latest_report.json`. The protocol, `forecasts.sqlite`
+and source snapshots are under `data/live_evaluation/`; never commit or silently
+regenerate the forecast ledger.
 
-Inspect `data/processed/source_reconciliation.json`, `data/processed/data_quality.json`,
-ingestion status metadata, and `data/live_evaluation/latest_report.json`. The frozen
-protocol, `forecasts.sqlite`, source snapshots, integrity audit and pre-refresh
-archive are under `data/live_evaluation/`. Data is gitignored; preserve these local
-artifacts and do not commit or silently regenerate the forecast ledger.
+## Working rules
 
-The final targeted suite passed 63 unique tests. The 19 ingestion tests passed again
-after the final run-metadata fix. TypeScript checks and the Vite build passed.
-The in-app browser checked the desktop UI and a 390 by 844 mobile viewport,
-including keyboard focus, Escape and tooltip bounds. Physical touch was not tested.
-See [the recovery report](player_projection_recovery.md) for validation details.
-
-QA services may still occupy `127.0.0.1:8000` and `127.0.0.1:5173`; check before
-starting duplicates. The QA backend was started without reload. If Node is absent
-from the shell, the bundled executable used was
-`C:/Users/hp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe`.
-Leave the existing local `.mcp.json` and generated projectmem summary changes alone.
-
-The user requires verified facts and figures, and welcomes questions where a real
-decision is needed. Keep UI explanations plain, accurate and consistent with the
-implemented calculations. Historical reports retain their dated experimental results.
+- Verified facts and figures only; ask when a real decision is needed.
+- Browser research uses the browser-harness skill in the user's Chrome. If a site
+  shows a bot check, ask the user to clear it; never spoof headers or bypass it.
+- Player projections predict a custom impact index conditional on appearing
+  (`minutes/90 + 4*goals + 3*assists + 0.2*shots + 0.5*key_passes`), not an
+  official fantasy score. See [player recovery](player_projection_recovery.md).
