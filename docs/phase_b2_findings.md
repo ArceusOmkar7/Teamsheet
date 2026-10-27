@@ -32,6 +32,7 @@ Negative differences favour the first-named forecaster.
 | b2-03 | Do pi-ratings or odds-derived Elo beat the goal-margin Elo? | Odds Elo -0.0066 [-0.0108, -0.0028]; pi-ratings +0.0001 [-0.0034, +0.0037] | Odds Elo becomes the default rating covariate. No rating adds information to pre-closing odds (anchored stacks, all CIs include 0) |
 | b2-04 | Does Transfermarkt squad value add to odds-derived Elo? | +0.0002 [-0.0006, +0.0010]; value alone +0.0153 [+0.0101, +0.0205] worse than odds Elo | Not added. Exploratory only: first six match dates -0.0013 (SE 0.0019), promoted-club matches +0.0000 (SE 0.0009) |
 | b2-05 | Does an xG-driven Elo add to odds-derived Elo? (2017/18-2024/25) | -0.0006 [-0.0026, +0.0014] (n = 3,040); xG Elo alone +0.0011 [-0.0035, +0.0060] vs odds Elo | Not added; odds Elo stays the default. An xG rating alone matches one built on past odds |
+| b2-06 | Do TabPFN v2 or TabM beat the production GBDT ensemble on its own 61 features? (2021/22-2024/25) | TabPFN v2 -0.0104 [-0.0206, +0.0002]; TabM +0.0172 [+0.0079, +0.0268] (n = 1,520) | GBDT ensemble stays (no CI below 0). All three learners trail the one-covariate odds Elo: GBDT +0.0293 [+0.0146, +0.0446], TabPFN v2 +0.0188 [+0.0046, +0.0342]. TabPFN v3.5 waits for the Prior Labs licence login |
 
 ## What this says so far
 
@@ -42,6 +43,14 @@ Negative differences favour the first-named forecaster.
 - Without odds, the best single covariate tested is an Elo driven by past
   pre-match odds (squad value adds nothing to it), about 0.007 log loss better than a goal-margin Elo, and still
   about 0.011 worse than the pre-closing odds themselves.
+- Changing the learner does not fix the production features: on the 61 production
+  features TabPFN v2 is at most about 0.01 better than the GBDT ensemble (CI just
+  reaches 0), TabM is worse, and all three are 0.019-0.047 behind a logit on the
+  odds-derived Elo alone. Costs are small on the local RTX 4060 (warm refit and
+  forecast of one season: GBDT 11 s, TabPFN v2 7 s with 3.4 GB VRAM, TabM 36 s on
+  CPU; `experiments/b2/results/b2-06-learners-cost.json`). Argmax accuracy,
+  descriptive only: Bet365 56.9%, GBDT 55.6%, odds Elo 55.5%, TabPFN v2 55.3%,
+  TabM 52.2% (development).
 - Published claims that did not replicate here: proportional de-vigging as a
   practical handicap for log loss (Buchdahl measured betting yield), pi-ratings
   outperforming Elo, and an AH-based improvement for 1X2 log loss (Hegarty &
