@@ -13,7 +13,9 @@ Run: imported by experiments/b2_harness.py.
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
+from scipy.optimize import minimize_scalar
+from scipy.stats import poisson
+from sklearn.linear_model import LogisticRegression, PoissonRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -254,3 +256,42 @@ for _name, _fit in LEARNERS.items():
 FORECASTERS["gbdt_odds_elo_swap"] = learner(gbdt_ensemble, odds_elo_covariate(k=120, home_advantage=0), RESULT_ELO)
 FORECASTERS["gbdt_odds_elo_plus"] = learner(gbdt_ensemble, odds_elo_covariate(k=120, home_advantage=0))
 FORECASTERS["odds_elo_lr_from_2020"] = covariate_lr(odds_elo_covariate(k=120, home_advantage=0), "2020-2021")
+
+
+def score_matrix_1x2(home_rate, away_rate, inflation: float, max_goals: int = 10) -> np.ndarray:
+    """1X2 from independent Poisson scores with the diagonal (draws) scaled by 1 + inflation."""
+    goals = np.arange(max_goals + 1)
+    grid = poisson.pmf(goals[None, :, None], home_rate[:, None, None]) * poisson.pmf(goals[None, None, :], away_rate[:, None, None])
+    diagonal = np.trace(grid, axis1=1, axis2=2)
+    home, away = np.tril(grid, -1).sum(axis=(1, 2)), np.triu(grid, 1).sum(axis=(1, 2))
+    probs = np.column_stack([home, (1 + inflation) * diagonal, away])
+    return probs / probs.sum(axis=1, keepdims=True)
+
+
+def score_matrix_lr(covariate, inflate: bool, min_train_season="2007-2008"):
+    """Home and away goals as Poisson GLMs on a covariate (b2-08); with inflate, the diagonal
+    inflation is fitted by 1X2 likelihood on the same training seasons, bounded to [-0.5, 1]."""
+    def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
+        x = covariate(history)
+        observed = history.set_index("match_id")
+        train = observed[(observed.season < season) & (observed.season >= min_train_season)]
+        target = observed[observed.season == season]
+        rates = {}
+        for side in ["home_goals", "away_goals"]:
+            model = make_pipeline(StandardScaler(), PoissonRegressor(alpha=0.0, max_iter=1000))
+            model.fit(x.loc[train.index], train[side])
+            rates[side] = (model.predict(x.loc[train.index]), model.predict(x.loc[target.index]))
+        inflation = 0.0
+        if inflate:
+            y = train.result_label.map(LABELS).to_numpy()
+            nll = lambda d: log_loss_per_match(score_matrix_1x2(rates["home_goals"][0], rates["away_goals"][0], d), y).mean()
+            inflation = minimize_scalar(nll, bounds=(-0.5, 1.0), method="bounded").x
+            print(f"score matrix {season}: diagonal inflation {inflation:+.3f}", flush=True)
+        probs = score_matrix_1x2(rates["home_goals"][1], rates["away_goals"][1], inflation)
+        return pd.DataFrame(probs, index=target.index, columns=PROB_COLS)
+    return forecast
+
+
+# b2-08 score-matrix draw model on the odds-derived Elo.
+FORECASTERS["odds_elo_poisson"] = score_matrix_lr(odds_elo_covariate(k=120, home_advantage=0), inflate=False)
+FORECASTERS["odds_elo_poisson_diag"] = score_matrix_lr(odds_elo_covariate(k=120, home_advantage=0), inflate=True)
