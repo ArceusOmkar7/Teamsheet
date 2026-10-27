@@ -24,6 +24,7 @@ from src.models.devig import METHODS, devig
 from src.models.market_stack import LogLinearPool
 from src.models.phase_b_models import PROB_COLS, elo_features
 from src.models.ratings import odds_elo, pi_ratings
+from src.features.squad_value import SquadValues, validate_club_codes
 
 MARKETS = {
     "b365_preclosing": ["B365H", "B365D", "B365A"],
@@ -193,3 +194,37 @@ FORECASTERS["pi_lr"] = covariate_lr(pi_covariate)
 FORECASTERS["odds_elo_lr"] = covariate_lr(odds_elo_covariate(k=120, home_advantage=0))
 for _name in ["elo_lr", "pi_lr", "odds_elo_lr"]:
     FORECASTERS[f"anchored_b365_{_name}"] = stack("b365_preclosing_proportional", [_name], "2008-2009", anchored=True)
+
+_squad_values = None
+_value_cache = {}  # (team_id, date) -> squad value; depends only on Transfermarkt data, not outcomes
+
+
+def squad_value_covariate(history: pd.DataFrame) -> pd.DataFrame:
+    """log(home squad value / away squad value) from Transfermarkt data dated before the match."""
+    global _squad_values
+    if _squad_values is None:
+        _squad_values = SquadValues()
+        validate_club_codes(_squad_values.club_seasons, history.groupby("season").home_team_id.agg(set).to_dict())
+    pairs = pd.concat([history[["home_team_id", "date"]].set_axis(["team_id", "date"], axis=1),
+                       history[["away_team_id", "date"]].set_axis(["team_id", "date"], axis=1)]).drop_duplicates()
+    todo = pairs[[(t, d) not in _value_cache for t, d in zip(pairs.team_id, pairs.date)]].reset_index(drop=True)
+    if len(todo):
+        values = _squad_values.squad_values(todo)
+        _value_cache.update({(t, d): v for t, d, v in zip(todo.team_id, todo.date, values.value_eur)})
+    home = np.array([_value_cache[(t, d)] for t, d in zip(history.home_team_id, history.date)], dtype=float)
+    away = np.array([_value_cache[(t, d)] for t, d in zip(history.away_team_id, history.date)], dtype=float)
+    if not (np.isfinite(home) & np.isfinite(away) & (home > 0) & (away > 0)).all():
+        raise ValueError("Missing squad value for a match; nothing is imputed")
+    return pd.DataFrame({"log_value_ratio": np.log(home / away)}, index=history.match_id)
+
+
+def combined(*covariates):
+    def covariate(history: pd.DataFrame) -> pd.DataFrame:
+        return pd.concat([c(history) for c in covariates], axis=1)
+    return covariate
+
+
+# b2-04 squad market value (Transfermarkt), alone and with the b2-03 default rating.
+FORECASTERS["value_lr"] = covariate_lr(squad_value_covariate)
+FORECASTERS["odds_elo_value_lr"] = covariate_lr(combined(odds_elo_covariate(k=120, home_advantage=0), squad_value_covariate))
+FORECASTERS["anchored_b365_odds_elo_value_lr"] = stack("b365_preclosing_proportional", ["odds_elo_value_lr"], "2008-2009", anchored=True)

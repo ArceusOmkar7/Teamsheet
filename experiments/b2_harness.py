@@ -33,6 +33,7 @@ import pandas as pd
 from experiments.b2_candidates import FORECASTERS
 from experiments.run_phase_b import paired_week_bootstrap
 from src.data_collection.historical_backfill import OUT_DIR
+from src.data_collection.transfermarkt_fetcher import RAW_TM_DIR
 from src.models.benchmark import LABELS, log_loss_per_match, rps_per_match
 from src.models.phase_b_models import PROB_COLS
 from src.utils.config import BASE_DIR
@@ -42,9 +43,12 @@ SPEC_DIR = B2_DIR / "preregistered"
 RESULT_DIR = B2_DIR / "results"
 PREDICTION_DIR = OUT_DIR / "b2"  # per-match forecasts are large; data/ is gitignored
 CODE_FILES = ["experiments/b2_harness.py", "experiments/b2_candidates.py", "experiments/run_phase_b.py",
-              "experiments/b2_markets.py", "src/models/ah_market.py",
+              "experiments/b2_markets.py", "src/models/ah_market.py", "src/models/ratings.py",
+              "src/models/market_stack.py", "src/features/squad_value.py",
               "src/models/devig.py", "src/models/phase_b_models.py", "src/models/benchmark.py"]
-DATA_FILES = {"history_sha256": OUT_DIR / "history.csv", "markets_sha256": OUT_DIR / "b2" / "markets.csv"}
+DATA_FILES = {"history_sha256": OUT_DIR / "history.csv", "markets_sha256": OUT_DIR / "b2" / "markets.csv",
+              **{f"{name}_sha256": RAW_TM_DIR / f"{name}.csv" for name in
+                 ["tm_club_seasons", "tm_squads", "tm_market_values", "tm_transfers"]}}
 REQUIRED_SPEC_KEYS = {"id", "title", "registered_on", "hypothesis", "candidates", "references",
                       "development_seasons", "retrospective_season", "primary_metric", "decision_rule"}
 
