@@ -6,15 +6,20 @@ Decisions: a forecaster may use a match's outcome only for forecasts of strictly
 pre-closing odds may be inputs, closing odds only appear as references. No caches keyed on
 file hashes (the harness leak probe scrambles outcomes in memory and must see a refit).
 Market references keep only rows with valid odds; the harness reports their coverage.
+AH + over/under forecasters (src/models/ah_market.py) read data/phase_b/b2/markets.csv and skip
+matches without those odds; specs must list them under allow_missing_inputs.
 Run: imported by experiments/b2_harness.py.
 """
 
+import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.models.benchmark import LABELS
+from experiments.b2_markets import MARKETS_PATH
+from src.models.ah_market import implied_1x2
+from src.models.benchmark import LABELS, log_loss_per_match
 from src.models.devig import METHODS, devig
 from src.models.phase_b_models import PROB_COLS, elo_features
 
@@ -47,7 +52,68 @@ def elo_lr(k=20, home_advantage=90, min_train_season="2007-2008"):
     return forecast
 
 
+RHO_GRID = np.round(np.arange(-0.25, 0.0501, 0.025), 3)
+_markets = None
+_ah_cache = {}  # (match_id, timing, rho) -> probabilities; depends only on that match's odds
+
+
+def market_table() -> pd.DataFrame:
+    global _markets
+    if _markets is None:
+        _markets = pd.read_csv(MARKETS_PATH, index_col="match_id")
+    return _markets
+
+
+def ah_ou_probs(ids, timing: str, rho: float) -> pd.DataFrame:
+    """AH + over/under implied 1X2 for ids whose inputs exist; missing inputs are skipped."""
+    cols = [f"ah_{timing}_line", f"ah_{timing}_home", f"ah_{timing}_away", f"ou_{timing}_over", f"ou_{timing}_under"]
+    inputs = market_table().loc[ids, cols].dropna()
+    rows = []
+    for match_id, odds in zip(inputs.index, inputs.itertuples(index=False)):
+        key = (match_id, timing, rho)
+        if key not in _ah_cache:
+            _ah_cache[key] = implied_1x2(*odds, rho=rho)
+        rows.append(_ah_cache[key])
+    return pd.DataFrame(np.array(rows).reshape(-1, 3), index=inputs.index, columns=PROB_COLS)
+
+
+def ah_ou(timing: str, fit_rho: bool):
+    """Market 1X2 from AH + O/U; DC rho chosen on all earlier seasons' pre-closing markets."""
+    def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
+        rho = 0.0
+        if fit_rho:
+            train = history[history.season < season].set_index("match_id")
+            losses = {}
+            for value in RHO_GRID:
+                try:
+                    probs = ah_ou_probs(train.index, "pre", value)
+                except ValueError as exc:  # rho infeasible for some training match: not a candidate
+                    if "Dixon-Coles" not in str(exc):
+                        raise
+                    continue
+                y = train.loc[probs.index, "result_label"].map(LABELS).to_numpy()
+                losses[value] = log_loss_per_match(probs.to_numpy(), y).mean()
+            rho = min(losses, key=losses.get)
+            edge = " (grid edge)" if rho in (RHO_GRID[0], RHO_GRID[-1]) else ""
+            print(f"ah_ou {timing} {season}: rho={rho}{edge} from {len(train)} earlier matches", flush=True)
+        target = history.loc[history.season == season, "match_id"]
+        return ah_ou_probs(target, timing, rho)
+    return forecast
+
+
+def market_table_1x2(timing: str, method: str):
+    def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
+        ids = history.loc[history.season == season, "match_id"]
+        odds = market_table().loc[ids, [f"avg_{timing}_{s}" for s in "hda"]]
+        return pd.DataFrame(devig(odds.to_numpy(), method), index=odds.index, columns=PROB_COLS).dropna()
+    return forecast
+
+
 FORECASTERS = {"elo_lr": elo_lr()}
 for _name, _columns in MARKETS.items():
     for _method in METHODS:
         FORECASTERS[f"{_name}_{_method}"] = market(_columns, _method)
+for _timing, _label in [("pre", "preclosing"), ("close", "closing")]:
+    FORECASTERS[f"ah_ou_poisson_{_timing}"] = ah_ou(_timing, fit_rho=False)
+    FORECASTERS[f"ah_ou_dc_{_timing}"] = ah_ou(_timing, fit_rho=True)
+    FORECASTERS[f"avgmkt_{_label}_proportional"] = market_table_1x2(_timing, "proportional")

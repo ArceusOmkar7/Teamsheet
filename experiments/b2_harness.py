@@ -13,8 +13,9 @@ Decisions:
     opposite extremes; earlier forecasts must not change. A failure aborts the run.
   - The retrospective season (2025/26, already inspected by earlier audits) runs only after the
     development stage for the same spec, code and data hashes; it never selects or tunes anything.
-  - Candidates must cover every target match; references may not (missing odds are never
-    imputed) and comparisons use the paired intersection, with coverage reported.
+  - Candidates must cover every target match unless the spec lists them in allow_missing_inputs;
+    references may skip matches. Missing odds are never imputed; comparisons use the paired
+    intersection, with coverage reported.
 Run: python -m experiments.b2_harness <id> [--stage development|retrospective]
 """
 
@@ -41,7 +42,9 @@ SPEC_DIR = B2_DIR / "preregistered"
 RESULT_DIR = B2_DIR / "results"
 PREDICTION_DIR = OUT_DIR / "b2"  # per-match forecasts are large; data/ is gitignored
 CODE_FILES = ["experiments/b2_harness.py", "experiments/b2_candidates.py", "experiments/run_phase_b.py",
+              "experiments/b2_markets.py", "src/models/ah_market.py",
               "src/models/devig.py", "src/models/phase_b_models.py", "src/models/benchmark.py"]
+DATA_FILES = {"history_sha256": OUT_DIR / "history.csv", "markets_sha256": OUT_DIR / "b2" / "markets.csv"}
 REQUIRED_SPEC_KEYS = {"id", "title", "registered_on", "hypothesis", "candidates", "references",
                       "development_seasons", "retrospective_season", "primary_metric", "decision_rule"}
 
@@ -68,6 +71,8 @@ def load_spec(spec_id: str, require_committed: bool = True) -> dict:
     unknown = [n for n in spec["candidates"] + spec["references"] if n not in FORECASTERS]
     if unknown:
         raise ValueError(f"Unregistered forecasters: {unknown}")
+    if not set(spec.get("allow_missing_inputs", [])) <= set(spec["candidates"]):
+        raise ValueError("allow_missing_inputs may only name candidates")
     if spec["retrospective_season"] in spec["development_seasons"]:
         raise ValueError("Retrospective season cannot also be a development season")
     rel = path.relative_to(BASE_DIR).as_posix()
@@ -135,7 +140,7 @@ def run(spec: dict, stage: str, history: pd.DataFrame) -> dict:
         history = history[history.season < retrospective]
     else:
         dev = json.loads((RESULT_DIR / f"{spec['id']}_development.json").read_text(encoding="utf-8"))
-        for key in ["spec_sha256", "code_sha256", "history_sha256"]:
+        for key in ["spec_sha256", "code_sha256", *DATA_FILES]:
             if dev["provenance"][key] != current_provenance(spec)[key]:
                 raise ValueError(f"{key} changed since the development stage; rerun development first")
     y = history.set_index("match_id").result_label
@@ -148,7 +153,8 @@ def run(spec: dict, stage: str, history: pd.DataFrame) -> dict:
             raise ValueError(f"{season}: expected 380 matches, found {len(target_ids)}")
         for name in names:
             probs = FORECASTERS[name](visible, season)
-            forecasts[name].append(check_probabilities(name, probs, target_ids, name in spec["candidates"]))
+            complete = name in spec["candidates"] and name not in spec.get("allow_missing_inputs", [])
+            forecasts[name].append(check_probabilities(name, probs, target_ids, complete))
         print(f"{stage} {season}: {len(names)} forecasters scored", flush=True)
     forecasts = {name: pd.concat(parts) for name, parts in forecasts.items()}
 
@@ -174,7 +180,8 @@ def run(spec: dict, stage: str, history: pd.DataFrame) -> dict:
 
 def current_provenance(spec: dict) -> dict:
     return {"spec_sha256": spec["_spec_sha256"], "registered_commit": spec.get("_registered_commit"),
-            "code_sha256": code_hash(), "history_sha256": sha256_bytes((OUT_DIR / "history.csv").read_bytes()),
+            "code_sha256": code_hash(),
+            **{key: sha256_bytes(path.read_bytes()) if path.exists() else None for key, path in DATA_FILES.items()},
             "environment": {p: importlib.metadata.version(p) for p in ["numpy", "pandas", "scipy", "scikit-learn"]}}
 
 
