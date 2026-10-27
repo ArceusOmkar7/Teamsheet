@@ -23,8 +23,9 @@
   - [x] Walk-forward harness: experiments/b2_harness.py (committed-spec check, expanding season folds 2010/11-2024/25, leak probe, paired week bootstrap), specs in experiments/b2/preregistered/, reports in experiments/b2/results/ (27 Oct)
   - [x] b2-01a de-vig methods: no detectable difference (|diff| <= 0.0002, all CIs include 0); proportional stays default, Shin for avg closing (27 Oct)
   - [x] b2-01b AH + over/under implied 1X2 (src/models/ah_market.py, market table experiments/b2_markets.py): no detectable difference vs same-source de-vigged 1X2 (+0.0006 [-0.0003, +0.0017]); de-vigged 1X2 stays the market prior (27 Oct)
-  - [ ] Market-anchored stack (de-vigged log-odds + model log-odds) to measure each model's added value
-  - [ ] Rating upgrades on full history: goal-difference Elo, pi-ratings, odds-derived Elo, xG-composite attack/defence
+  - [x] b2-02 market-anchored stack (src/models/market_stack.py): Elo adds nothing to pre-closing odds; recalibrating the market hurts, so added value is measured with the market anchored (27 Oct)
+  - [x] b2-03 ratings (src/models/ratings.py): odds-derived Elo beats goal-margin Elo (-0.0066 [-0.0108, -0.0028]) and becomes the default rating covariate; pi-ratings tie; no rating adds to pre-closing odds (27 Oct). Summary in docs/phase_b2_findings.md
+  - [ ] xG-composite attack/defence rating (538 style) - deferred: xG exists only from 2014/15, so it needs its own fold design
   - [ ] Preseason priors (prior rating + squad market value; promoted-club shrinkage). Terms checked 27 Oct: Transfermarkt T&C 11.1 bans scraping and ML training on its content; dcaribou CC0 snapshot frozen at 2026-06-12. User decided 27 Oct to scrape anyway (educational, user accepts responsibility): src/data_collection/transfermarkt_fetcher.py collects clubs, squads, dated player values and transfers 2005/06-2026/27 into data/raw/transfermarkt/ (dcaribou CC0 snapshot for history + parallel scrape of gaps and current squads, ~17 min). Next: crosswalk TM club ids to canonical codes and build point-in-time squad value
   - [ ] Fitted player ratings for expected/confirmed XI replacing hand-weighted lineup scores
   - [ ] Score-matrix draw model (Dixon-Coles / diagonal inflation) replacing post-hoc draw_alpha
