@@ -23,7 +23,7 @@
   - [ ] Shin/log de-vigging in benchmark and odds-derived features (currently proportional)
   - [ ] Market-anchored stack (de-vigged log-odds + model log-odds) to measure each model's added value
   - [ ] Rating upgrades on full history: goal-difference Elo, pi-ratings, odds-derived Elo, xG-composite attack/defence
-  - [ ] Preseason priors (prior rating + squad market value; promoted-club shrinkage) - check Transfermarkt terms first
+  - [ ] Preseason priors (prior rating + squad market value; promoted-club shrinkage). Terms checked 27 Oct: Transfermarkt T&C 11.1 bans scraping and ML training on its content; dcaribou CC0 snapshot frozen at 2026-06-12. Squad-value part blocked on user decision; prior-rating/shrinkage part can proceed without it
   - [ ] Fitted player ratings for expected/confirmed XI replacing hand-weighted lineup scores
   - [ ] Score-matrix draw model (Dixon-Coles / diagonal inflation) replacing post-hoc draw_alpha
   - [ ] Match importance and 2020/21 no-crowd home-advantage term

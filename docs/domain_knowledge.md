@@ -248,7 +248,16 @@ these touches the pinned live-evaluation files.
 ## 11. Open questions
 
 - Whether Transfermarkt data can be used under its terms for this project
-  (user approved adding squad values, 27 Oct; terms check pending).
+  (user approved adding squad values, 27 Oct). Terms checked 27 Oct
+  (transfermarkt.co.uk/intern/anb, section 11.1): automated access by bots,
+  spiders or screen scraping is not permitted, and using the content "for the
+  training or development of artificial intelligence (AI), including ...
+  machine learning, neural networks or other AI systems" is prohibited; text
+  and data mining is reserved under Section 44b UrhG. robots.txt allows general
+  agents. dcaribou/transfermarkt-datasets is CC0, but that is its maintainer's
+  waiver over data derived from Transfermarkt, and it is frozen: valuations end
+  2026-06-12, no 2026/27 squads, updates paused indefinitely (its discussion
+  #383). Not ingested; decision with the user.
 - User decision 27 Oct: try TabPFN (v3.5 and v2), TabM and the current ensemble
   and keep whichever wins on accuracy and feasibility.
 
