@@ -1,0 +1,18 @@
+{
+  "id": "b2-06b-tabpfn-v35",
+  "title": "Does TabPFN v3.5 beat the production GBDT ensemble on the same 61 features?",
+  "registered_on": "2026-10-28",
+  "hypothesis": "TabPFN-3.5 targets non-i.i.d. data with temporal splits (grade B, arXiv 2609.17895) and might do better than TabPFN v2, which was -0.0104 [-0.0206, +0.0002] against the GBDT ensemble in b2-06.",
+  "method": "Exactly the b2-06 setup (experiments/b2_learners.py, production 61 pre-lineup features, refit before each season on 2020/21+). tabpfn_v3_5 = tabpfn 9.2.0 TabPFNClassifier.create_default_for_version(v3.5), local weights (licence tabpfn-3-5-license-v1.0 accepted by the user), CUDA, random_state 0, defaults otherwise. Nothing tuned. Before registration it was run once on 2021/22 to check valid, bit-reproducible output; no score was computed. Feasibility: python -m experiments.b2_learner_cost b2-06b-tabpfn-v35 tabpfn_v3_5.",
+  "candidates": ["tabpfn_v3_5"],
+  "references": ["gbdt_ensemble", "tabpfn_v2", "odds_elo_poisson_diag", "odds_elo_lr", "b365_preclosing_proportional"],
+  "primary_comparison": ["tabpfn_v3_5", "gbdt_ensemble"],
+  "development_seasons": ["2021-2022", "2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "Same folds as b2-06 (1,520 matches).",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: pooled development log-loss difference tabpfn_v3_5 minus gbdt_ensemble, with the b2-06 rule (CI entirely below zero and warm refit-plus-forecast under 10 minutes within 8 GB GPU memory). Because b2-09 made the odds-Elo score matrix (odds_elo_poisson_diag) the production match model, a winning v3.5 changes production only if it also beats odds_elo_poisson_diag with a CI entirely below zero; otherwise the result is recorded and production stays with the score matrix. Secondary (descriptive): tabpfn_v3_5 minus tabpfn_v2, minus odds_elo_lr and minus b365_preclosing_proportional, RPS. The 2025/26 retrospective is descriptive only.",
+  "limitations": "As b2-06: four development seasons, look-ahead advantage for the incumbent's tuned settings, fold 1 trains on one season. Registered after b2-06 results were known.",
+  "leak_probe": true
+}
