@@ -33,6 +33,7 @@ Negative differences favour the first-named forecaster.
 | b2-04 | Does Transfermarkt squad value add to odds-derived Elo? | +0.0002 [-0.0006, +0.0010]; value alone +0.0153 [+0.0101, +0.0205] worse than odds Elo | Not added. Exploratory only: first six match dates -0.0013 (SE 0.0019), promoted-club matches +0.0000 (SE 0.0009) |
 | b2-05 | Does an xG-driven Elo add to odds-derived Elo? (2017/18-2024/25) | -0.0006 [-0.0026, +0.0014] (n = 3,040); xG Elo alone +0.0011 [-0.0035, +0.0060] vs odds Elo | Not added; odds Elo stays the default. An xG rating alone matches one built on past odds |
 | b2-06 | Do TabPFN v2 or TabM beat the production GBDT ensemble on its own 61 features? (2021/22-2024/25) | TabPFN v2 -0.0104 [-0.0206, +0.0002]; TabM +0.0172 [+0.0079, +0.0268] (n = 1,520) | GBDT ensemble stays (no CI below 0). All three learners trail the one-covariate odds Elo: GBDT +0.0293 [+0.0146, +0.0446], TabPFN v2 +0.0188 [+0.0046, +0.0342]. TabPFN v3.5 waits for the Prior Labs licence login |
+| b2-07 | Should odds-derived Elo replace the goal-margin Elo in the production features? (2021/22-2024/25) | Swap -0.0066 [-0.0122, -0.0008]; adding it instead -0.0066 [-0.0115, -0.0019] (n = 1,520) | Odds Elo replaces the result Elo in the production feature set; the production retrain and live odds-Elo pipeline are a separate step. The odds-Elo logit alone still beats the improved ensemble by 0.023 [0.011, 0.036], and by 0.013 [0.004, 0.023] when trained on the same 2020/21+ seasons |
 
 ## What this says so far
 
@@ -51,6 +52,11 @@ Negative differences favour the first-named forecaster.
   CPU; `experiments/b2/results/b2-06-learners-cost.json`). Argmax accuracy,
   descriptive only: Bet365 56.9%, GBDT 55.6%, odds Elo 55.5%, TabPFN v2 55.3%,
   TabM 52.2% (development).
+- The production ensemble's 61 features are worth less than one good rating:
+  swapping in the odds-derived Elo improves it (b2-07), but a logit on that Elo
+  alone is still clearly better on the development folds, so the remaining 58
+  features (form, xG form, rest, weather, Expected XI scores) appear to add
+  noise rather than information.
 - Published claims that did not replicate here: proportional de-vigging as a
   practical handicap for log loss (Buchdahl measured betting yield), pi-ratings
   outperforming Elo, and an AH-based improvement for 1X2 log loss (Hegarty &
