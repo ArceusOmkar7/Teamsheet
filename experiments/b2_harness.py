@@ -199,7 +199,7 @@ def to_markdown(result: dict) -> str:
                      f"[{ll['ci95'][0]:+.4f}, {ll['ci95'][1]:+.4f}] | {rps['difference']:+.4f} "
                      f"[{rps['ci95'][0]:+.4f}, {rps['ci95'][1]:+.4f}] |")
     if result["leak_probes"]:
-        lines += ["", "Leak probes (outcomes from the cutoff onward shuffled; earlier forecasts unchanged):", ""]
+        lines += ["", "Leak probes (outcomes from the cutoff onward overwritten with all-home then all-away wins; earlier forecasts must not change):", ""]
         lines += [f"- {n}: {p['season']} cutoff {p['cutoff']}, {p['matches_checked']} forecasts, "
                   f"max change {p['max_change']:.1e}" for n, p in result["leak_probes"].items()]
     lines += ["", "Per-season scores, full-precision values and provenance hashes are in the JSON file "
