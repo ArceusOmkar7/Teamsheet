@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from src.utils.config import DB_PATH, MODELS_DIR, PROCESSED_DIR
+from src.utils.config import BASE_DIR, DB_PATH, MODELS_DIR, PROCESSED_DIR
 from src.preprocessing.entity_resolver import FULL_TEAM_NAMES, resolve_team_id
 from src.data_collection.statsbomb_fetcher import load_freeze_frames
 from src.pipeline.fixture_pipeline import get_latest_scheduled_predictions, run_automated_fixture_predictions
@@ -228,10 +228,11 @@ def get_system_overview():
         "xgboost": "XGBoost Classifier",
         "lightgbm": "LightGBM Classifier",
         "match_ordinal_net": "MatchOrdinalNet (PyTorch MLP)",
-        "ensemble_weighted_blend": "Weighted Blend (SOTA Production)",
+        "ensemble_weighted_blend": "Weighted Blend",
         "ensemble_gbdt_trio": "GBDT Trio Ensemble",
         "calibrated_gbdt_ensemble": "Calibrated GBDT Ensemble (Temp Scaled)",
         "ensemble_simple_blend": "Simple Average Blend",
+        "calibrated_ensemble": "Calibrated ensemble (previous production)",
         "bet365_market_odds": "Bet365 Pre-Closing Odds (Baseline)",
     }
 
@@ -254,8 +255,21 @@ def get_system_overview():
             )
         )
 
-    # Sort so SOTA is at top, followed by market baseline and individual models
+    # Production match model (b2-09) scored by the canonical holdout benchmark (src/models/benchmark.py)
+    from src.models.benchmark import PRODUCTION
+    bench_path = BASE_DIR / "experiments" / "benchmark_2025_2026.json"
+    if bench_path.exists():
+        prod = json.loads(bench_path.read_text(encoding="utf-8"))["results"].get(PRODUCTION)
+        if prod:
+            benchmarks.append(BenchmarkMetric(
+                model_name="odds_elo_score_model", display_name="Odds-Elo score model",
+                log_loss=prod["log_loss"], brier_score=prod["brier"], accuracy_pct=prod["accuracy_argmax_pct"],
+                notes="Poisson score matrix on the odds-derived Elo; chosen in pre-registered experiment b2-09"))
+
+    # Sort so production is at top, followed by market baseline and individual models
     def sort_key(b: BenchmarkMetric):
+        if b.model_name == "odds_elo_score_model":
+            return -1
         if "weighted_blend" in b.model_name:
             return 0
         if "calibrated_gbdt" in b.model_name:

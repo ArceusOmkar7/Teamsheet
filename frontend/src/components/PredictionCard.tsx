@@ -291,7 +291,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
             {verdict}
           </h1>
           <p className="mt-4 text-[17px] text-ink-2">
-            <span className="num font-medium text-ink">{likeliest.pct.toFixed(1)}%</span> chance, by the model's calibrated estimate.
+            <span className="num font-medium text-ink">{likeliest.pct.toFixed(1)}%</span> chance, by the model's estimate.
           </p>
           <p className="mt-1 text-sm text-ink-3">
             {fixture.horizon === 'confirmed_lineup'

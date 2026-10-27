@@ -18,7 +18,7 @@ const COLUMNS: { key: MetricKey; label: string; lowerIsBetter: boolean; pct?: bo
   { key: 'draw_recall_pct', label: 'Draw recall', lowerIsBetter: false, pct: true, digits: 1 },
 ];
 
-const isProduction = (b: BenchmarkMetric) => b.model_name === 'calibrated_ensemble';
+const isProduction = (b: BenchmarkMetric) => b.model_name === 'odds_elo_score_model';
 const isMarket = (b: BenchmarkMetric) => b.model_name.includes('market');
 
 const cleanName = (b: BenchmarkMetric) =>
@@ -84,7 +84,7 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ overview }) => {
           .filter((c): c is NonNullable<typeof c> => c !== null)
       : [];
 
-  const { features_count, total_matches, seasons } = overview;
+  const { total_matches, seasons } = overview;
 
   const onSort = (key: MetricKey) => {
     const col = COLUMNS.find((c) => c.key === key)!;
@@ -196,24 +196,24 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ overview }) => {
         <SectionTitle title="How it is built" />
         <dl className="grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-3">
           <div>
-            <dt className="font-medium text-ink">An ensemble of models</dt>
+            <dt className="font-medium text-ink">One rating, a score model</dt>
             <dd className="mt-2 text-sm leading-relaxed text-ink-3">
-              Gradient-boosted trees (CatBoost, XGBoost, LightGBM) blended with MatchOrdinalNet, a small neural network that also predicts the
-              winning margin.
+              Each club has an Elo rating that moves toward the pre-match odds of every game it has played, never the odds of the game being
+              predicted. Home and away goals follow Poisson distributions set by the rating gap, with a fitted extra share for draws.
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-ink">Calibrated probabilities</dt>
+            <dt className="font-medium text-ink">Chosen by a pre-registered test</dt>
             <dd className="mt-2 text-sm leading-relaxed text-ink-3">
-              Temperature scaling on validation data, so a 40% outcome happens about 40% of the time. That is what the calibration-error
-              column measures.
+              It replaced the tree ensemble after beating it on four earlier seasons, in a test whose rules were committed before any score
+              was computed. The ensemble stays in the table for comparison.
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-ink">Two kick-off horizons</dt>
+            <dt className="font-medium text-ink">Line-ups move the players, not the odds</dt>
             <dd className="num mt-2 text-sm leading-relaxed text-ink-3">
-              {features_count.pre_lineup_features} features 24 hours out, {features_count.conf_lineup_features} once line-ups are confirmed.
-              Built from {total_matches.toLocaleString()} matches across {seasons.length} seasons.
+              Match probabilities use only the rating, so they are the same 24 hours out and once line-ups are confirmed; line-ups change the
+              player projections. The database holds {total_matches.toLocaleString()} matches across {seasons.length} seasons.
             </dd>
           </div>
         </dl>
