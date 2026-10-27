@@ -1,0 +1,26 @@
+{
+  "id": "b2-01b-ah-ou",
+  "title": "Asian-handicap plus over/under implied 1X2 as the market prior",
+  "registered_on": "2026-10-27",
+  "hypothesis": "Hegarty & Whelan (2023, UCD WP23/05) find Asian-handicap prices free of the favourite-longshot bias that 1X2 prices show. If so, 1X2 probabilities implied jointly by the AH and over/under 2.5 markets should score better than de-vigged 1X2 odds from the same average-of-bookmakers source at the same time. Prior expectation is weak: b2-01a found that de-vig methods designed to correct that bias change log loss by at most 0.0002.",
+  "method": "src/models/ah_market.py: per match, solve home/away Poisson goal rates so that both AH sides and both O/U sides have equal expected payout (the Hegarty & Whelan efficiency assumption); 1X2 from the implied score model. This is an adaptation: their own mapping fixes the refund probability and yields handicap-outcome probabilities only. ah_ou_poisson_* use independent Poisson; ah_ou_dc_* add a Dixon-Coles rho chosen from the grid -0.25..0.05 (step 0.025) by 1X2 log loss on all earlier seasons' pre-closing markets, refit per target season. Closing variants reuse the pre-closing-fitted rho (closing AH odds exist only from 2019/20).",
+  "data": "data/phase_b/b2/markets.csv from experiments/b2_markets.py: average odds, BetBrain (Bb*) to 2018/19 and Oddsportal (Avg*) from 2019/20, a provider break visible in per-season scores. Pre-closing AH/O/U inputs are missing for 10 matches in 2013/14 and 1 in 2025/26; those matches are skipped, never imputed, and coverage is reported.",
+  "candidates": ["ah_ou_dc_pre", "ah_ou_poisson_pre", "ah_ou_dc_close", "ah_ou_poisson_close"],
+  "allow_missing_inputs": ["ah_ou_dc_pre", "ah_ou_poisson_pre", "ah_ou_dc_close", "ah_ou_poisson_close"],
+  "references": ["avgmkt_preclosing_proportional", "b365_preclosing_proportional", "avg_closing_shin"],
+  "extra_comparisons": [
+    ["ah_ou_dc_pre", "ah_ou_poisson_pre"],
+    ["ah_ou_dc_close", "ah_ou_poisson_close"]
+  ],
+  "primary_comparison": ["ah_ou_dc_pre", "avgmkt_preclosing_proportional"],
+  "development_seasons": [
+    "2010-2011", "2011-2012", "2012-2013", "2013-2014", "2014-2015", "2015-2016", "2016-2017",
+    "2017-2018", "2018-2019", "2019-2020", "2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"
+  ],
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: pooled development log-loss difference ah_ou_dc_pre minus avgmkt_preclosing_proportional (same bookmaker set and timing). If its paired 95% CI lies entirely below zero, AH+O/U (DC) pre-closing becomes the default market prior for b2-02 (market-anchored stack); Bet365 pre-closing stays the canonical bar for the production benchmark. If the CI includes zero, keep de-vigged 1X2 as the prior (simpler, no score-model assumptions) and report no detectable difference. If the CI lies entirely above zero, reject the AH+O/U mapping. Secondary and descriptive only: ah_ou_dc_close vs avg_closing_shin on 2019/20-2024/25; DC vs independent Poisson; all candidates vs Bet365 pre-closing. Comparisons of closing candidates with pre-closing references are produced by the harness's full pairing and are not interpreted. A rho chosen at a grid edge is reported as a limitation. The 2025/26 retrospective is descriptive only.",
+  "limitations": "The two-parameter score model may misprice draws beyond what one DC rho captures; the AH line chosen by Football-Data may vary in how close it is to 50-50; BetBrain pre-closing collection times are not timestamped; AH and O/U markets carry their own margins, assumed equal across sides within each market.",
+  "leak_probe": true
+}
