@@ -12,7 +12,8 @@ from src.data_collection import understat_player_fetcher as upf
 
 def _player_rows(game_id, n_per_team=14):
     rows = [
-        {"game_id": game_id, "team_id": t, "player_id": t * 1000 + p, "minutes": 90}
+        {"game_id": game_id, "team_id": t, "player_id": t * 1000 + p, "position": "MC", "minutes": 90,
+         "goals": 0, "assists": 0, "shots": 1, "xg": 0.1, "xa": 0.05, "key_passes": 1}
         for t in (1, 2) for p in range(n_per_team)
     ]
     return pd.DataFrame(rows)

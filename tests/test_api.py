@@ -117,20 +117,16 @@ def test_query_features(client):
         assert "home_team_id" in first
         assert "elo_diff" in first
 
-def test_get_team_tactical_profile(client):
+def test_get_team_tactical_profile_is_retired(client):
+    # Proxy profiles were retired (#0027); observed club stats live in the explorer.
     response = client.get("/api/data/teams/tactical-profile?team_code=ARS")
-    assert response.status_code == 200
-    prof = response.json()
-    assert prof["team_code"] == "ARS"
-    assert "transition_tempo" in prof
-    assert "compactness" in prof
-    assert "sprint_load" in prof
-    assert 0 <= prof["attack"] <= 100
-    assert 0 <= prof["defense"] <= 100
+    assert response.status_code == 410
 
 def test_get_upcoming_predictions(client):
+    # Only source-verified scheduled fixtures are served (#0018); none means an explicit warning.
     response = client.get("/api/predictions/upcoming")
     assert response.status_code == 200
     data = response.json()
     assert "predictions" in data
-    assert len(data["predictions"]) > 0
+    if not data["predictions"]:
+        assert data["warning"]
