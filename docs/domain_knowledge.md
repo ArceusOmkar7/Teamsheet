@@ -51,7 +51,12 @@ first a leakage suspect (practitioners' most common failure, r/algobetting
   The AH market's low-margin, "winners welcome" books attract professional
   syndicates (A, Hegarty & Whelan 2023, UCD WP23/05). football-data.co.uk files,
   already ingested here, carry AH lines and prices, so an AH-derived probability
-  is a candidate for the sharpest market prior and benchmark.
+  is a candidate for the sharpest market prior and benchmark. **Caveat (full
+  text read 27 Oct):** their mapping yields probabilities of the *handicap*
+  outcomes (strong side covers, refund, weak side covers), with the refund
+  probability fixed at its historical average per line type; it never separates
+  the draw from an away win. A 1X2 forecast from the AH market needs a second
+  market (e.g. over/under 2.5, also in the files every season) or a score model.
 
 This project currently normalises proportionally (`src/models/benchmark.py`).
 **Tested here (b2-01a, pre-registered, 27 Oct):** on 5,700 EPL matches
