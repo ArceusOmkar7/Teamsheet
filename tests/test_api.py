@@ -130,3 +130,25 @@ def test_get_upcoming_predictions(client):
     assert "predictions" in data
     if not data["predictions"]:
         assert data["warning"]
+
+def test_lifespan_skips_startup_ingestion_when_disabled(monkeypatch):
+    # The startup delta check hits live sources and writes live-evaluation snapshots (#0035).
+    import asyncio
+    import src.api.main as main
+    calls = []
+
+    def record(app):
+        calls.append(app)
+        return asyncio.sleep(0)
+
+    monkeypatch.setattr(main, "FixturePredictor", lambda: object())
+    monkeypatch.setattr(main, "_startup_delta_check", record)
+    monkeypatch.setenv("TEAMSHEET_SKIP_STARTUP_INGESTION", "1")
+    with TestClient(main.app):
+        pass
+    assert calls == []
+
+    monkeypatch.delenv("TEAMSHEET_SKIP_STARTUP_INGESTION")
+    with TestClient(main.app):
+        pass
+    assert len(calls) == 1

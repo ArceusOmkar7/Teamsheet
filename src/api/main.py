@@ -1,4 +1,5 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,8 +28,9 @@ async def lifespan(app: FastAPI):
     app.state.predictor = FixturePredictor()
     print("[FastAPI] FixturePredictor loaded successfully.")
     
-    # Launch non-blocking background delta check
-    asyncio.create_task(_startup_delta_check(app))
+    # Launch non-blocking background delta check (tests disable it: it hits live sources)
+    if os.environ.get("TEAMSHEET_SKIP_STARTUP_INGESTION") != "1":
+        asyncio.create_task(_startup_delta_check(app))
     
     yield
     print("[FastAPI] Shutting down application...")
