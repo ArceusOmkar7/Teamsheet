@@ -5,7 +5,8 @@ Market odds are de-vigged proportionally. 'Pre-closing' odds are collected Frida
 
 | Model / benchmark | n | Log loss | RPS | Brier | Accuracy (argmax) | Draws predicted |
 |---|---|---|---|---|---|---|
-| Production ensemble (calibrated) | 380 | 1.0402 | 0.2119 | 0.6256 | 49.21% | 0 |
+| Production score model (odds-Elo Poisson, b2-09) | 380 | 1.0217 | 0.2078 | 0.6138 | 48.68% | 0 |
+| Previous production ensemble (calibrated) | 380 | 1.0402 | 0.2119 | 0.6256 | 49.21% | 0 |
 | Bet365 pre-closing (Fri/Tue) | 380 | 1.0185 | 0.2057 | 0.6115 | 48.95% | 0 |
 | Bet365 closing | 380 | 1.0131 | 0.2046 | 0.6082 | 49.74% | 0 |
 | Market average pre-closing | 380 | 1.0153 | 0.2053 | 0.6100 | 49.47% | 0 |
@@ -16,16 +17,17 @@ Market odds are de-vigged proportionally. 'Pre-closing' odds are collected Frida
 | Logistic regression on Elo difference | 380 | 1.0322 | 0.2106 | 0.6218 | 47.37% | 0 |
 | Time-decayed Poisson team strength | 380 | 1.0425 | 0.2104 | 0.6204 | 46.58% | 0 |
 
-## Production ensemble (calibrated) minus each baseline (paired bootstrap, 95% interval; negative = model better)
+## Production score model (odds-Elo Poisson, b2-09) minus each baseline (paired bootstrap, 95% interval; negative = model better)
 
 | Baseline | n | Log loss diff [95% CI] | RPS diff [95% CI] |
 |---|---|---|---|
-| Bet365 pre-closing (Fri/Tue) | 380 | +0.0216 [+0.0020, +0.0399] | +0.0061 [+0.0002, +0.0121] |
-| Bet365 closing | 380 | +0.0271 [+0.0078, +0.0450] | +0.0072 [+0.0012, +0.0128] |
-| Market average pre-closing | 380 | +0.0249 [+0.0054, +0.0427] | +0.0066 [+0.0006, +0.0125] |
-| Market average closing | 380 | +0.0284 [+0.0095, +0.0463] | +0.0074 [+0.0013, +0.0130] |
-| Pinnacle closing | 210 | +0.0240 [-0.0042, +0.0498] | +0.0058 [-0.0029, +0.0138] |
-| Uniform (1/3 each) | 380 | -0.0584 [-0.1048, -0.0127] | -0.0203 [-0.0339, -0.0073] |
-| Class frequency (dev seasons) | 380 | -0.0459 [-0.0802, -0.0129] | -0.0162 [-0.0286, -0.0042] |
-| Logistic regression on Elo difference | 380 | +0.0080 [-0.0080, +0.0230] | +0.0012 [-0.0037, +0.0060] |
-| Time-decayed Poisson team strength | 380 | -0.0023 [-0.0397, +0.0262] | +0.0015 [-0.0056, +0.0083] |
+| Previous production ensemble (calibrated) | 380 | -0.0185 [-0.0385, +0.0024] | -0.0041 [-0.0107, +0.0024] |
+| Bet365 pre-closing (Fri/Tue) | 380 | +0.0032 [-0.0084, +0.0142] | +0.0020 [-0.0016, +0.0055] |
+| Bet365 closing | 380 | +0.0086 [-0.0050, +0.0219] | +0.0031 [-0.0012, +0.0072] |
+| Market average pre-closing | 380 | +0.0065 [-0.0048, +0.0174] | +0.0025 [-0.0010, +0.0059] |
+| Market average closing | 380 | +0.0100 [-0.0030, +0.0229] | +0.0033 [-0.0010, +0.0072] |
+| Pinnacle closing | 210 | +0.0065 [-0.0097, +0.0227] | +0.0017 [-0.0033, +0.0067] |
+| Uniform (1/3 each) | 380 | -0.0769 [-0.1216, -0.0352] | -0.0244 [-0.0376, -0.0118] |
+| Class frequency (dev seasons) | 380 | -0.0644 [-0.0967, -0.0306] | -0.0203 [-0.0316, -0.0094] |
+| Logistic regression on Elo difference | 380 | -0.0104 [-0.0276, +0.0065] | -0.0029 [-0.0083, +0.0027] |
+| Time-decayed Poisson team strength | 380 | -0.0208 [-0.0597, +0.0089] | -0.0026 [-0.0098, +0.0044] |
