@@ -85,3 +85,17 @@ def test_spec_rejects_unregistered_forecasters_and_overlapping_retrospective(tmp
         (tmp_path / "t.json").write_text(json.dumps(base | change), encoding="utf-8")
         with pytest.raises(ValueError, match=message):
             harness.load_spec("t", require_committed=False)
+
+
+def test_score_matrix_matches_exact_poisson_and_inflates_only_draws():
+    from experiments.b2_candidates import score_matrix_1x2
+    from src.models.phase_b_models import outcome_probs
+    home, away = np.array([1.6, 0.9, 2.8]), np.array([1.1, 1.4, 0.4])
+    plain = score_matrix_1x2(home, away, 0.0, max_goals=15)
+    exact = np.array([outcome_probs(h, a) for h, a in zip(home, away)])
+    assert np.allclose(plain, exact, atol=1e-9)
+    inflated = score_matrix_1x2(home, away, 0.1, max_goals=15)
+    assert np.allclose(inflated.sum(axis=1), 1)
+    assert (inflated[:, 1] > plain[:, 1]).all()
+    # Home and away keep their ratio; only the draw share changes.
+    assert np.allclose(inflated[:, 0] / inflated[:, 2], plain[:, 0] / plain[:, 2])
