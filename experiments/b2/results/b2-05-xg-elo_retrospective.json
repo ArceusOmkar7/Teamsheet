@@ -1,0 +1,261 @@
+{
+  "spec": {
+    "id": "b2-05-xg-elo",
+    "title": "Does xG add to the odds-derived Elo?",
+    "registered_on": "2026-10-27",
+    "hypothesis": "xG predicts future performance better than results (Brechot & Flepp 2020, grade B; Rubin 2023, grade B), and Phase B's xG Poisson was the strongest non-market forecaster. An Elo moved toward each match's xG-implied expected score should therefore add information to the odds-derived Elo (b2-03 default). Inside the market-anchored stack no gain is expected.",
+    "method": "src/models/ratings.py xg_elo: target P(H) + P(D)/2 under independent Poisson goals with Understat xG as rates; the 26 date-disputed xG matches and all pre-2014/15 matches do not update. k = 20 tuned on 2016/17; home advantage 46.2 Elo points set from the mean xG-implied home expected score of 2014/15-2015/16 (tuning home on one season improved monotonically to 400 and was rejected as degenerate; experiments/b2/results/b2-05-xg-elo-tuning.json). All logits train from 2015/16 on seasons before the target, including the odds-Elo reference (odds_elo_lr_from_2015, b2-03 settings), so the comparison isolates xG. anchored_b365_odds_xg_elo_lr fits only the model weight on 2016/17..S-1 walk-forward forecasts.",
+    "candidates": [
+      "odds_xg_elo_lr",
+      "xg_elo_lr",
+      "anchored_b365_odds_xg_elo_lr"
+    ],
+    "references": [
+      "odds_elo_lr_from_2015",
+      "b365_preclosing_proportional"
+    ],
+    "primary_comparison": [
+      "odds_xg_elo_lr",
+      "odds_elo_lr_from_2015"
+    ],
+    "development_seasons": [
+      "2017-2018",
+      "2018-2019",
+      "2019-2020",
+      "2020-2021",
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "xG starts 2014/15 (rating warm-up), logits train from 2015/16, 2016/17 was the tuning target, so development starts 2017/18 (3,040 matches).",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference odds_xg_elo_lr minus odds_elo_lr_from_2015. If its paired 95% CI lies entirely below zero, the xG Elo joins the default covariate set for later B2 experiments from 2017/18 on and becomes a candidate production feature (separate decision). If the CI includes zero, it is not added. Secondary: xg_elo_lr minus odds_elo_lr_from_2015 (xG alone versus odds Elo), and anchored_b365_odds_xg_elo_lr minus b365_preclosing_proportional (added value over odds). The 2025/26 retrospective is descriptive only.",
+    "limitations": "Shorter development window (8 seasons) than b2-01..04; the xG Elo starts from equal ratings in 2014/15; Understat xG is a provider model estimate, not an observation.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-27T17:54:53.705248+00:00",
+  "provenance": {
+    "spec_sha256": "31731ae5db556f63109ea935dd647fe15e98edaf0de5f1c87e40cd1a8e7ce795",
+    "registered_commit": "f2fdaab9590d379aec5c1b223a9d18eb1a33f20d",
+    "code_sha256": "0e1185414637d54e1026005e6b7ce720ee119b9a7be43578279e642650bbfab4",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0"
+    }
+  },
+  "results": {
+    "odds_xg_elo_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0222806438990109,
+        "rps": 0.2077876960720556
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0222806438990109,
+          "rps": 0.2077876960720556
+        }
+      }
+    },
+    "xg_elo_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.02441127862134,
+        "rps": 0.20841682293964797
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.02441127862134,
+          "rps": 0.20841682293964797
+        }
+      }
+    },
+    "anchored_b365_odds_xg_elo_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0193488461212739,
+        "rps": 0.20598821360095793
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0193488461212739,
+          "rps": 0.20598821360095793
+        }
+      }
+    },
+    "odds_elo_lr_from_2015": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.024611260558656,
+        "rps": 0.2083950726840171
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.024611260558656,
+          "rps": 0.2083950726840171
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "odds_xg_elo_lr",
+      "reference": "odds_elo_lr_from_2015",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.002330616659644914,
+        "ci95": [
+          -0.00844134689721244,
+          0.004013174255231743
+        ]
+      },
+      "rps": {
+        "difference": -0.0006073766119615091,
+        "ci95": [
+          -0.002642808985842407,
+          0.001539335120457186
+        ]
+      }
+    },
+    {
+      "model": "odds_xg_elo_lr",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0037332103045667796,
+        "ci95": [
+          -0.004127244078099653,
+          0.0122324610498137
+        ]
+      },
+      "rps": {
+        "difference": 0.0020411581301174532,
+        "ci95": [
+          -0.000679875640545918,
+          0.004925271714729893
+        ]
+      }
+    },
+    {
+      "model": "xg_elo_lr",
+      "reference": "odds_elo_lr_from_2015",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.00019998193731577378,
+        "ci95": [
+          -0.01478528218748223,
+          0.014916902419161958
+        ]
+      },
+      "rps": {
+        "difference": 2.1750255630897503e-05,
+        "ci95": [
+          -0.004840362108859311,
+          0.005008970267210666
+        ]
+      }
+    },
+    {
+      "model": "xg_elo_lr",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.005863845026895924,
+        "ci95": [
+          -0.006224116292561988,
+          0.018643158778372637
+        ]
+      },
+      "rps": {
+        "difference": 0.00267028499770986,
+        "ci95": [
+          -0.001793576999409172,
+          0.007358141273255044
+        ]
+      }
+    },
+    {
+      "model": "anchored_b365_odds_xg_elo_lr",
+      "reference": "odds_elo_lr_from_2015",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.005262414437381935,
+        "ci95": [
+          -0.015967368558122752,
+          0.005763358068766851
+        ]
+      },
+      "rps": {
+        "difference": -0.0024068590830591814,
+        "ci95": [
+          -0.00551470099343877,
+          0.0008010125048959883
+        ]
+      }
+    },
+    {
+      "model": "anchored_b365_odds_xg_elo_lr",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0008014125268297597,
+        "ci95": [
+          -0.0006785104650813939,
+          0.002300311109264564
+        ]
+      },
+      "rps": {
+        "difference": 0.00024167565901978057,
+        "ci95": [
+          -0.0001824425840179372,
+          0.0006859259184904158
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}
