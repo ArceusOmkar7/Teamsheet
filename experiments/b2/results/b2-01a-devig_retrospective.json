@@ -1,0 +1,755 @@
+{
+  "spec": {
+    "id": "b2-01a-devig",
+    "title": "De-vig method for market references",
+    "registered_on": "2026-10-27",
+    "hypothesis": "Shin and power (Buchdahl 'logarithmic') de-vigging give lower log loss than proportional normalisation for Bet365 and market-average odds, pre-closing and closing (docs/domain_knowledge.md section 1, Buchdahl grade A, Strumbelj grade C). The Phase B Elo logit is scored alongside as a fixed, non-market yardstick.",
+    "candidates": [
+      "elo_lr"
+    ],
+    "references": [
+      "b365_preclosing_proportional",
+      "b365_preclosing_power",
+      "b365_preclosing_shin",
+      "b365_closing_proportional",
+      "b365_closing_power",
+      "b365_closing_shin",
+      "avg_preclosing_proportional",
+      "avg_preclosing_power",
+      "avg_preclosing_shin",
+      "avg_closing_proportional",
+      "avg_closing_power",
+      "avg_closing_shin"
+    ],
+    "extra_comparisons": [
+      [
+        "b365_preclosing_shin",
+        "b365_preclosing_proportional"
+      ],
+      [
+        "b365_preclosing_power",
+        "b365_preclosing_proportional"
+      ],
+      [
+        "b365_closing_shin",
+        "b365_closing_proportional"
+      ],
+      [
+        "b365_closing_power",
+        "b365_closing_proportional"
+      ],
+      [
+        "avg_preclosing_shin",
+        "avg_preclosing_proportional"
+      ],
+      [
+        "avg_preclosing_power",
+        "avg_preclosing_proportional"
+      ],
+      [
+        "avg_closing_shin",
+        "avg_closing_proportional"
+      ],
+      [
+        "avg_closing_power",
+        "avg_closing_proportional"
+      ],
+      [
+        "b365_preclosing_shin",
+        "b365_preclosing_power"
+      ],
+      [
+        "avg_closing_shin",
+        "avg_closing_power"
+      ]
+    ],
+    "development_seasons": [
+      "2010-2011",
+      "2011-2012",
+      "2012-2013",
+      "2013-2014",
+      "2014-2015",
+      "2015-2016",
+      "2016-2017",
+      "2017-2018",
+      "2018-2019",
+      "2019-2020",
+      "2020-2021",
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "History starts 2005/06; Elo warms up from 2005/06 and the logit trains from 2007/08, so 2010/11 is the first target with three training seasons.",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Per odds source (Bet365 pre-closing, Bet365 closing, average pre-closing, average closing), the de-vig method with the lowest pooled development log loss becomes the default for every later B2 reference and odds-derived feature. A method counts as better than proportional only if the paired log-loss 95% CI excludes zero; if no method clears that bar, keep the lowest-log-loss method anyway (the choice is a correctness default, not a promotion) and report the difference as not detectable. The 2025/26 retrospective is descriptive only and cannot change the choice.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-27T16:20:10.417311+00:00",
+  "provenance": {
+    "spec_sha256": "612d66383a24478523188f29f5fb4e6927feb231986107cc2774d2b5b299d55e",
+    "registered_commit": "5b2d9c5870993663bf3feb84f52666a7f4abfbc5",
+    "code_sha256": "c451cd2e1fe12696293eaf9f48152f36063dc82778b108d6d7d572c369cd4cbe",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0"
+    }
+  },
+  "results": {
+    "elo_lr": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0278118118337323,
+        "rps": 0.20964499992224425
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0278118118337323,
+          "rps": 0.20964499992224425
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    },
+    "b365_preclosing_power": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0199387484191866,
+        "rps": 0.20612405827379002
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0199387484191866,
+          "rps": 0.20612405827379002
+        }
+      }
+    },
+    "b365_preclosing_shin": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0193585112325518,
+        "rps": 0.20599368621693936
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0193585112325518,
+          "rps": 0.20599368621693936
+        }
+      }
+    },
+    "b365_closing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.013128138181448,
+        "rps": 0.20462532574423786
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.013128138181448,
+          "rps": 0.20462532574423786
+        }
+      }
+    },
+    "b365_closing_power": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0141857581736653,
+        "rps": 0.20496177792421652
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0141857581736653,
+          "rps": 0.20496177792421652
+        }
+      }
+    },
+    "b365_closing_shin": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0136629227236142,
+        "rps": 0.204837807177595
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0136629227236142,
+          "rps": 0.204837807177595
+        }
+      }
+    },
+    "avg_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0152523829672504,
+        "rps": 0.20527952612094075
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0152523829672504,
+          "rps": 0.20527952612094075
+        }
+      }
+    },
+    "avg_preclosing_power": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0167239019417051,
+        "rps": 0.2057293500405984
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0167239019417051,
+          "rps": 0.2057293500405984
+        }
+      }
+    },
+    "avg_preclosing_shin": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.016028162303198,
+        "rps": 0.20556861728663667
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.016028162303198,
+          "rps": 0.20556861728663667
+        }
+      }
+    },
+    "avg_closing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0117668726695337,
+        "rps": 0.20449146861486855
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0117668726695337,
+          "rps": 0.20449146861486855
+        }
+      }
+    },
+    "avg_closing_power": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0127801626089055,
+        "rps": 0.2048302852411356
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0127801626089055,
+          "rps": 0.2048302852411356
+        }
+      }
+    },
+    "avg_closing_shin": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0122167859325877,
+        "rps": 0.20470167523279928
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0122167859325877,
+          "rps": 0.20470167523279928
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "elo_lr",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.00926437823928836,
+        "ci95": [
+          -0.005244784567192221,
+          0.024126388402343178
+        ]
+      },
+      "rps": {
+        "difference": 0.003898461980306102,
+        "ci95": [
+          -0.000955734487431214,
+          0.00863780615458804
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "b365_preclosing_power",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.00787306341454561,
+        "ci95": [
+          -0.007681481736283596,
+          0.023804458172283965
+        ]
+      },
+      "rps": {
+        "difference": 0.003520941648454201,
+        "ci95": [
+          -0.0015681184277674136,
+          0.008555556107077521
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "b365_preclosing_shin",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.008453300601180639,
+        "ci95": [
+          -0.006628984887887214,
+          0.02423432531303069
+        ]
+      },
+      "rps": {
+        "difference": 0.003651313705304873,
+        "ci95": [
+          -0.0014159881217497275,
+          0.008596976407131841
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "b365_closing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.014683673652284436,
+        "ci95": [
+          0.0007522697133285965,
+          0.030141196207511
+        ]
+      },
+      "rps": {
+        "difference": 0.005019674178006395,
+        "ci95": [
+          0.0004766993420860268,
+          0.009976442575334366
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "b365_closing_power",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.01362605366006701,
+        "ci95": [
+          -0.0017270112789944758,
+          0.02980963042333457
+        ]
+      },
+      "rps": {
+        "difference": 0.004683221998027668,
+        "ci95": [
+          -6.709594804765494e-05,
+          0.009741454515114309
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "b365_closing_shin",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.014148889110118227,
+        "ci95": [
+          -0.0005989430125351059,
+          0.030066913782329955
+        ]
+      },
+      "rps": {
+        "difference": 0.004807192744649201,
+        "ci95": [
+          0.00015364008113899898,
+          0.009865359518582393
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "avg_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.012559428866481885,
+        "ci95": [
+          -0.0013118253623091109,
+          0.02697055457676926
+        ]
+      },
+      "rps": {
+        "difference": 0.004365473801303473,
+        "ci95": [
+          -0.0004069195666711735,
+          0.009134758827315926
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "avg_preclosing_power",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.01108790989202731,
+        "ci95": [
+          -0.004114432658675667,
+          0.026556699147836944
+        ]
+      },
+      "rps": {
+        "difference": 0.0039156498816458035,
+        "ci95": [
+          -0.0010626014131211328,
+          0.008822046680348333
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "avg_preclosing_shin",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.011783649530534372,
+        "ci95": [
+          -0.0029263279154879904,
+          0.026763228454466517
+        ]
+      },
+      "rps": {
+        "difference": 0.00407638263560755,
+        "ci95": [
+          -0.0008463391253622006,
+          0.008922138153460487
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "avg_closing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.01604493916419878,
+        "ci95": [
+          0.002601010251562684,
+          0.030526780406325123
+        ]
+      },
+      "rps": {
+        "difference": 0.00515353130737567,
+        "ci95": [
+          0.000624739680268013,
+          0.009942948197664657
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "avg_closing_power",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.015031649224827082,
+        "ci95": [
+          0.00033717849163156184,
+          0.0306782671911815
+        ]
+      },
+      "rps": {
+        "difference": 0.004814714681108588,
+        "ci95": [
+          4.520142168779271e-05,
+          0.00982109577980549
+        ]
+      }
+    },
+    {
+      "model": "elo_lr",
+      "reference": "avg_closing_shin",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.015595025901144742,
+        "ci95": [
+          0.0014966005301803086,
+          0.03098993147022556
+        ]
+      },
+      "rps": {
+        "difference": 0.004943324689444959,
+        "ci95": [
+          0.00019526146608015276,
+          0.009910359065907084
+        ]
+      }
+    },
+    {
+      "model": "b365_preclosing_shin",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0008110776381077197,
+        "ci95": [
+          -0.0010994969852180382,
+          0.0027453050023837047
+        ]
+      },
+      "rps": {
+        "difference": 0.0002471482750012298,
+        "ci95": [
+          -0.00029810667617130934,
+          0.0007895497422504408
+        ]
+      }
+    },
+    {
+      "model": "b365_preclosing_power",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.001391314824742749,
+        "ci95": [
+          -0.0015231585659812104,
+          0.004298806406960495
+        ]
+      },
+      "rps": {
+        "difference": 0.00037752033185190056,
+        "ci95": [
+          -0.0003973679856863328,
+          0.001158243646617648
+        ]
+      }
+    },
+    {
+      "model": "b365_closing_shin",
+      "reference": "b365_closing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0005347845421662079,
+        "ci95": [
+          -0.0013935562120555736,
+          0.002434735235560707
+        ]
+      },
+      "rps": {
+        "difference": 0.00021248143335719422,
+        "ci95": [
+          -0.00031946048235760875,
+          0.0007380096421043332
+        ]
+      }
+    },
+    {
+      "model": "b365_closing_power",
+      "reference": "b365_closing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0010576199922174242,
+        "ci95": [
+          -0.00186320867957529,
+          0.003956823163438817
+        ]
+      },
+      "rps": {
+        "difference": 0.00033645217997872707,
+        "ci95": [
+          -0.00042472807241720394,
+          0.001093315178040949
+        ]
+      }
+    },
+    {
+      "model": "avg_preclosing_shin",
+      "reference": "avg_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0007757793359475165,
+        "ci95": [
+          -0.001183947290269747,
+          0.0027183540317396704
+        ]
+      },
+      "rps": {
+        "difference": 0.0002890911656959225,
+        "ci95": [
+          -0.0002740260466698567,
+          0.0008350947147473293
+        ]
+      }
+    },
+    {
+      "model": "avg_preclosing_power",
+      "reference": "avg_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0014715189744545756,
+        "ci95": [
+          -0.001518685385737333,
+          0.004441198958002255
+        ]
+      },
+      "rps": {
+        "difference": 0.0004498239196576694,
+        "ci95": [
+          -0.0003500949073532395,
+          0.0012278691417905083
+        ]
+      }
+    },
+    {
+      "model": "avg_closing_shin",
+      "reference": "avg_closing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.00044991326305403767,
+        "ci95": [
+          -0.0014285725198380631,
+          0.0023450461966989336
+        ]
+      },
+      "rps": {
+        "difference": 0.00021020661793071108,
+        "ci95": [
+          -0.00031876817677945146,
+          0.0007225351033593194
+        ]
+      }
+    },
+    {
+      "model": "avg_closing_power",
+      "reference": "avg_closing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0010132899393716986,
+        "ci95": [
+          -0.0018590502462101112,
+          0.0038800420696817207
+        ]
+      },
+      "rps": {
+        "difference": 0.0003388166262670813,
+        "ci95": [
+          -0.0004144278833548707,
+          0.0010702296715390507
+        ]
+      }
+    },
+    {
+      "model": "b365_preclosing_shin",
+      "reference": "b365_preclosing_power",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0005802371866350287,
+        "ci95": [
+          -0.0016929858287041666,
+          0.0004947065592405059
+        ]
+      },
+      "rps": {
+        "difference": -0.00013037205685067084,
+        "ci95": [
+          -0.0003691194336019232,
+          0.00010414329324734235
+        ]
+      }
+    },
+    {
+      "model": "avg_closing_shin",
+      "reference": "avg_closing_power",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0005633766763176608,
+        "ci95": [
+          -0.0016712819702986847,
+          0.0005003836808041362
+        ]
+      },
+      "rps": {
+        "difference": -0.00012861000833637036,
+        "ci95": [
+          -0.0003523184295440986,
+          9.644812009930006e-05
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}
