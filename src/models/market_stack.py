@@ -12,6 +12,9 @@ Design decisions:
   - Unpenalised maximum likelihood (BFGS on an analytic gradient): 3 + J parameters on hundreds
     of matches per fold; no shrinkage choice to tune.
   - Probabilities must be strictly positive; zeros raise instead of being clipped.
+  - Anchored mode (use_market_weight=False, use_intercepts=False) fits only the model weights,
+    so b = 0 reproduces the raw market exactly; b2-02 found free market terms fit on earlier
+    seasons cost log loss (+0.0013), so added value is measured in this mode.
 
 Run: imported by experiments/b2_candidates.py.
 """
@@ -22,8 +25,9 @@ from scipy.special import log_softmax
 
 
 class LogLinearPool:
-    def __init__(self, use_market_weight: bool = True):
+    def __init__(self, use_market_weight: bool = True, use_intercepts: bool = True):
         self.use_market_weight = use_market_weight
+        self.use_intercepts = use_intercepts
 
     @staticmethod
     def _logs(market, models):
@@ -35,7 +39,8 @@ class LogLinearPool:
     def _unpack(self, theta, n_models):
         a = theta[0] if self.use_market_weight else 1.0
         i = 1 if self.use_market_weight else 0
-        b, c = theta[i:i + n_models], theta[i + n_models:]
+        b = theta[i:i + n_models]
+        c = theta[i + n_models:] if self.use_intercepts else np.zeros(2)
         return a, b, np.array([c[0], 0.0, c[1]])
 
     def _logits(self, theta, logs):
@@ -52,10 +57,12 @@ class LogLinearPool:
             resid = np.exp(logp) - onehot  # d nll / d logit, per match
             grad = [(resid * logs[0]).sum()] if self.use_market_weight else []
             grad += [(resid * logs[1 + j]).sum() for j in range(n_models)]
-            grad += [resid[:, 0].sum(), resid[:, 2].sum()]
+            if self.use_intercepts:
+                grad += [resid[:, 0].sum(), resid[:, 2].sum()]
             return -logp[np.arange(len(y)), y].sum(), np.array(grad)
 
-        start = np.r_[[1.0] if self.use_market_weight else [], np.zeros(n_models), [0.0, 0.0]]
+        start = np.r_[[1.0] if self.use_market_weight else [], np.zeros(n_models),
+                      [0.0, 0.0] if self.use_intercepts else []]
         result = minimize(nll, start, jac=True, method="BFGS", options={"gtol": 1e-8, "maxiter": 1000})
         if not result.success and np.abs(result.jac).max() > 1e-4:
             raise ValueError(f"Log-linear pool did not converge: {result.message}")

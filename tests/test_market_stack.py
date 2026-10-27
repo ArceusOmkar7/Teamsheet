@@ -44,3 +44,11 @@ def test_zero_probabilities_raise_instead_of_being_clipped():
     market = np.array([[0.5, 0.5, 0.0]])
     with pytest.raises(ValueError, match="strictly positive"):
         LogLinearPool().fit(market, [], np.array([0]))
+
+
+def test_anchored_pool_fits_only_model_weights_and_reduces_to_the_market():
+    market, model, y = _simulate(40_000, a=1.0, b=0.3, c=(0.0, 0.0), seed=4)
+    pool = LogLinearPool(use_market_weight=False, use_intercepts=False).fit(market, [model], y)
+    assert len(pool.theta_) == 1 and pool.weights_["models"][0] == pytest.approx(0.3, abs=0.05)
+    pool.theta_ = np.zeros(1)
+    assert np.allclose(pool.predict_proba(market, [model]), market)

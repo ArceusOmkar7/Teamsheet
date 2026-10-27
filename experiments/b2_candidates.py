@@ -23,6 +23,7 @@ from src.models.benchmark import LABELS, log_loss_per_match
 from src.models.devig import METHODS, devig
 from src.models.market_stack import LogLinearPool
 from src.models.phase_b_models import PROB_COLS, elo_features
+from src.models.ratings import odds_elo, pi_ratings
 
 MARKETS = {
     "b365_preclosing": ["B365H", "B365D", "B365A"],
@@ -38,6 +39,36 @@ def market(columns, method):
         probs = pd.DataFrame(devig(target[columns].to_numpy(), method), index=target.index, columns=PROB_COLS)
         return probs.dropna()
     return forecast
+
+
+def covariate_lr(covariate, min_train_season="2007-2008"):
+    """One-covariate multinomial logit refit before each target season on earlier seasons."""
+    def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
+        x = covariate(history)
+        observed = history.set_index("match_id")
+        train = observed[(observed.season < season) & (observed.season >= min_train_season)]
+        target = observed[observed.season == season]
+        model = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=2000))
+        model.fit(x.loc[train.index], train.result_label.map(LABELS))
+        return pd.DataFrame(model.predict_proba(x.loc[target.index]), index=target.index, columns=PROB_COLS)
+    return forecast
+
+
+def b365_preclosing_probs(history: pd.DataFrame) -> pd.DataFrame:
+    """Proportional de-vigged Bet365 pre-closing probabilities (the b2-01a default) for every row."""
+    frame = history.set_index("match_id")
+    probs = devig(frame[MARKETS["b365_preclosing"]].to_numpy(), "proportional")
+    return pd.DataFrame(probs, index=frame.index, columns=PROB_COLS).dropna()
+
+
+def pi_covariate(history: pd.DataFrame) -> pd.DataFrame:
+    return pi_ratings(history)[["pi_gd"]]
+
+
+def odds_elo_covariate(k: float, home_advantage: float):
+    def covariate(history: pd.DataFrame) -> pd.DataFrame:
+        return odds_elo(history, b365_preclosing_probs(history), k, home_advantage)[["odds_elo_diff"]]
+    return covariate
 
 
 def elo_lr(k=20, home_advantage=90, min_train_season="2007-2008"):
@@ -125,8 +156,9 @@ def walk_forward(name: str, history: pd.DataFrame, seasons) -> pd.DataFrame:
     return pd.concat(parts)
 
 
-def stack(market_name: str, model_names: list, first_train_season: str):
-    """Log-linear pool of a market with models, fit on earlier seasons' walk-forward forecasts."""
+def stack(market_name: str, model_names: list, first_train_season: str, anchored: bool = False):
+    """Log-linear pool of a market with models, fit on earlier seasons' walk-forward forecasts.
+    anchored=True fixes the market weight at 1 with no intercepts (b2-02), fitting model weights only."""
     def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
         seasons = sorted(s for s in history.season.unique() if first_train_season <= s <= season)
         inputs = [walk_forward(n, history, seasons) for n in [market_name, *model_names]]
@@ -136,7 +168,7 @@ def stack(market_name: str, model_names: list, first_train_season: str):
         season_of = history.set_index("match_id").season.loc[common]
         train, target = common[season_of < season], common[season_of == season]
         y = history.set_index("match_id").loc[train, "result_label"].map(LABELS).to_numpy()
-        pool = LogLinearPool().fit(inputs[0].loc[train].to_numpy(), [f.loc[train].to_numpy() for f in inputs[1:]], y)
+        pool = LogLinearPool(use_market_weight=not anchored, use_intercepts=not anchored).fit(inputs[0].loc[train].to_numpy(), [f.loc[train].to_numpy() for f in inputs[1:]], y)
         w = pool.weights_
         print(f"stack {market_name}+{model_names} {season}: market {w['market']:.3f}, models "
               f"{[round(v, 3) for v in w['models']]}, n_train {len(train)}", flush=True)
@@ -155,3 +187,9 @@ for _timing, _label in [("pre", "preclosing"), ("close", "closing")]:
     FORECASTERS[f"avgmkt_{_label}_proportional"] = market_table_1x2(_timing, "proportional")
 FORECASTERS["stack_b365_market"] = stack("b365_preclosing_proportional", [], "2008-2009")
 FORECASTERS["stack_b365_elo"] = stack("b365_preclosing_proportional", ["elo_lr"], "2008-2009")
+# b2-03 ratings. Odds-Elo k/home chosen on 2008/09-2009/10 only (experiments/b2_tune_odds_elo.py,
+# experiments/b2/results/b2-03-odds-elo-tuning.json); pi-ratings use the published lambda/gamma.
+FORECASTERS["pi_lr"] = covariate_lr(pi_covariate)
+FORECASTERS["odds_elo_lr"] = covariate_lr(odds_elo_covariate(k=120, home_advantage=0))
+for _name in ["elo_lr", "pi_lr", "odds_elo_lr"]:
+    FORECASTERS[f"anchored_b365_{_name}"] = stack("b365_preclosing_proportional", [_name], "2008-2009", anchored=True)
