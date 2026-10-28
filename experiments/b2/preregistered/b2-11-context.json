@@ -1,0 +1,51 @@
+{
+  "id": "b2-11-context",
+  "title": "Do league rest or a referee home-bias term add to the odds-Elo score model?",
+  "registered_on": "2026-10-28",
+  "hypothesis": "docs/domain_knowledge.md item 9 lists rest, congestion, referee and weather as low-expectation context checks: published effects are small and the market may already price them. Keep only what survives the paired test.",
+  "method": "experiments/b2_context_checks.py covariates added to both Poisson GLMs of odds_elo_poisson_diag (window 2007/08 to the previous season, same diagonal inflation fit, nothing tuned). odds_elo_poisson_rest adds rest_home and rest_away: days since each club's previous Premier League match, capped at 14 (league matches only; cup and European games are not in the data). odds_elo_poisson_referee adds referee_home_bias: over the referee's earlier league matches, (sum of 1[home win] minus de-vigged Bet365 pre-closing P(home), minus matches x the league mean of that residual) / (matches + 50); names normalised, truncated names mapped to the single longest chain (70 referees). European midweek fixtures are not tested: no source for them exists in the project. Before registration both were run once on 2009/10 (outside the development seasons) to check valid, bit-reproducible output; no score was computed; covariate distributions were inspected (rest 2-14 days, mean 7.4; referee bias -0.081 to +0.077).",
+  "candidates": [
+    "odds_elo_poisson_rest",
+    "odds_elo_poisson_referee"
+  ],
+  "references": [
+    "odds_elo_poisson_diag",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    [
+      "odds_elo_poisson_rest",
+      "odds_elo_poisson_diag"
+    ],
+    [
+      "odds_elo_poisson_referee",
+      "odds_elo_poisson_diag"
+    ]
+  ],
+  "development_seasons": [
+    "2010-2011",
+    "2011-2012",
+    "2012-2013",
+    "2013-2014",
+    "2014-2015",
+    "2015-2016",
+    "2016-2017",
+    "2017-2018",
+    "2018-2019",
+    "2019-2020",
+    "2020-2021",
+    "2021-2022",
+    "2022-2023",
+    "2023-2024",
+    "2024-2025"
+  ],
+  "development_seasons_rationale": "Same folds as b2-08 and b2-10 (5,700 matches).",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": [
+    "rps"
+  ],
+  "decision_rule": "Primary: pooled development log-loss difference of each candidate minus odds_elo_poisson_diag. A covariate is added to the production score model (separate step with its own refit, live inputs and benchmark) only if its paired 95% CI lies entirely below zero; otherwise not. Secondary (descriptive): each candidate minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Rest counts league matches only, so midweek cup and European games are invisible; the referee term needs earlier matches per referee and is noisy for new referees. Unadjusted multiple comparisons.",
+  "leak_probe": true
+}

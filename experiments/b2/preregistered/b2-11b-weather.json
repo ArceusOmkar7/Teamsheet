@@ -1,0 +1,34 @@
+{
+  "id": "b2-11b-weather",
+  "title": "Does kick-off weather add to the odds-Elo score model?",
+  "registered_on": "2026-10-28",
+  "hypothesis": "docs/domain_knowledge.md item 9: weather is a low-expectation context check; rain and wind could lower scoring and change draw rates.",
+  "method": "odds_elo_poisson_weather adds observed Open-Meteo kick-off temperature, rain and wind (data/raw/weather, 2020/21 onward) to both GLMs; odds_elo_poisson_from_2020 is the identical model without weather. Both train on 2020/21 to the previous season, the only seasons with weather. Observed weather is an upper bound: at forecast time only a weather forecast exists. Before registration both were run once on 2021/22 to check valid, bit-reproducible output; no score was computed.",
+  "candidates": [
+    "odds_elo_poisson_weather"
+  ],
+  "references": [
+    "odds_elo_poisson_from_2020",
+    "odds_elo_poisson_diag",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    "odds_elo_poisson_weather",
+    "odds_elo_poisson_from_2020"
+  ],
+  "development_seasons": [
+    "2021-2022",
+    "2022-2023",
+    "2023-2024",
+    "2024-2025"
+  ],
+  "development_seasons_rationale": "Weather starts in 2020/21, so 2021/22 is the first season with a training season before it (1,520 matches).",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": [
+    "rps"
+  ],
+  "decision_rule": "Primary: pooled development log-loss difference odds_elo_poisson_weather minus odds_elo_poisson_from_2020. Weather is pursued (a separate pre-registered test with forecast rather than observed weather) only if the paired 95% CI lies entirely below zero; otherwise not. Secondary (descriptive): odds_elo_poisson_from_2020 minus odds_elo_poisson_diag (cost of the short training window) and minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Four development seasons; observed rather than forecast weather; training starts with one season in 2021/22. Unadjusted multiple comparisons.",
+  "leak_probe": true
+}
