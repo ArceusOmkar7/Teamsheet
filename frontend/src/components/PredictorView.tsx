@@ -24,7 +24,7 @@ const QUICK_PICKS = [
 
 const HORIZONS: { id: Horizon; label: string; hint: string }[] = [
   { id: 'pre_lineup', label: '24h before', hint: 'Player impact uses prior appearances. Selection and injuries are not predicted.' },
-  { id: 'confirmed_lineup', label: '1h before', hint: 'One-hour model horizon. Confirmed line-ups are not supplied by the current sources.' },
+  { id: 'confirmed_lineup', label: '1h before', hint: 'Same forecast as 24h before: the match model uses only ratings, and confirmed line-ups are not supplied by the current sources.' },
 ];
 
 const ClubSelect: React.FC<{

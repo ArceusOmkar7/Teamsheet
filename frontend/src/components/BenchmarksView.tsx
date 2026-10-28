@@ -210,10 +210,10 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ overview }) => {
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-ink">Line-ups move the players, not the odds</dt>
+            <dt className="font-medium text-ink">One forecast for both horizons</dt>
             <dd className="num mt-2 text-sm leading-relaxed text-ink-3">
-              Match probabilities use only the rating, so they are the same 24 hours out and once line-ups are confirmed; line-ups change the
-              player projections. The database holds {total_matches.toLocaleString()} matches across {seasons.length} seasons.
+              Match probabilities use only the rating, so they are the same 24 hours and one hour before kick-off. Confirmed line-ups are
+              not supplied by the current sources. The database holds {total_matches.toLocaleString()} matches across {seasons.length} seasons.
             </dd>
           </div>
         </dl>

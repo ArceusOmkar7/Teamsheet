@@ -78,6 +78,7 @@ export interface TacticalContext {
   home_elo: number;
   away_elo: number;
   elo_diff: number;
+  odds_elo_diff?: number | null;
   home_form_points: number;
   away_form_points: number;
   attack_vs_defense_home_edge: number;
@@ -98,6 +99,7 @@ export interface OutcomeProbabilities {
   expected_goal_diff: number;
   over_2_5_pct: number;
   under_2_5_pct: number;
+  match_model?: string | null;
 }
 
 export interface MarketComparison {

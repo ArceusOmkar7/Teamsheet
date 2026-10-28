@@ -265,6 +265,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
 
   const gd = pr.expected_goal_diff;
   const eloLeader = tc.elo_diff >= 0 ? homeName : awayName;
+  const ratingGap = pr.match_model === 'odds_elo_score_matrix' && typeof tc.odds_elo_diff === 'number' ? tc.odds_elo_diff : null;
 
   const market = market_comparison?.market_odds;
   const edges = market_comparison?.edges ?? {};
@@ -295,7 +296,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
           </p>
           <p className="mt-1 text-sm text-ink-3">
             {fixture.horizon === 'confirmed_lineup'
-              ? 'One-hour model horizon. Confirmed line-ups are not supplied.'
+              ? 'One-hour horizon. Same forecast as 24 hours out: the match model uses only ratings, and confirmed line-ups are not supplied.'
               : '24-hour model horizon. Player selection is not predicted.'}
           </p>
 
@@ -339,9 +340,18 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
         <div className="lg:col-span-5">
           <h2 className="mb-5 text-base font-medium text-ink">Why the model leans this way</h2>
           <dl>
-            <ProofRow label="Elo rating" note={`${eloLeader} rated ${Math.abs(tc.elo_diff).toFixed(0)} points higher`}>
-              {tc.home_elo.toFixed(0)} <span className="font-normal text-ink-4">v</span> {tc.away_elo.toFixed(0)}
-            </ProofRow>
+            {ratingGap !== null ? (
+              <ProofRow
+                label="Rating gap"
+                note="Elo built from the pre-match odds of each club's past games, never this game's. The model's only input."
+              >
+                {Math.abs(ratingGap) < 0.5 ? 'Level' : `${ratingGap > 0 ? homeName : awayName} +${Math.abs(ratingGap).toFixed(0)}`}
+              </ProofRow>
+            ) : (
+              <ProofRow label="Elo rating" note={`${eloLeader} rated ${Math.abs(tc.elo_diff).toFixed(0)} points higher`}>
+                {tc.home_elo.toFixed(0)} <span className="font-normal text-ink-4">v</span> {tc.away_elo.toFixed(0)}
+              </ProofRow>
+            )}
             <div className="border-b border-line py-4">
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="text-sm text-ink-2">Points from last five</dt>
@@ -350,7 +360,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
                 </dd>
               </div>
               <FormBars home={tc.home_form_points} away={tc.away_form_points} homeColor={homeColor} awayColor={awayColor} />
-              <p className="mt-1.5 text-xs text-ink-3">Out of a possible 15</p>
+              <p className="mt-1.5 text-xs text-ink-3">Out of a possible 15{ratingGap !== null ? '. Context only, not a model input' : ''}</p>
             </div>
             <ProofRow label="Expected goal difference">
               {gd === 0 ? 'Level' : `${gd > 0 ? homeName : awayName} +${Math.abs(gd).toFixed(2)}`}
