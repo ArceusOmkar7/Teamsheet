@@ -1,0 +1,269 @@
+{
+  "spec": {
+    "id": "b2-12-player-ratings",
+    "title": "Do fitted player ratings for the confirmed or expected XI add to the odds-Elo score model?",
+    "registered_on": "2026-10-28",
+    "hypothesis": "Arntzen & Hvattum (2021, grade A) found that combining team ratings with player ratings for the starting line-ups improved match forecasts. A ridge plus-minus rating of starters on Understat xG may carry line-up information that the odds Elo, built from earlier odds, cannot.",
+    "method": "experiments/b2_players.py: player ratings are a ridge regression of home xG minus away xG on +1/-1 starter indicators with an intercept, penalty by generalised cross-validation on training matches only (RidgeCV, alphas 10^0..10^4), refit before each season on 2020/21 to the previous season, so a match only sees ratings fitted on earlier seasons; unrated players count 0. player_rating_diff = home XI minus away XI. confirmed = the match's actual starters (known about an hour before kick-off); expected = each club's starters in its previous match (known a day ahead; empty for a club's first match in the data). Both are added to the GLMs of the odds-Elo score model trained on 2021/22 to the previous season (the first season with out-of-sample ratings); odds_elo_poisson_from_2021 is the same model without player ratings. Before registration each was run once on 2022/23 to check valid, bit-reproducible output; no score was computed; the 2021/22 covariate distribution was inspected (sd 0.44 xG).",
+    "candidates": [
+      "odds_elo_poisson_players_confirmed",
+      "odds_elo_poisson_players_expected"
+    ],
+    "references": [
+      "odds_elo_poisson_from_2021",
+      "odds_elo_poisson_diag",
+      "b365_preclosing_proportional"
+    ],
+    "primary_comparison": [
+      [
+        "odds_elo_poisson_players_confirmed",
+        "odds_elo_poisson_from_2021"
+      ],
+      [
+        "odds_elo_poisson_players_expected",
+        "odds_elo_poisson_from_2021"
+      ]
+    ],
+    "development_seasons": [
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "Lineups start in 2020/21 (ratings only), out-of-sample ratings start in 2021/22 (score-model training only), so development starts in 2022/23 (1,140 matches).",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference of each candidate minus odds_elo_poisson_from_2021. The expected-XI rating would be added to the production score model, and the confirmed-XI rating offered as a one-hour-before forecast (both separate steps with their own production tests), only if the respective paired 95% CI lies entirely below zero; otherwise not. Secondary (descriptive): odds_elo_poisson_from_2021 minus odds_elo_poisson_diag (cost of the short window) and each candidate minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+    "limitations": "Three development seasons (1,140 matches) and short rating histories (one to four seasons); ratings are refit only between seasons, so new signings count 0 all season; starters only, no minutes or substitutions; xG is a provider model estimate. Unadjusted multiple comparisons.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-28T06:29:38.012703+00:00",
+  "provenance": {
+    "spec_sha256": "271e3cafb68ed53e4b4ce6ba3e482e5928fcb269ce4a44b927c634369a96da06",
+    "registered_commit": "05d8082aa494abbc0d785c0a79d18dd86ecc3ca7",
+    "code_sha256": "44cd961dc93b02bf31bf582d1756867ad2e56695ad1bf3dc7bba4bdbc3de3e29",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "match_features_sha256": "10a23d6f4d4a25d56bfbdb0937c7ded10a16ead632833c26a5900b47d0fd3935",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0",
+      "torch": "2.13.0+cu130",
+      "catboost": "1.2.10",
+      "xgboost": "3.4.0",
+      "lightgbm": "4.7.0",
+      "tabpfn": "9.2.0",
+      "tabm": "0.0.3"
+    }
+  },
+  "results": {
+    "odds_elo_poisson_players_confirmed": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0239650917380985,
+        "rps": 0.20802842031677624
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0239650917380985,
+          "rps": 0.20802842031677624
+        }
+      }
+    },
+    "odds_elo_poisson_players_expected": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0249261997126469,
+        "rps": 0.20833105078397035
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0249261997126469,
+          "rps": 0.20833105078397035
+        }
+      }
+    },
+    "odds_elo_poisson_from_2021": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0242218518904234,
+        "rps": 0.20818890668011966
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0242218518904234,
+          "rps": 0.20818890668011966
+        }
+      }
+    },
+    "odds_elo_poisson_diag": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.021724830713562,
+        "rps": 0.2077542130845278
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.021724830713562,
+          "rps": 0.2077542130845278
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "odds_elo_poisson_players_confirmed",
+      "reference": "odds_elo_poisson_from_2021",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0002567601523246657,
+        "ci95": [
+          -0.001141079096248218,
+          0.0006296297003929794
+        ]
+      },
+      "rps": {
+        "difference": -0.00016048636334344262,
+        "ci95": [
+          -0.00044062592526454466,
+          0.00012376293261042787
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_players_confirmed",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0022402610245366395,
+        "ci95": [
+          -0.0036381955526811342,
+          0.007847631352059594
+        ]
+      },
+      "rps": {
+        "difference": 0.0002742072322484417,
+        "ci95": [
+          -0.0011194682313218774,
+          0.0017974187089372065
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_players_confirmed",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.005417658143654544,
+        "ci95": [
+          -0.005448324027159038,
+          0.01595942911000654
+        ]
+      },
+      "rps": {
+        "difference": 0.0022818823748381417,
+        "ci95": [
+          -0.0007897993224308613,
+          0.0054004960909486985
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_players_expected",
+      "reference": "odds_elo_poisson_from_2021",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0007043478222235485,
+        "ci95": [
+          0.0003372625857853257,
+          0.0010812856490859891
+        ]
+      },
+      "rps": {
+        "difference": 0.0001421441038506287,
+        "ci95": [
+          3.1859359612154245e-05,
+          0.00025630713542537897
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_players_expected",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.003201368999084854,
+        "ci95": [
+          -0.0025459297403050635,
+          0.008729031434014128
+        ]
+      },
+      "rps": {
+        "difference": 0.000576837699442513,
+        "ci95": [
+          -0.0007890286818813578,
+          0.0020587070228335787
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_players_expected",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.006378766118202758,
+        "ci95": [
+          -0.005095216400672388,
+          0.017315379726493083
+        ]
+      },
+      "rps": {
+        "difference": 0.002584512842032213,
+        "ci95": [
+          -0.0006392859275535086,
+          0.005803362703042576
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}

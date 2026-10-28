@@ -1,0 +1,224 @@
+{
+  "spec": {
+    "id": "b2-11-context",
+    "title": "Do league rest or a referee home-bias term add to the odds-Elo score model?",
+    "registered_on": "2026-10-28",
+    "hypothesis": "docs/domain_knowledge.md item 9 lists rest, congestion, referee and weather as low-expectation context checks: published effects are small and the market may already price them. Keep only what survives the paired test.",
+    "method": "experiments/b2_context_checks.py covariates added to both Poisson GLMs of odds_elo_poisson_diag (window 2007/08 to the previous season, same diagonal inflation fit, nothing tuned). odds_elo_poisson_rest adds rest_home and rest_away: days since each club's previous Premier League match, capped at 14 (league matches only; cup and European games are not in the data). odds_elo_poisson_referee adds referee_home_bias: over the referee's earlier league matches, (sum of 1[home win] minus de-vigged Bet365 pre-closing P(home), minus matches x the league mean of that residual) / (matches + 50); names normalised, truncated names mapped to the single longest chain (70 referees). European midweek fixtures are not tested: no source for them exists in the project. Before registration both were run once on 2009/10 (outside the development seasons) to check valid, bit-reproducible output; no score was computed; covariate distributions were inspected (rest 2-14 days, mean 7.4; referee bias -0.081 to +0.077).",
+    "candidates": [
+      "odds_elo_poisson_rest",
+      "odds_elo_poisson_referee"
+    ],
+    "references": [
+      "odds_elo_poisson_diag",
+      "b365_preclosing_proportional"
+    ],
+    "primary_comparison": [
+      [
+        "odds_elo_poisson_rest",
+        "odds_elo_poisson_diag"
+      ],
+      [
+        "odds_elo_poisson_referee",
+        "odds_elo_poisson_diag"
+      ]
+    ],
+    "development_seasons": [
+      "2010-2011",
+      "2011-2012",
+      "2012-2013",
+      "2013-2014",
+      "2014-2015",
+      "2015-2016",
+      "2016-2017",
+      "2017-2018",
+      "2018-2019",
+      "2019-2020",
+      "2020-2021",
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "Same folds as b2-08 and b2-10 (5,700 matches).",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference of each candidate minus odds_elo_poisson_diag. A covariate is added to the production score model (separate step with its own refit, live inputs and benchmark) only if its paired 95% CI lies entirely below zero; otherwise not. Secondary (descriptive): each candidate minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+    "limitations": "Rest counts league matches only, so midweek cup and European games are invisible; the referee term needs earlier matches per referee and is noisy for new referees. Unadjusted multiple comparisons.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-28T06:24:54.816030+00:00",
+  "provenance": {
+    "spec_sha256": "7ba42280975dc58856c73f51646f6b50b69596eb56fdee0f29b43dfa7fc1efa5",
+    "registered_commit": "05d8082aa494abbc0d785c0a79d18dd86ecc3ca7",
+    "code_sha256": "44cd961dc93b02bf31bf582d1756867ad2e56695ad1bf3dc7bba4bdbc3de3e29",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "match_features_sha256": "10a23d6f4d4a25d56bfbdb0937c7ded10a16ead632833c26a5900b47d0fd3935",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0",
+      "torch": "2.13.0+cu130",
+      "catboost": "1.2.10",
+      "xgboost": "3.4.0",
+      "lightgbm": "4.7.0",
+      "tabpfn": "9.2.0",
+      "tabm": "0.0.3"
+    }
+  },
+  "results": {
+    "odds_elo_poisson_rest": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0215384167818882,
+        "rps": 0.20769886102460935
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0215384167818882,
+          "rps": 0.20769886102460935
+        }
+      }
+    },
+    "odds_elo_poisson_referee": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.024122406488461,
+        "rps": 0.20859920053114858
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.024122406488461,
+          "rps": 0.20859920053114858
+        }
+      }
+    },
+    "odds_elo_poisson_diag": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.021724830713562,
+        "rps": 0.2077542130845278
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.021724830713562,
+          "rps": 0.2077542130845278
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "odds_elo_poisson_rest",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.00018641393167376726,
+        "ci95": [
+          -0.0005220969385689344,
+          0.00016138589284716139
+        ]
+      },
+      "rps": {
+        "difference": -5.5352059918439325e-05,
+        "ci95": [
+          -0.00014868250006519506,
+          4.033719261377207e-05
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_rest",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0029909831874441366,
+        "ci95": [
+          -0.008415630779194225,
+          0.014084114423188524
+        ]
+      },
+      "rps": {
+        "difference": 0.0019523230826712602,
+        "ci95": [
+          -0.001474457970403268,
+          0.005176972467336914
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_referee",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0023975757748992675,
+        "ci95": [
+          0.00040781546374037993,
+          0.0044086155486931355
+        ]
+      },
+      "rps": {
+        "difference": 0.0008449874466207644,
+        "ci95": [
+          0.0001871279830256865,
+          0.0015292018705419677
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_referee",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.005574972894017171,
+        "ci95": [
+          -0.00645902691938024,
+          0.01736633902398899
+        ]
+      },
+      "rps": {
+        "difference": 0.0028526625892104644,
+        "ci95": [
+          -0.0007940833324125976,
+          0.006262563385450334
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}

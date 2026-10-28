@@ -1,0 +1,186 @@
+{
+  "spec": {
+    "id": "b2-11b-weather",
+    "title": "Does kick-off weather add to the odds-Elo score model?",
+    "registered_on": "2026-10-28",
+    "hypothesis": "docs/domain_knowledge.md item 9: weather is a low-expectation context check; rain and wind could lower scoring and change draw rates.",
+    "method": "odds_elo_poisson_weather adds observed Open-Meteo kick-off temperature, rain and wind (data/raw/weather, 2020/21 onward) to both GLMs; odds_elo_poisson_from_2020 is the identical model without weather. Both train on 2020/21 to the previous season, the only seasons with weather. Observed weather is an upper bound: at forecast time only a weather forecast exists. Before registration both were run once on 2021/22 to check valid, bit-reproducible output; no score was computed.",
+    "candidates": [
+      "odds_elo_poisson_weather"
+    ],
+    "references": [
+      "odds_elo_poisson_from_2020",
+      "odds_elo_poisson_diag",
+      "b365_preclosing_proportional"
+    ],
+    "primary_comparison": [
+      "odds_elo_poisson_weather",
+      "odds_elo_poisson_from_2020"
+    ],
+    "development_seasons": [
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "Weather starts in 2020/21, so 2021/22 is the first season with a training season before it (1,520 matches).",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference odds_elo_poisson_weather minus odds_elo_poisson_from_2020. Weather is pursued (a separate pre-registered test with forecast rather than observed weather) only if the paired 95% CI lies entirely below zero; otherwise not. Secondary (descriptive): odds_elo_poisson_from_2020 minus odds_elo_poisson_diag (cost of the short training window) and minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+    "limitations": "Four development seasons; observed rather than forecast weather; training starts with one season in 2021/22. Unadjusted multiple comparisons.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-28T06:26:47.432182+00:00",
+  "provenance": {
+    "spec_sha256": "1016896e336008f4c38124ad6f9f699355e1ef4c53acb57bd178e985fa415432",
+    "registered_commit": "05d8082aa494abbc0d785c0a79d18dd86ecc3ca7",
+    "code_sha256": "44cd961dc93b02bf31bf582d1756867ad2e56695ad1bf3dc7bba4bdbc3de3e29",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "match_features_sha256": "10a23d6f4d4a25d56bfbdb0937c7ded10a16ead632833c26a5900b47d0fd3935",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0",
+      "torch": "2.13.0+cu130",
+      "catboost": "1.2.10",
+      "xgboost": "3.4.0",
+      "lightgbm": "4.7.0",
+      "tabpfn": "9.2.0",
+      "tabm": "0.0.3"
+    }
+  },
+  "results": {
+    "odds_elo_poisson_weather": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0254217319627947,
+        "rps": 0.20852050375563783
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0254217319627947,
+          "rps": 0.20852050375563783
+        }
+      }
+    },
+    "odds_elo_poisson_from_2020": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.026021328800469,
+        "rps": 0.20860017498021804
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.026021328800469,
+          "rps": 0.20860017498021804
+        }
+      }
+    },
+    "odds_elo_poisson_diag": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.021724830713562,
+        "rps": 0.2077542130845278
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.021724830713562,
+          "rps": 0.2077542130845278
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "odds_elo_poisson_weather",
+      "reference": "odds_elo_poisson_from_2020",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0005995968376739735,
+        "ci95": [
+          -0.0035087664695886904,
+          0.0023213728939974
+        ]
+      },
+      "rps": {
+        "difference": -7.96712245802218e-05,
+        "ci95": [
+          -0.0010490319966078368,
+          0.0008704069499232554
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_weather",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0036969012492329453,
+        "ci95": [
+          -0.004117099199134389,
+          0.011279205925629717
+        ]
+      },
+      "rps": {
+        "difference": 0.0007662906711100028,
+        "ci95": [
+          -0.0012366521724674147,
+          0.0028117110075693095
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_weather",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.006874298368350847,
+        "ci95": [
+          -0.005585527074877477,
+          0.018960132551132606
+        ]
+      },
+      "rps": {
+        "difference": 0.0027739658136997024,
+        "ci95": [
+          -0.000757791226845845,
+          0.006340613096170254
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}
