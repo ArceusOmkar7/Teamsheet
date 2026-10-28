@@ -47,7 +47,8 @@ CODE_FILES = ["experiments/b2_harness.py", "experiments/b2_candidates.py", "expe
               "src/models/market_stack.py", "src/features/squad_value.py",
               "src/models/devig.py", "src/models/phase_b_models.py", "src/models/benchmark.py",
               "experiments/b2_learners.py", "experiments/run_phase5d.py", "experiments/run_phase5c.py",
-              "src/models/splits.py", "experiments/b2_context.py", "src/models/score_model.py"]
+              "src/models/splits.py", "experiments/b2_context.py", "src/models/score_model.py",
+              "experiments/b2_context_checks.py", "experiments/b2_players.py"]
 DATA_FILES = {"history_sha256": OUT_DIR / "history.csv", "markets_sha256": OUT_DIR / "b2" / "markets.csv",
               **{f"{name}_sha256": RAW_TM_DIR / f"{name}.csv" for name in
                  ["tm_club_seasons", "tm_squads", "tm_market_values", "tm_transfers"]},

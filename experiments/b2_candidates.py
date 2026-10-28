@@ -19,6 +19,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from experiments.b2_context import importance_covariate, no_crowd_covariate
+from experiments.b2_context_checks import referee_covariate, rest_covariate, weather_covariate
+from experiments.b2_players import player_rating_covariate
 from experiments.b2_learners import LEARNERS, RESULT_ELO, gbdt_ensemble, learner
 from experiments.b2_markets import MARKETS_PATH
 from src.models.ah_market import implied_1x2
@@ -292,3 +294,17 @@ FORECASTERS["odds_elo_poisson_no_crowd"] = score_matrix_lr(
     combined(odds_elo_covariate(k=120, home_advantage=0), no_crowd_covariate), inflate=True)
 FORECASTERS["odds_elo_poisson_importance"] = score_matrix_lr(
     combined(odds_elo_covariate(k=120, home_advantage=0), importance_covariate), inflate=True)
+
+# b2-11 low-expectation context checks on the default score model.
+_ODDS_ELO = odds_elo_covariate(k=120, home_advantage=0)
+FORECASTERS["odds_elo_poisson_rest"] = score_matrix_lr(combined(_ODDS_ELO, rest_covariate), inflate=True)
+FORECASTERS["odds_elo_poisson_referee"] = score_matrix_lr(combined(_ODDS_ELO, referee_covariate), inflate=True)
+# b2-11b weather exists from 2020/21, so both sides train from 2020/21.
+FORECASTERS["odds_elo_poisson_from_2020"] = score_matrix_lr(_ODDS_ELO, inflate=True, min_train_season="2020-2021")
+FORECASTERS["odds_elo_poisson_weather"] = score_matrix_lr(combined(_ODDS_ELO, weather_covariate), inflate=True,
+                                                          min_train_season="2020-2021")
+# b2-12 fitted player ratings: out-of-sample ratings start in 2021/22, so both sides train from 2021/22.
+FORECASTERS["odds_elo_poisson_from_2021"] = score_matrix_lr(_ODDS_ELO, inflate=True, min_train_season="2021-2022")
+for _kind in ["confirmed", "expected"]:
+    FORECASTERS[f"odds_elo_poisson_players_{_kind}"] = score_matrix_lr(
+        combined(_ODDS_ELO, player_rating_covariate(_kind)), inflate=True, min_train_season="2021-2022")
