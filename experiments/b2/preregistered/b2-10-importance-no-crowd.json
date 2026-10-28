@@ -1,0 +1,18 @@
+{
+  "id": "b2-10-importance-no-crowd",
+  "title": "Do match importance or a no-crowd term add to the odds-Elo score model?",
+  "registered_on": "2026-10-28",
+  "hypothesis": "docs/domain_knowledge.md item 7: stakes (title, Europe, relegation) may change effort late in the season, and home advantage vanished behind closed doors in 2020/21. Either could add information to the production odds-Elo score model, although the odds behind the rating may already price stakes in.",
+  "method": "experiments/b2_context.py covariates added to both Poisson GLMs of odds_elo_poisson_diag (same window 2007/08 to the previous season, same diagonal inflation fit, nothing tuned). odds_elo_poisson_no_crowd adds no_crowd = 1 from the 2019/20 restart (largest gap between 2019/20 match dates, 9 March to 17 June 2020) to the end of 2020/21, else 0. odds_elo_poisson_importance adds imp_home and imp_away: before each match date the rest of the season is simulated 2,000 times from the actual table with Poisson goals (odds-Elo ratings on that date, GLMs fitted on earlier seasons), and a club's importance is |P(title|win) - P(title|loss)| + the same for top four and relegation; fewer than 20 simulated wins or losses gives 0. Before registration both were run once on 2009/10 (outside the development seasons) to check valid, bit-reproducible output; no score was computed. The importance values were inspected for 2008/09 only (e.g. 0.99 for Newcastle on the 2008/09 final day).",
+  "candidates": ["odds_elo_poisson_importance", "odds_elo_poisson_no_crowd"],
+  "references": ["odds_elo_poisson_diag", "b365_preclosing_proportional"],
+  "primary_comparison": [["odds_elo_poisson_importance", "odds_elo_poisson_diag"], ["odds_elo_poisson_no_crowd", "odds_elo_poisson_diag"]],
+  "development_seasons": ["2010-2011", "2011-2012", "2012-2013", "2013-2014", "2014-2015", "2015-2016", "2016-2017", "2017-2018", "2018-2019", "2019-2020", "2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "Same folds as b2-08 (5,700 matches).",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: pooled development log-loss difference of each candidate minus odds_elo_poisson_diag. A covariate is added to the production score model (a separate step with its own production refit and benchmark) only if its paired 95% CI lies entirely below zero; otherwise it is not added. Secondary (descriptive): the 2020/21 per-season log loss of odds_elo_poisson_no_crowd against the default (the only development season the term can change), and each candidate minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "The no-crowd term can only change forecasts for 2020/21 (trained on the 92 restart matches of 2019/20) and slightly re-estimate the other coefficients afterwards, so a pooled effect is diluted. Importance uses a model-based simulation, not market or bookmaker views of stakes; partial crowds late in 2020/21 are ignored. Two unadjusted primary comparisons.",
+  "leak_probe": true
+}
