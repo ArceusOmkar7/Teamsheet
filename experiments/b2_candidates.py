@@ -18,6 +18,7 @@ from sklearn.linear_model import LogisticRegression, PoissonRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from experiments.b2_context import importance_covariate, no_crowd_covariate
 from experiments.b2_learners import LEARNERS, RESULT_ELO, gbdt_ensemble, learner
 from experiments.b2_markets import MARKETS_PATH
 from src.models.ah_market import implied_1x2
@@ -285,3 +286,9 @@ def score_matrix_lr(covariate, inflate: bool, min_train_season="2007-2008"):
 # b2-08 score-matrix draw model on the odds-derived Elo.
 FORECASTERS["odds_elo_poisson"] = score_matrix_lr(odds_elo_covariate(k=120, home_advantage=0), inflate=False)
 FORECASTERS["odds_elo_poisson_diag"] = score_matrix_lr(odds_elo_covariate(k=120, home_advantage=0), inflate=True)
+
+# b2-10 match importance and the no-crowd period, added to the default score model.
+FORECASTERS["odds_elo_poisson_no_crowd"] = score_matrix_lr(
+    combined(odds_elo_covariate(k=120, home_advantage=0), no_crowd_covariate), inflate=True)
+FORECASTERS["odds_elo_poisson_importance"] = score_matrix_lr(
+    combined(odds_elo_covariate(k=120, home_advantage=0), importance_covariate), inflate=True)

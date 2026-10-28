@@ -68,10 +68,11 @@ def pi_ratings(matches: pd.DataFrame, lam: float = PI_LAMBDA, gamma: float = PI_
     return pd.DataFrame(records).set_index("match_id")
 
 
-def odds_elo(matches: pd.DataFrame, probs: pd.DataFrame, k: float = 20, home_advantage: float = 65) -> pd.DataFrame:
+def odds_elo(matches: pd.DataFrame, probs: pd.DataFrame, k: float = 20, home_advantage: float = 65,
+             snapshots: dict = None) -> pd.DataFrame:
     """probs: de-vigged p_home/p_draw/p_away indexed by match_id (pre-closing odds)."""
     target = (probs.p_home + 0.5 * probs.p_draw).to_dict()
-    return target_elo(matches, target, k, home_advantage).rename(columns={"elo_diff": "odds_elo_diff"})
+    return target_elo(matches, target, k, home_advantage, snapshots).rename(columns={"elo_diff": "odds_elo_diff"})
 
 
 def xg_expected_score(home_xg: float, away_xg: float, max_goals: int = 15) -> float:
@@ -89,8 +90,10 @@ def xg_elo(matches: pd.DataFrame, k: float = 20, home_advantage: float = 65) -> 
     return target_elo(matches, target, k, home_advantage).rename(columns={"elo_diff": "xg_elo_diff"})
 
 
-def target_elo(matches: pd.DataFrame, target: dict, k: float, home_advantage: float) -> pd.DataFrame:
-    """Elo whose update target is a per-match expected score (match_id -> value in [0, 1])."""
+def target_elo(matches: pd.DataFrame, target: dict, k: float, home_advantage: float, snapshots: dict = None) -> pd.DataFrame:
+    """Elo whose update target is a per-match expected score (match_id -> value in [0, 1]).
+    snapshots, if given, receives date -> current_rating(team) for each match date: the pre-match
+    rating any club of that season would have that day (season shrinkage and promotion rules applied)."""
     expected_market = target
     ratings, records = {}, []
     previous_clubs, active_clubs, season = set(), set(), None
@@ -107,6 +110,10 @@ def target_elo(matches: pd.DataFrame, target: dict, k: float, home_advantage: fl
                     ratings.setdefault(team, 1500.0)
                     active_clubs.add(team)
             records.append({"match_id": m.match_id, "elo_diff": ratings[m.home_team_id] - ratings[m.away_team_id]})
+        if snapshots is not None:
+            frozen, before, active = dict(ratings), set(previous_clubs), set(active_clubs)
+            snapshots[day.date.iloc[0]] = lambda team, r=frozen, b=before, a=active: (
+                r[team] if team in a else 1420.0 if b and team not in b else r.get(team, 1500.0))
         changes = {}
         for m in day.itertuples():
             if m.match_id not in expected_market or not np.isfinite(expected_market[m.match_id]):
