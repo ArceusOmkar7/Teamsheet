@@ -1,0 +1,45 @@
+{
+  "id": "b2-13b-autoencoder-variants",
+  "title": "Do dropout, batch norm or a different latent size make the b2-13 autoencoder code add to the odds-Elo score model?",
+  "registered_on": "2026-10-28",
+  "hypothesis": "User request after b2-13 (8-d autoencoder code: +0.0014 [-0.0052, +0.0085] vs the same score model without it): regularisation (dropout, batch norm) or a different code size might give a code that generalises better and adds to the odds-Elo score model. b2-13 also hinted at small-data trouble (worse in 2021/22, slightly better in the three later seasons).",
+  "method": "experiments/b2_autoencoder.py autoencoder(latent_dim, dropout, batch_norm); everything else exactly as b2-13 (62 standardized inputs = 61 pre-lineup features + odds_elo_diff; 62-32-k-32-62, ELU, linear bottleneck, MSE, AdamW 1e-3 / 1e-4, batch 64, early stopping on the chronologically last 20% of training rows with patience 20 and at most 500 epochs, CPU seed 0, refit before each season on 2020/21 to the previous season). Each code goes next to odds_elo_diff into both Poisson GLMs of the score model with fitted diagonal inflation, trained on 2020/21 to the previous season. Six variants, fixed before any run: latent size 2, 4 and 16 (no dropout, no batch norm); latent 8 with dropout 0.2 after each hidden ELU; latent 8 with BatchNorm1d between each hidden Linear and its ELU; latent 8 with both. Nothing is tuned. The refactor leaves the b2-13 network unchanged (2021/22 forecasts reproduce the saved b2-13 forecasts to 1e-16). Before registration each variant was run once on 2021/22 to check valid, bit-reproducible output; no score was computed.",
+  "candidates": [
+    "odds_elo_poisson_ae2",
+    "odds_elo_poisson_ae4",
+    "odds_elo_poisson_ae16",
+    "odds_elo_poisson_ae8_dropout",
+    "odds_elo_poisson_ae8_batchnorm",
+    "odds_elo_poisson_ae8_dropout_batchnorm"
+  ],
+  "references": [
+    "odds_elo_poisson_from_2020",
+    "odds_elo_poisson_ae",
+    "odds_elo_poisson_diag",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    ["odds_elo_poisson_ae2", "odds_elo_poisson_from_2020"],
+    ["odds_elo_poisson_ae4", "odds_elo_poisson_from_2020"],
+    ["odds_elo_poisson_ae16", "odds_elo_poisson_from_2020"],
+    ["odds_elo_poisson_ae8_dropout", "odds_elo_poisson_from_2020"],
+    ["odds_elo_poisson_ae8_batchnorm", "odds_elo_poisson_from_2020"],
+    ["odds_elo_poisson_ae8_dropout_batchnorm", "odds_elo_poisson_from_2020"]
+  ],
+  "development_seasons": [
+    "2021-2022",
+    "2022-2023",
+    "2023-2024",
+    "2024-2025"
+  ],
+  "development_seasons_rationale": "Same folds as b2-13 (the 61 features start in 2020/21; 1,520 matches).",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": [
+    "rps"
+  ],
+  "decision_rule": "Primary, per variant: pooled development log-loss difference variant minus odds_elo_poisson_from_2020. With six variants, an unadjusted 95% CI entirely below zero is treated as exploratory: it does not change production and triggers a separate pre-registered confirmatory test of that one variant against the full-history production model odds_elo_poisson_diag on data not used here. If no variant's CI lies entirely below zero, the autoencoder line is closed and production is unchanged. Secondary (descriptive): each variant minus odds_elo_poisson_ae (does the change improve the b2-13 network?), minus odds_elo_poisson_diag and minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Six unadjusted comparisons on the same 1,520 matches (if no variant truly helps, at most about a one-in-seven chance, 1 - 0.975^6, that at least one CI lies entirely below zero by luck; less, because the variants are correlated); a Bonferroni reading would need 99.2% intervals, which the harness does not compute. One value per setting (dropout 0.2, latent 2/4/16), not a search. Registered after b2-13's results were known. Fold 1 fits on 380 matches.",
+  "leak_probe": true,
+  "extra_comparisons": []
+}
