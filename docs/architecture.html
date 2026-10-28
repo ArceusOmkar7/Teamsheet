@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EPL Match and Player Prediction Engine: Architecture and Empirical Results</title>
-<meta name="description" content="Technical architecture, calibration methods, walk-forward validation, and empirical results for the Premier League machine learning prediction system.">
+<title>Teamsheet: Architecture and Evaluation</title>
+<meta name="description" content="Current architecture, production match model, evaluation standard and pre-registered experiment results of the Teamsheet Premier League forecasting system (28 October 2026).">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -479,44 +479,46 @@
     .site-header { padding: 0 1.25rem; }
     .header-tabs a { padding: 0 0.6rem; font-size: 11.5px; }
   }
+  .code-block { white-space: pre-wrap; }
+  #experiments tbody td:first-child { white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
   }
 </style>
 </head>
 <body>
-<div style="border:2px solid #b42318;background:#fef3f2;color:#7a271a;padding:12px 16px;margin:12px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.5"><strong>Superseded (audit 2026-10-11).</strong> Numbers here predate the Phase A fixes (same-match squad leakage, missing 2025/26 player data, holdout-fitted temperature, Bet365 pre-closing odds labelled as closing, Phase 6 proxy features presented as SoccerNet/SkillCorner data). Current results: docs/benchmark_2025_2026.md (2025/26 holdout: ensemble 1.0402 log loss vs Bet365 pre-closing 1.0185).</div>
 
 <!-- Header -->
 <header class="site-header">
-  <a class="wordmark" href="#">EPL Pred <span>/ Phase 5 Production System</span></a>
+  <a class="wordmark" href="#">Teamsheet <span>/ Architecture and evaluation, 28 October 2026</span></a>
   <nav class="header-tabs">
-    <a href="#pipeline" class="active">Pipeline</a>
-    <a href="#architectures">Architectures</a>
-    <a href="#features">Features</a>
-    <a href="#ensemble">Ensemble</a>
-    <a href="#benchmarks">Benchmarks</a>
-    <a href="#inference">Inference</a>
+    <a href="#overview" class="active">Overview</a>
+    <a href="#system">System</a>
+    <a href="#model">Match model</a>
+    <a href="#evaluation">Evaluation</a>
+    <a href="#experiments">Experiments</a>
+    <a href="#limitations">Limitations</a>
   </nav>
 </header>
 
 <!-- Hero -->
 <section class="hero">
   <div class="hero-inner">
-    <div class="hero-badge">Phase 5 Production Release · EPL 2020–2025</div>
-    <h1>Quantitative Football<br><strong>Prediction Architecture</strong></h1>
+    <div class="hero-badge">Current implementation · production model since 28 October 2026</div>
+    <h1>Premier League match and player forecasts,<br><strong>measured against the betting market</strong></h1>
     <p class="hero-sub">
-      Multi-estimator system trained on 1,900 Premier League matches and 55,174 player records.
-      Combines symmetric oblivious decision trees, multi-task ordinal neural networks, simplex blending,
-      post-hoc temperature calibration, and decision-theoretic thresholding.
+      Teamsheet forecasts home win, draw and away win probabilities, expected goal difference and over/under 2.5 goals for
+      Premier League fixtures, plus appearance-conditional player projections. The match model is a Poisson score model
+      driven by one rating: an Elo that follows pre-match bookmaker odds. It was chosen in a pre-registered comparison and
+      is scored on a season it never saw, next to the market.
     </p>
     <div class="hero-stats">
-      <div class="hero-stat"><span class="num">68</span><span class="label">Tests passing</span></div>
-      <div class="hero-stat"><span class="num">61</span><span class="label">Model features</span></div>
-      <div class="hero-stat"><span class="num">0.9861</span><span class="label">Holdout log loss</span></div>
-      <div class="hero-stat"><span class="num">0.0292</span><span class="label">Calibrated ECE</span></div>
-      <div class="hero-stat"><span class="num">47.05%</span><span class="label">Macro F1</span></div>
-      <div class="hero-stat"><span class="num">0.9708</span><span class="label">Bet365 market benchmark</span></div>
+      <div class="hero-stat"><span class="num">1.0217</span><span class="label">2025/26 holdout log loss</span></div>
+      <div class="hero-stat"><span class="num">1.0185</span><span class="label">Bet365 pre-closing, same matches</span></div>
+      <div class="hero-stat"><span class="num">1.0402</span><span class="label">Previous ensemble</span></div>
+      <div class="hero-stat"><span class="num">7,980</span><span class="label">Verified matches, 2005/06–2025/26</span></div>
+      <div class="hero-stat"><span class="num">15</span><span class="label">Pre-registered experiments</span></div>
+      <div class="hero-stat"><span class="num" id="tests-count">228</span><span class="label">Automated tests passing</span></div>
     </div>
   </div>
 </section>
@@ -524,884 +526,434 @@
 <!-- Page Layout -->
 <div class="page-layout">
 
-  <!-- Sidebar Navigation -->
   <aside class="sidebar">
     <div class="nav-group">
       <div class="nav-group-label">System</div>
-      <a href="#pipeline">System Pipeline</a>
-      <a href="#data-sources">Data Ingestion</a>
+      <a href="#overview">Overview</a>
+      <a href="#system">Architecture</a>
+      <a href="#data">Data sources</a>
     </div>
     <div class="nav-group">
-      <div class="nav-group-label">Architectures</div>
-      <a href="#architectures">Level-0 Estimators</a>
-      <a href="#catboost">CatBoost Oblivious Trees</a>
-      <a href="#match-ordinal-net">MatchOrdinalNet</a>
-      <a href="#player-mlp">PlayerMLP Network</a>
+      <div class="nav-group-label">Models</div>
+      <a href="#model">Production match model</a>
+      <a href="#odds-elo">Odds-derived Elo</a>
+      <a href="#score-matrix">Poisson score matrix</a>
+      <a href="#players">Player projections</a>
     </div>
     <div class="nav-group">
-      <div class="nav-group-label">Features</div>
-      <a href="#features">61-Feature Matrix</a>
-      <a href="#tactical-depth">Tactical and Depth Signals</a>
+      <div class="nav-group-label">Evidence</div>
+      <a href="#evaluation">How models are judged</a>
+      <a href="#benchmark">2025/26 holdout benchmark</a>
+      <a href="#experiments">Pre-registered experiments</a>
+      <a href="#live">Live prospective test</a>
     </div>
     <div class="nav-group">
-      <div class="nav-group-label">Validation and Regularization</div>
-      <a href="#walk-forward">Walk-Forward Windows</a>
-      <a href="#regularization">Regularization Mandate</a>
-    </div>
-    <div class="nav-group">
-      <div class="nav-group-label">Ensemble and Calibration</div>
-      <a href="#ensemble">Simplex Blending</a>
-      <a href="#calibration">Temperature Calibration</a>
-      <a href="#thresholding">Draw Threshold Scaling</a>
-      <a href="#goal-diff">Conditioned Goal Difference</a>
-    </div>
-    <div class="nav-group">
-      <div class="nav-group-label">Evaluation</div>
-      <a href="#benchmarks">Match Benchmarks</a>
-      <a href="#player-benchmarks">Player Benchmarks</a>
-      <a href="#market-comparison">Market Efficiency</a>
-    </div>
-    <div class="nav-group">
-      <div class="nav-group-label">Production</div>
-      <a href="#inference">Inference Interface</a>
+      <div class="nav-group-label">Context</div>
+      <a href="#audit">What the audit changed</a>
+      <a href="#limitations">Limitations and next steps</a>
+      <a href="#running">Running it</a>
     </div>
   </aside>
 
-  <!-- Main Content -->
   <main class="content">
 
-    <!-- Section 01: System Pipeline -->
-    <section class="doc-section" id="pipeline">
-      <div class="section-label">01 · End-to-End System</div>
-      <h2>Production Prediction Pipeline</h2>
+    <!-- 01 Overview -->
+    <section class="doc-section" id="overview">
+      <div class="section-label">01 · Overview</div>
+      <h2>What the system does, and the headline result</h2>
       <p>
-        The prediction engine translates raw historical match records, fantasy performance logs, and public bookmaker odds
-        into calibrated probability distributions and continuous margin estimates. It executes in six distinct phases:
-        data synchronization, tabular feature engineering, Level-0 model prediction, convex simplex stacking, post-hoc calibration,
-        and decision-theoretic class selection.
+        For each fixture the backend returns 1X2 probabilities, fair decimal odds, expected goal difference, over/under 2.5
+        goals and, for each side, up to eleven players ranked by expected minutes with an impact score and goal-involvement
+        probability. A React interface shows these forecasts, the evidence behind them, an upcoming-fixture slate built
+        from official FPL fixtures, a data explorer and the benchmark tables.
       </p>
-
-      <div class="diagram-wrap">
-        <div class="diagram-title">System Architecture · Multi-Stage Information Flow</div>
-        <svg viewBox="0 0 920 380" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:920px;display:block;margin:auto">
-          <defs>
-            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L8,3 z" fill="rgba(255,255,255,0.4)"/>
-            </marker>
-            <marker id="arrow-teal" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L8,3 z" fill="#1eb8a0"/>
-            </marker>
-            <marker id="arrow-amber" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L8,3 z" fill="#e5a93c"/>
-            </marker>
-          </defs>
-
-          <!-- Raw Sources -->
-          <g id="sources">
-            <rect x="20" y="40" width="130" height="290" rx="6" fill="#13281c" stroke="#234a33" stroke-width="1.5"/>
-            <text x="85" y="65" fill="#e5a93c" font-size="11" font-weight="600" text-anchor="middle" font-family="IBM Plex Sans">DATA SOURCES</text>
-            
-            <rect x="32" y="85" width="106" height="50" rx="4" fill="#0c1a11" stroke="#234a33"/>
-            <text x="85" y="105" fill="#fff" font-size="10" font-weight="500" text-anchor="middle">FPL API</text>
-            <text x="85" y="122" fill="rgba(255,255,255,0.45)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">55k player logs</text>
-
-            <rect x="32" y="145" width="106" height="50" rx="4" fill="#0c1a11" stroke="#234a33"/>
-            <text x="85" y="165" fill="#fff" font-size="10" font-weight="500" text-anchor="middle">Football-Data</text>
-            <text x="85" y="182" fill="rgba(255,255,255,0.45)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">1,900 matches</text>
-
-            <rect x="32" y="205" width="106" height="50" rx="4" fill="#0c1a11" stroke="#234a33"/>
-            <text x="85" y="225" fill="#fff" font-size="10" font-weight="500" text-anchor="middle">Understat</text>
-            <text x="85" y="242" fill="rgba(255,255,255,0.45)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">xG / xA metrics</text>
-
-            <rect x="32" y="265" width="106" height="50" rx="4" fill="#0c1a11" stroke="#234a33"/>
-            <text x="85" y="285" fill="#fff" font-size="10" font-weight="500" text-anchor="middle">Weather & Odds</text>
-            <text x="85" y="302" fill="rgba(255,255,255,0.45)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">Open-Meteo, B365</text>
-          </g>
-
-          <!-- Connector 1 -->
-          <line x1="150" y1="185" x2="190" y2="185" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
-
-          <!-- Feature Matrix -->
-          <g id="features-box">
-            <rect x="195" y="60" width="140" height="250" rx="6" fill="#13281c" stroke="#1eb8a0" stroke-width="1.5"/>
-            <text x="265" y="85" fill="#1eb8a0" font-size="11" font-weight="600" text-anchor="middle" font-family="IBM Plex Sans">FEATURE MATRIX</text>
-            <text x="265" y="102" fill="rgba(255,255,255,0.5)" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">61 Canonical Signals</text>
-
-            <rect x="207" y="115" width="116" height="38" rx="4" fill="#0c1a11"/>
-            <text x="265" y="132" fill="#fff" font-size="9.5" text-anchor="middle">Dynamic Elo</text>
-            <text x="265" y="145" fill="rgba(255,255,255,0.4)" font-size="8" font-family="IBM Plex Mono" text-anchor="middle">home, away, gap</text>
-
-            <rect x="207" y="160" width="116" height="38" rx="4" fill="#0c1a11"/>
-            <text x="265" y="177" fill="#fff" font-size="9.5" text-anchor="middle">Rolling Form</text>
-            <text x="265" y="190" fill="rgba(255,255,255,0.4)" font-size="8" font-family="IBM Plex Mono" text-anchor="middle">points, goals, xG</text>
-
-            <rect x="207" y="205" width="116" height="38" rx="4" fill="#0c1a11"/>
-            <text x="265" y="222" fill="#fff" font-size="9.5" text-anchor="middle">Expected XI Aggs</text>
-            <text x="265" y="235" fill="rgba(255,255,255,0.4)" font-size="8" font-family="IBM Plex Mono" text-anchor="middle">attack, defense, stars</text>
-
-            <rect x="207" y="250" width="116" height="45" rx="4" fill="#0c1a11"/>
-            <text x="265" y="267" fill="#fff" font-size="9.5" text-anchor="middle">Tactical Differentials</text>
-            <text x="265" y="282" fill="rgba(255,255,255,0.4)" font-size="8" font-family="IBM Plex Mono" text-anchor="middle">corners, fatigue, bench</text>
-          </g>
-
-          <!-- Connector 2 (fan out) -->
-          <g stroke="rgba(255,255,255,0.25)" stroke-width="1.2">
-            <line x1="335" y1="185" x2="380" y2="70" marker-end="url(#arrow)"/>
-            <line x1="335" y1="185" x2="380" y2="145" marker-end="url(#arrow)"/>
-            <line x1="335" y1="185" x2="380" y2="225" marker-end="url(#arrow)"/>
-            <line x1="335" y1="185" x2="380" y2="305" marker-end="url(#arrow)"/>
-          </g>
-
-          <!-- Level-0 Estimators -->
-          <g id="models">
-            <!-- CatBoost -->
-            <rect x="385" y="45" width="150" height="52" rx="5" fill="#183424" stroke="#e5a93c" stroke-width="1.5"/>
-            <text x="460" y="65" fill="#e5a93c" font-size="10.5" font-weight="600" text-anchor="middle">CatBoost (77.1%)</text>
-            <text x="460" y="82" fill="rgba(255,255,255,0.5)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">depth 2, l2=9.9</text>
-
-            <!-- XGBoost -->
-            <rect x="385" y="120" width="150" height="52" rx="5" fill="#183424" stroke="#234a33" stroke-width="1.2"/>
-            <text x="460" y="140" fill="#fff" font-size="10.5" font-weight="600" text-anchor="middle">XGBoost (10.5%)</text>
-            <text x="460" y="157" fill="rgba(255,255,255,0.5)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">depth 2, l1=1.45, l2=4.94</text>
-
-            <!-- MatchOrdinalNet -->
-            <rect x="385" y="195" width="150" height="58" rx="5" fill="#183424" stroke="#1eb8a0" stroke-width="1.5"/>
-            <text x="460" y="215" fill="#1eb8a0" font-size="10.5" font-weight="600" text-anchor="middle">MatchOrdinalNet (8.6%)</text>
-            <text x="460" y="232" fill="rgba(255,255,255,0.5)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">61→64→32 (7-cls margin)</text>
-            <text x="460" y="244" fill="rgba(255,255,255,0.35)" font-size="7.5" font-family="IBM Plex Mono" text-anchor="middle">LayerNorm + GELU</text>
-
-            <!-- LightGBM -->
-            <rect x="385" y="280" width="150" height="52" rx="5" fill="#183424" stroke="#234a33" stroke-width="1.2"/>
-            <text x="460" y="300" fill="#fff" font-size="10.5" font-weight="600" text-anchor="middle">LightGBM (3.9%)</text>
-            <text x="460" y="317" fill="rgba(255,255,255,0.5)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">depth 2, leaves=4</text>
-          </g>
-
-          <!-- Connector 3 (fan in) -->
-          <g stroke="rgba(255,255,255,0.25)" stroke-width="1.2">
-            <line x1="535" y1="70" x2="575" y2="185" marker-end="url(#arrow)"/>
-            <line x1="535" y1="145" x2="575" y2="185" marker-end="url(#arrow)"/>
-            <line x1="535" y1="225" x2="575" y2="185" marker-end="url(#arrow)"/>
-            <line x1="535" y1="305" x2="575" y2="185" marker-end="url(#arrow)"/>
-          </g>
-
-          <!-- Simplex Stacker & Calibrator -->
-          <g id="ensemble-calib">
-            <rect x="580" y="90" width="150" height="190" rx="6" fill="#13281c" stroke="#e5a93c" stroke-width="1.5"/>
-            <text x="655" y="115" fill="#e5a93c" font-size="11" font-weight="600" text-anchor="middle">ENSEMBLE STACK</text>
-
-            <rect x="592" y="130" width="126" height="42" rx="4" fill="#0c1a11"/>
-            <text x="655" y="148" fill="#fff" font-size="9.5" text-anchor="middle">Simplex Optimizer</text>
-            <text x="655" y="162" fill="rgba(255,255,255,0.4)" font-size="8" font-family="IBM Plex Mono" text-anchor="middle">argmin NLL on simplex</text>
-
-            <rect x="592" y="180" width="126" height="42" rx="4" fill="#0c1a11"/>
-            <text x="655" y="198" fill="#1eb8a0" font-size="9.5" text-anchor="middle">Temperature Scaler</text>
-            <text x="655" y="212" fill="rgba(255,255,255,0.4)" font-size="8" font-family="IBM Plex Mono" text-anchor="middle">T* = 1.1056 (ECE 0.029)</text>
-
-            <rect x="592" y="230" width="126" height="38" rx="4" fill="#0c1a11"/>
-            <text x="655" y="247" fill="#e5a93c" font-size="9.5" text-anchor="middle">Draw Threshold</text>
-            <text x="655" y="260" fill="rgba(255,255,255,0.4)" font-size="8" font-family="IBM Plex Mono" text-anchor="middle">alpha = 1.70 (F1 47.1%)</text>
-          </g>
-
-          <!-- Connector 4 -->
-          <line x1="730" y1="185" x2="765" y2="185" stroke="#e5a93c" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
-
-          <!-- Output Tier -->
-          <g id="output-tier">
-            <rect x="770" y="70" width="135" height="230" rx="6" fill="#183424" stroke="#234a33" stroke-width="1.5"/>
-            <text x="837" y="95" fill="#fff" font-size="11" font-weight="600" text-anchor="middle">OUTPUT TIERS</text>
-
-            <rect x="780" y="110" width="115" height="50" rx="4" fill="#0c1a11"/>
-            <text x="837" y="128" fill="#1eb8a0" font-size="9" text-anchor="middle">Calibrated Odds</text>
-            <text x="837" y="142" fill="rgba(255,255,255,0.7)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">P(H) / P(D) / P(A)</text>
-            <text x="837" y="153" fill="rgba(255,255,255,0.4)" font-size="7.5" font-family="IBM Plex Mono" text-anchor="middle">Fair bookmaker lines</text>
-
-            <rect x="780" y="168" width="115" height="55" rx="4" fill="#0c1a11"/>
-            <text x="837" y="186" fill="#e5a93c" font-size="9" text-anchor="middle">Two-Stage GD</text>
-            <text x="837" y="200" fill="rgba(255,255,255,0.7)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">Goal Difference</text>
-            <text x="837" y="213" fill="rgba(255,255,255,0.4)" font-size="7.5" font-family="IBM Plex Mono" text-anchor="middle">MAE: 1.304, r: 0.459</text>
-
-            <rect x="780" y="231" width="115" height="55" rx="4" fill="#0c1a11"/>
-            <text x="837" y="249" fill="#fff" font-size="9" text-anchor="middle">Discrete Decision</text>
-            <text x="837" y="263" fill="rgba(255,255,255,0.7)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">Argmax with alpha</text>
-            <text x="837" y="276" fill="rgba(255,255,255,0.4)" font-size="7.5" font-family="IBM Plex Mono" text-anchor="middle">Draw recall: 20.4%</text>
-          </g>
-        </svg>
-      </div>
-
+      <p>
+        The research question behind the current design was simple: <em>what, if anything, adds information to the
+        bookmaker's pre-match price?</em> Fifteen pre-registered experiments (section 07) answered it mostly in the negative.
+        No rating, squad value, learner or context variable beat de-vigged Bet365 pre-closing odds. Without odds as an
+        input, the best model is a Poisson score model on an Elo rating that follows past pre-match odds. It replaced a
+        61-feature tree ensemble.
+      </p>
       <div class="callout">
-        <strong>Deterministic chronological isolation:</strong> At no stage does any feature or model parameter observe
-        future data. All scalers, tree estimators, neural network parameters, temperature scalers, and simplex weights
-        are trained strictly on historical seasons preceding the target matchweek.
+        <strong>Headline (2025/26 holdout, 380 matches, never used for any choice):</strong> production score model 1.0217
+        log loss; Bet365 pre-closing 1.0185 (difference +0.0032, 95% interval −0.0084 to +0.0142, so not distinguishable);
+        previous ensemble 1.0402. On the development seasons the score model beat the ensemble by 0.0234 (0.0119 to 0.0358).
       </div>
     </section>
 
-    <!-- Section 02: Architectures -->
-    <hr class="section-rule" id="architectures">
-    <section class="doc-section">
-      <div class="section-label">02 · Model Architectures</div>
-      <h2>Level-0 Estimator Suite</h2>
+    <!-- 02 Architecture -->
+    <section class="doc-section" id="system">
+      <div class="section-label">02 · Architecture</div>
+      <h2>Components and data flow</h2>
       <p>
-        Tabular football outcomes have a low signal-to-noise ratio: single matches are influenced by referee calls,
-        red cards, and finishing variance. Using deep unregularized models on 1,900 fixtures leads to rapid overfitting.
-        The production system pairs three heavily regularized gradient-boosted tree families with an ordinal neural network.
-      </p>
-
-      <h3 id="catboost">1. CatBoost Classifier</h3>
-      <p>
-        CatBoost builds symmetric (oblivious) decision trees where every node at the same tree depth applies the exact same split condition.
-        This provides strong structural regularization that resists overfitting on small tabular datasets.
-      </p>
-      <div class="code-block">
-<span class="c"># Production CatBoost parameters (src/models/train_match_models.py)</span>
-CatBoostClassifier(
-    iterations=<span class="s">350</span>,
-    depth=<span class="s">2</span>,                       <span class="c"># Shallow depth limits interaction order</span>
-    learning_rate=<span class="s">0.028</span>,
-    l2_leaf_reg=<span class="s">9.90</span>,                <span class="c"># Heavy L2 penalty on leaf values</span>
-    loss_function=<span class="s">'MultiClass'</span>,
-    random_seed=<span class="s">42</span>,
-    verbose=<span class="s">False</span>
-)</div>
-
-      <h3 id="match-ordinal-net">2. MatchOrdinalNet (Deep Ordinal Architecture)</h3>
-      <p>
-        Standard cross-entropy treats all classification mistakes equally: mistaking a home win for a draw incurs the same
-        penalty as mistaking a home win for an away win. MatchOrdinalNet introduces an auxiliary goal margin head across 7 discrete
-        margin buckets: -3 or worse, -2, -1, 0 (draw), +1, +2, +3 or better.
+        Python (FastAPI, pandas, scikit-learn, SciPy) serves a React + Vite + TypeScript frontend. Data are regenerated
+        from public sources by the ingestion pipeline and are not stored in git. Model artifacts are versioned in
+        <code>models/</code>.
       </p>
 
       <div class="diagram-wrap">
-        <div class="diagram-title">MatchOrdinalNet · Dual-Head Ordinal Architecture</div>
-        <svg viewBox="0 0 880 440" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:880px;display:block;margin:auto">
-          <!-- Input -->
-          <rect x="30" y="160" width="100" height="100" rx="6" fill="#13281c" stroke="#1eb8a0" stroke-width="1.5"/>
-          <text x="80" y="200" fill="#1eb8a0" font-size="11" font-weight="600" text-anchor="middle">Input Vector</text>
-          <text x="80" y="218" fill="#fff" font-size="13" font-family="IBM Plex Mono" text-anchor="middle">x ∈ ℝ⁶¹</text>
-          <text x="80" y="235" fill="rgba(255,255,255,0.4)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">StandardScaled</text>
-
-          <!-- Arrow 1 -->
-          <line x1="130" y1="210" x2="190" y2="210" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
-
-          <!-- Hidden 1 -->
-          <rect x="195" y="140" width="130" height="140" rx="6" fill="#183424" stroke="#234a33" stroke-width="1.5"/>
-          <text x="260" y="170" fill="#e5a93c" font-size="11" font-weight="600" text-anchor="middle">Dense Layer 1</text>
-          <text x="260" y="190" fill="#fff" font-size="12" font-family="IBM Plex Mono" text-anchor="middle">Linear(61 → 64)</text>
-          <text x="260" y="212" fill="rgba(255,255,255,0.7)" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">LayerNorm(64)</text>
-          <text x="260" y="228" fill="#1eb8a0" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">GELU Activation</text>
-          <text x="260" y="244" fill="rgba(255,255,255,0.5)" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">Dropout(0.25)</text>
-
-          <!-- Arrow 2 -->
-          <line x1="325" y1="210" x2="385" y2="210" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
-
-          <!-- Hidden 2 -->
-          <rect x="390" y="140" width="130" height="140" rx="6" fill="#183424" stroke="#234a33" stroke-width="1.5"/>
-          <text x="455" y="170" fill="#e5a93c" font-size="11" font-weight="600" text-anchor="middle">Dense Layer 2</text>
-          <text x="455" y="190" fill="#fff" font-size="12" font-family="IBM Plex Mono" text-anchor="middle">Linear(64 → 32)</text>
-          <text x="455" y="212" fill="rgba(255,255,255,0.7)" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">LayerNorm(32)</text>
-          <text x="455" y="228" fill="#1eb8a0" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">GELU Activation</text>
-          <text x="455" y="244" fill="rgba(255,255,255,0.5)" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">Dropout(0.25)</text>
-
-          <!-- Bifurcation Arrows -->
-          <path d="M 520 200 L 560 200 L 590 120 L 620 120" fill="none" stroke="#e5a93c" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
-          <path d="M 520 220 L 560 220 L 590 300 L 620 300" fill="none" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
-
-          <!-- Head 1: 3-class outcome -->
-          <rect x="625" y="65" width="220" height="110" rx="6" fill="#13281c" stroke="#e5a93c" stroke-width="1.5"/>
-          <text x="735" y="92" fill="#e5a93c" font-size="11.5" font-weight="600" text-anchor="middle">Head 1: Match Outcome</text>
-          <text x="735" y="112" fill="#fff" font-size="11" font-family="IBM Plex Mono" text-anchor="middle">Linear(32 → 3 logits)</text>
-          <text x="735" y="132" fill="rgba(255,255,255,0.7)" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">Classes: [Home, Draw, Away]</text>
-          <text x="735" y="148" fill="#1eb8a0" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">Loss: CrossEntropy(smoothing=0.05)</text>
-
-          <!-- Head 2: 7-class discrete margin -->
-          <rect x="625" y="245" width="220" height="120" rx="6" fill="#13281c" stroke="#1eb8a0" stroke-width="1.5"/>
-          <text x="735" y="272" fill="#1eb8a0" font-size="11.5" font-weight="600" text-anchor="middle">Head 2: Goal Margin (Auxiliary)</text>
-          <text x="735" y="292" fill="#fff" font-size="11" font-family="IBM Plex Mono" text-anchor="middle">Linear(32 → 7 logits)</text>
-          <text x="735" y="312" fill="rgba(255,255,255,0.7)" font-size="8.5" font-family="IBM Plex Mono" text-anchor="middle">Buckets: [-3, -2, -1, 0, +1, +2, +3]</text>
-          <text x="735" y="328" fill="#e5a93c" font-size="9" font-family="IBM Plex Mono" text-anchor="middle">Loss: CrossEntropyLoss</text>
-          <text x="735" y="344" fill="rgba(255,255,255,0.4)" font-size="8" font-family="IBM Plex Mono" text-anchor="middle">Weight: λ = 0.35</text>
-
-          <!-- Composite Loss formula -->
-          <text x="735" y="410" fill="rgba(255,255,255,0.55)" font-size="11" font-family="IBM Plex Mono" text-anchor="middle">Composite Loss: L = L_outcome + 0.35 × L_margin</text>
+        <div class="diagram-title">Data flow · sources to interface</div>
+        <svg viewBox="0 0 920 360" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:920px;display:block;margin:auto" role="img" aria-label="Data flows from public sources through ingestion into the match model, player projections and the live evaluation ledger, then to the API and interface.">
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1eb8a0"/></marker>
+          </defs>
+          <rect x="16" y="24" width="168" height="312" rx="6" fill="#13281c" stroke="#234a33"/>
+          <text x="100" y="48" fill="#e5a93c" font-size="11" font-weight="600" text-anchor="middle">PUBLIC SOURCES</text>
+          <g font-size="11" fill="#fff" text-anchor="middle">
+            <rect x="30" y="62" width="140" height="44" rx="4" fill="#0c1a11" stroke="#234a33"/><text x="100" y="81">Football-Data.co.uk</text><text x="100" y="97" font-size="10" fill="rgba(255,255,255,0.55)">results, odds, referees</text>
+            <rect x="30" y="114" width="140" height="44" rx="4" fill="#0c1a11" stroke="#234a33"/><text x="100" y="133">Understat</text><text x="100" y="149" font-size="10" fill="rgba(255,255,255,0.55)">xG, player match logs</text>
+            <rect x="30" y="166" width="140" height="44" rx="4" fill="#0c1a11" stroke="#234a33"/><text x="100" y="185">FPL API</text><text x="100" y="201" font-size="10" fill="rgba(255,255,255,0.55)">fixtures, squads</text>
+            <rect x="30" y="218" width="140" height="44" rx="4" fill="#0c1a11" stroke="#234a33"/><text x="100" y="237">Open-Meteo</text><text x="100" y="253" font-size="10" fill="rgba(255,255,255,0.55)">kick-off weather</text>
+            <rect x="30" y="270" width="140" height="44" rx="4" fill="#0c1a11" stroke="#234a33"/><text x="100" y="289">Transfermarkt</text><text x="100" y="305" font-size="10" fill="rgba(255,255,255,0.55)">research only</text>
+          </g>
+          <line x1="184" y1="180" x2="222" y2="180" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arr)"/>
+          <rect x="226" y="104" width="180" height="152" rx="6" fill="#13281c" stroke="#234a33"/>
+          <text x="316" y="128" fill="#e5a93c" font-size="11" font-weight="600" text-anchor="middle">INGESTION</text>
+          <g font-size="11" fill="#fff" text-anchor="middle">
+            <text x="316" y="152">update_pipeline.py</text>
+            <text x="316" y="172" font-size="10" fill="rgba(255,255,255,0.55)">validators + content hashes</text>
+            <text x="316" y="196">live snapshots</text>
+            <text x="316" y="216" font-size="10" fill="rgba(255,255,255,0.55)">hash-checked manifests</text>
+            <text x="316" y="238" font-size="10" fill="rgba(255,255,255,0.55)">exact club aliases, no fuzzing</text>
+          </g>
+          <line x1="406" y1="150" x2="466" y2="78" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="406" y1="180" x2="466" y2="180" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="406" y1="210" x2="466" y2="282" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arr)"/>
+          <g font-size="11" fill="#fff" text-anchor="middle">
+            <rect x="470" y="40" width="200" height="76" rx="6" fill="#183424" stroke="#e5a93c"/>
+            <text x="570" y="62" fill="#e5a93c" font-weight="600">MATCH MODEL</text>
+            <text x="570" y="82">odds Elo → Poisson scores</text>
+            <text x="570" y="100" font-size="10" fill="rgba(255,255,255,0.55)">score_model.py (production)</text>
+            <rect x="470" y="142" width="200" height="76" rx="6" fill="#183424" stroke="#234a33"/>
+            <text x="570" y="164" fill="#e5a93c" font-weight="600">PLAYER PROJECTIONS</text>
+            <text x="570" y="184">LightGBM + rolling means</text>
+            <text x="570" y="202" font-size="10" fill="rgba(255,255,255,0.55)">player_projection.py</text>
+            <rect x="470" y="244" width="200" height="76" rx="6" fill="#183424" stroke="#234a33"/>
+            <text x="570" y="266" fill="#e5a93c" font-weight="600">LIVE LEDGER</text>
+            <text x="570" y="286">frozen xG-Poisson protocol</text>
+            <text x="570" y="304" font-size="10" fill="rgba(255,255,255,0.55)">append-only SQLite</text>
+          </g>
+          <line x1="670" y1="78" x2="728" y2="160" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="670" y1="180" x2="728" y2="180" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="670" y1="282" x2="728" y2="200" stroke="#1eb8a0" stroke-width="1.5" marker-end="url(#arr)"/>
+          <rect x="732" y="120" width="172" height="120" rx="6" fill="#13281c" stroke="#234a33"/>
+          <text x="818" y="144" fill="#e5a93c" font-size="11" font-weight="600" text-anchor="middle">SERVING</text>
+          <g font-size="11" fill="#fff" text-anchor="middle">
+            <text x="818" y="168">FastAPI :8000</text>
+            <text x="818" y="188" font-size="10" fill="rgba(255,255,255,0.55)">predict_fixture.py</text>
+            <text x="818" y="212">React UI :5173</text>
+            <text x="818" y="228" font-size="10" fill="rgba(255,255,255,0.55)">Teamsheet</text>
+          </g>
         </svg>
       </div>
 
-      <p>
-        The shared bottleneck enforces representation sharing: the lower layers must capture team strength differentials
-        that simultaneously explain discrete match outcomes and granular goal margins.
-      </p>
-
-      <h3 id="player-mlp">3. PlayerMLP Multi-Task Architecture</h3>
-      <p>
-        Predicting individual player performances on 55,174 player-match observations. PlayerMLP uses a shared 3-layer
-        bottleneck with LayerNorm and GELU, feeding three simultaneous decoders:
-      </p>
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr><th>Task Head</th><th>Target Variable</th><th>Loss Function</th><th>Empirical Holdout Result</th></tr>
-          </thead>
+          <thead><tr><th>Component</th><th>File</th><th>Responsibility</th></tr></thead>
           <tbody>
-            <tr><td>Performance Score</td><td>FPL Fantasy Points</td><td>Huber Loss (δ = 1.0)</td><td>MAE: 1.135, Spearman r: 0.492</td></tr>
-            <tr><td>Playing Time</td><td>Expected Minutes [0..90]</td><td>Huber Loss (δ = 1.0)</td><td>Starter precision: 88.4%</td></tr>
-            <tr><td>Goal Involvement</td><td>Binary Goal/Assist [0, 1]</td><td>BCEWithLogitsLoss</td><td>ROC-AUC: 0.768</td></tr>
+            <tr><td>Ingestion</td><td><code>src/data_collection/update_pipeline.py</code></td><td>Daily delta fetch of results, odds, xG, player logs, FPL squads and weather; HTTP validators tied to content hashes; explicit coverage and failure states</td></tr>
+            <tr><td>Verified history</td><td><code>src/data_collection/historical_backfill.py</code></td><td>2005/06–2025/26 results, odds and xG with exact club aliases; date-disputed xG excluded</td></tr>
+            <tr><td>Match model</td><td><code>src/models/score_model.py</code></td><td>Odds-derived Elo and Poisson score matrix; persisted fit in <code>models/score_model.json</code></td></tr>
+            <tr><td>Player projections</td><td><code>src/models/player_projection.py</code></td><td>Appearance-conditional minutes, contribution index and goal involvement; current squads from the FPL snapshot</td></tr>
+            <tr><td>Inference</td><td><code>src/models/predict_fixture.py</code></td><td>Builds a prediction card for a custom pairing or a stored match</td></tr>
+            <tr><td>Upcoming slate</td><td><code>src/pipeline/fixture_pipeline.py</code></td><td>Unplayed FPL fixtures with a future kickoff from the newest complete, hash-validated snapshot</td></tr>
+            <tr><td>Benchmark</td><td><code>src/models/benchmark.py</code></td><td>Canonical holdout scoring with paired bootstrap intervals → <code>docs/benchmark_2025_2026.md</code></td></tr>
+            <tr><td>Experiment harness</td><td><code>experiments/b2_harness.py</code></td><td>Pre-registered walk-forward experiments with leak probe and block bootstrap</td></tr>
+            <tr><td>Live evaluation</td><td><code>src/pipeline/live_evaluation.py</code></td><td>Immutable first-forecast ledger under a frozen protocol (hash-pinned, not edited)</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- Section 03: Feature Engineering -->
-    <hr class="section-rule" id="features">
-    <section class="doc-section">
-      <div class="section-label">03 · Features</div>
-      <h2>The 61-Feature Matrix</h2>
-      <p>
-        Feature selection was conducted through walk-forward mutual information ranking, collinearity variance inflation factor
-        filtering, and ablation testing. The final canonical vector contains 61 numerical features.
-      </p>
-
+    <!-- 03 Data -->
+    <section class="doc-section" id="data">
+      <div class="section-label">03 · Data</div>
+      <h2>Sources and coverage</h2>
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr><th>Group</th><th>Count</th><th>Primary Features</th><th>Information Source</th></tr>
-          </thead>
+          <thead><tr><th>Source</th><th>Coverage</th><th>Used for</th></tr></thead>
           <tbody>
-            <tr>
-              <td>Dynamic Elo</td>
-              <td>3</td>
-              <td><code>home_team_elo</code>, <code>away_team_elo</code>, <code>elo_diff</code></td>
-              <td>Match results with margin-adjusted K-factor and venue adjustment (+65 home Elo)</td>
-            </tr>
-            <tr>
-              <td>Rolling Form</td>
-              <td>20</td>
-              <td>Points, goals scored/conceded, xG for/against, shots, clean sheets (5-match rolling, overall and venue-specific)</td>
-              <td>Football-Data.co.uk and Understat historical logs</td>
-            </tr>
-            <tr>
-              <td>Schedule and Rest</td>
-              <td>7</td>
-              <td><code>rest_days</code>, <code>rest_days_diff</code>, match congestion counts (last 7 and 14 days)</td>
-              <td>Official fixture schedule timestamps</td>
-            </tr>
-            <tr>
-              <td>Weather Context</td>
-              <td>3</td>
-              <td><code>weather_temp_c</code>, <code>weather_rain</code>, <code>weather_wind_kmh</code></td>
-              <td>Open-Meteo Historical Weather API at stadium coordinates</td>
-            </tr>
-            <tr>
-              <td>Calendar</td>
-              <td>1</td>
-              <td><code>matchweek</code> (1 to 38)</td>
-              <td>Fixture progression marker</td>
-            </tr>
-            <tr>
-              <td>Expected XI Aggregations</td>
-              <td>18</td>
-              <td>Attacking score, defensive score, creativity score, set-piece score, starter availability rate, rotation index, tactical matchup clashes</td>
-              <td>Aggregated from historical player performance ratings and availability statuses</td>
-            </tr>
-            <tr class="highlight">
-              <td>Tactical and Depth Signals</td>
-              <td>9</td>
-              <td>Corner differentials, set-piece edge, foul volume, shot-on-target efficiency, starter fatigue load, bench quality, star player absences, Elo-rest interaction, attack dominance ratio</td>
-              <td>Engineered tactical differentials (Phase 5 additions)</td>
-            </tr>
+            <tr><td>Football-Data.co.uk</td><td>7,980 matches 2005/06–2025/26 plus the current season (80 played)</td><td>Results; Bet365 pre-closing odds (collected Friday/Tuesday), closing and market-average odds; referees</td></tr>
+            <tr><td>Understat</td><td>Team xG for 4,534 matches from 2014/15; 69,125 player-match rows from 2020/21</td><td>Player projections, xG experiments, starting XIs for player ratings</td></tr>
+            <tr><td>FPL API</td><td>Current fixtures (380) with kickoff times and current squads</td><td>Upcoming slate, squad membership, settlement cross-check</td></tr>
+            <tr><td>Open-Meteo archive</td><td>Kick-off weather for 2,360 matches from 2020/21</td><td>Weather experiment only</td></tr>
+            <tr><td>Transfermarkt</td><td>Squad values 2005/06–2026/27</td><td>Squad-value experiment only. The site's terms forbid scraping and ML use; collected on the user's decision for educational use</td></tr>
           </tbody>
         </table>
       </div>
-
-      <h3 id="tactical-depth">The 9 Tactical, Fatigue, and Depth Differentials</h3>
-      <p>
-        These 9 signals capture game-state dynamics that standard rolling goals and Elo ratings miss:
-      </p>
-      <div class="code-block">
-<span class="c"># Canonical Tactical Differentials (src/features/match_features.py)</span>
-1. <span class="fn">corners_diff_last_5</span>          = home_corners_for_last_5 - away_corners_for_last_5
-2. <span class="fn">set_piece_corner_edge_home</span>   = home_expected_set_piece * away_corners_conceded_last_5
-3. <span class="fn">fouls_diff_last_5</span>            = home_fouls_for_last_5 - away_fouls_for_last_5
-4. <span class="fn">sot_ratio_diff_last_5</span>        = home_sot_efficiency - away_sot_efficiency
-5. <span class="fn">starter_fatigue_diff_14d</span>     = home_matches_14d - away_matches_14d
-6. <span class="fn">bench_quality_diff</span>           = home_bench_avg_rating - away_bench_avg_rating
-7. <span class="fn">star_absence_diff</span>            = home_top3_points_missing - away_top3_points_missing
-8. <span class="fn">elo_x_rest_diff</span>              = (home_elo * home_rest) - (away_elo * away_rest)
-9. <span class="fn">attack_dominance_ratio</span>       = (home_attack_score + 1e-4) / (away_defense_score + 1e-4)</div>
-    </section>
-
-    <!-- Section 04: Validation and Regularization -->
-    <hr class="section-rule" id="walk-forward">
-    <section class="doc-section">
-      <div class="section-label">04 · Validation & Regularization</div>
-      <h2>Walk-Forward Validation Windows</h2>
-      <p>
-        Standard k-fold cross validation shuffles samples randomly, introducing look-ahead bias: a model trained on matchweek 30
-        would evaluate on matchweek 5 of the same season. The evaluation harness enforces an expanding chronological window
-        across five consecutive Premier League seasons.
-      </p>
-
-      <div class="diagram-wrap">
-        <div class="diagram-title">Walk-Forward Temporal Partitioning (1,900 Matches)</div>
-        <svg viewBox="0 0 840 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:840px;display:block;margin:auto">
-          <!-- Season Headers -->
-          <g fill="rgba(255,255,255,0.4)" font-size="10" font-family="IBM Plex Mono" text-anchor="middle">
-            <text x="110" y="24">2020/21 (380m)</text>
-            <text x="250" y="24">2021/22 (380m)</text>
-            <text x="390" y="24">2022/23 (380m)</text>
-            <text x="530" y="24">2023/24 (380m)</text>
-            <text x="690" y="24">2024/25 Holdout (380m)</text>
-          </g>
-
-          <!-- Dividers -->
-          <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
-            <line x1="180" y1="35" x2="180" y2="225"/>
-            <line x1="320" y1="35" x2="320" y2="225"/>
-            <line x1="460" y1="35" x2="460" y2="225"/>
-            <line x1="600" y1="35" x2="600" y2="225"/>
-          </g>
-
-          <!-- Labels -->
-          <g fill="rgba(255,255,255,0.5)" font-size="10" font-family="IBM Plex Mono">
-            <text x="15" y="60">Fold 1</text>
-            <text x="15" y="105">Fold 2</text>
-            <text x="15" y="150">Fold 3</text>
-            <text x="15" y="195">Holdout</text>
-          </g>
-
-          <!-- Fold 1 -->
-          <rect x="50" y="45" width="125" height="24" rx="3" fill="#1eb8a0" fill-opacity="0.25" stroke="#1eb8a0"/>
-          <text x="112" y="61" fill="#1eb8a0" font-size="9" text-anchor="middle">Train (380)</text>
-          <rect x="185" y="45" width="125" height="24" rx="3" fill="#e5a93c" fill-opacity="0.25" stroke="#e5a93c"/>
-          <text x="247" y="61" fill="#e5a93c" font-size="9" text-anchor="middle">Val (380)</text>
-
-          <!-- Fold 2 -->
-          <rect x="50" y="90" width="265" height="24" rx="3" fill="#1eb8a0" fill-opacity="0.25" stroke="#1eb8a0"/>
-          <text x="182" y="106" fill="#1eb8a0" font-size="9" text-anchor="middle">Train (760)</text>
-          <rect x="325" y="90" width="125" height="24" rx="3" fill="#e5a93c" fill-opacity="0.25" stroke="#e5a93c"/>
-          <text x="387" y="106" fill="#e5a93c" font-size="9" text-anchor="middle">Val (380)</text>
-
-          <!-- Fold 3 (Ensemble tuning) -->
-          <rect x="50" y="135" width="405" height="24" rx="3" fill="#1eb8a0" fill-opacity="0.25" stroke="#1eb8a0"/>
-          <text x="252" y="151" fill="#1eb8a0" font-size="9" text-anchor="middle">Train (1,140)</text>
-          <rect x="465" y="135" width="125" height="24" rx="3" fill="#e5a93c" fill-opacity="0.25" stroke="#e5a93c"/>
-          <text x="527" y="151" fill="#e5a93c" font-size="9" text-anchor="middle">Val Season (380)</text>
-
-          <!-- Final Holdout Production -->
-          <rect x="50" y="180" width="545" height="24" rx="3" fill="#183424" stroke="#234a33" stroke-dasharray="4,2"/>
-          <text x="322" y="196" fill="rgba(255,255,255,0.7)" font-size="9" text-anchor="middle">Development Set (1,520 matches)</text>
-          <rect x="605" y="180" width="170" height="24" rx="3" fill="#d64045" fill-opacity="0.25" stroke="#d64045"/>
-          <text x="690" y="196" fill="#d64045" font-size="9.5" font-weight="600" text-anchor="middle">Holdout Test (380 matches)</text>
-        </svg>
-      </div>
-
-      <h3 id="regularization">The Regularization Mandate</h3>
-      <p>
-        In early testing with deeper models (depth 4 to 6), training log loss dropped to 0.72 while validation loss expanded
-        to 1.05. Small tabular datasets in sports require strong regularization constraints:
-      </p>
-      <div class="metric-grid">
-        <div class="metric-card">
-          <div class="metric-name">Tree Depth</div>
-          <div class="metric-val good">2</div>
-          <div class="metric-desc">Shallow trees prevent 3rd+ order interaction noise</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-name">CatBoost L2 Reg</div>
-          <div class="metric-val good">9.90</div>
-          <div class="metric-desc">Heavy leaf regularization penalizes extreme weights</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-name">XGBoost Penalties</div>
-          <div class="metric-val good">1.45 / 4.94</div>
-          <div class="metric-desc">Optuna-tuned L1 (alpha) and L2 (lambda) penalties</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-name">NN Dropout Rate</div>
-          <div class="metric-val good">0.25</div>
-          <div class="metric-desc">Applied after each LayerNorm layer</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 05: Ensemble and Calibration -->
-    <hr class="section-rule" id="ensemble">
-    <section class="doc-section">
-      <div class="section-label">05 · Ensemble & Calibration</div>
-      <h2>Convex Simplex Blending & Calibration</h2>
-      <p>
-        The production system combines its four Level-0 models through a convex combination on the probability simplex.
-        Weights are learned by minimizing multi-class cross entropy on out-of-fold validation predictions using Sequential
-        Least Squares Programming (SLSQP).
-      </p>
-
-      <div class="metric-grid">
-        <div class="metric-card">
-          <div class="metric-name">CatBoost Weight</div>
-          <div class="metric-val good">77.06%</div>
-          <div class="metric-desc">Dominant estimator due to symmetric tree stability</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-name">XGBoost Weight</div>
-          <div class="metric-val">10.46%</div>
-          <div class="metric-desc">Complementary regularized gradient booster</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-name">MatchOrdinalNet</div>
-          <div class="metric-val">8.59%</div>
-          <div class="metric-desc">Neural ordinal representation diversity</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-name">LightGBM Weight</div>
-          <div class="metric-val">3.90%</div>
-          <div class="metric-desc">Histogram-based split coverage</div>
-        </div>
-      </div>
-
-      <h3 id="calibration">Temperature Scaling</h3>
-      <p>
-        Raw model ensembles output uncalibrated probabilities that tend to be overconfident near extremes.
-        Temperature scaling applies a single learned parameter T to the ensemble logits before the softmax activation:
-      </p>
-      <div class="code-block">
-<span class="c"># Post-hoc Temperature Scaling</span>
-P(y = c | z) = exp(z_c / T*) / ∑_k exp(z_k / T*)
-where T* = argmin_T NLL(z_val / T, y_val)  →  <span class="s">T* = 1.1056</span></div>
-
-      <div class="metric-grid">
-        <div class="metric-card">
-          <div class="metric-name">Pre-Calib ECE</div>
-          <div class="metric-val crit">0.0821</div>
-          <div class="metric-desc">Raw neural network output</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-name">Post-Calib ECE</div>
-          <div class="metric-val good">0.0292</div>
-          <div class="metric-desc">Simplex ensemble with T = 1.1056</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-name">Market ECE</div>
-          <div class="metric-val">0.0428</div>
-          <div class="metric-desc">Bet365 closing odds baseline</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-name">ECE Improvement</div>
-          <div class="metric-val good">−64.4%</div>
-          <div class="metric-desc">Error reduction relative to raw NN</div>
-        </div>
-      </div>
-
-      <h3 id="thresholding">Decision-Theoretic Draw Thresholding</h3>
-      <p>
-        Draws account for roughly 24% of Premier League match outcomes, but because draws are distributed broadly across
-        the probability simplex, standard argmax decision rules almost never predict a draw (draw recall = 0.0%).
-        A decision-theoretic multiplier α is applied exclusively to the draw posterior before discrete label assignment:
-      </p>
-      <div class="code-block">
-<span class="c"># Decision-theoretic label assignment (src/models/ensemble.py)</span>
-scaled_probs = [P_Home, <span class="s">α × P_Draw</span>, P_Away]
-predicted_outcome = argmax(scaled_probs)   <span class="c"># where α = 1.70</span></div>
-      <p>
-        This lifts holdout draw recall from 0.0% to 20.43% (and 30.5% in walk-forward validation), raising Macro F1
-        from 40.54% to 47.05%. The underlying probabilistic outputs remain calibrated and unmodified for fair odds calculation.
-      </p>
-
-      <h3 id="goal-diff">Two-Stage Conditioned Goal Difference Regressor</h3>
-      <p>
-        Instead of predicting continuous goal difference directly from raw tabular features, a two-stage conditioned architecture
-        is employed. Stage 1 generates the match outcome probabilities:
-      </p>
-      <div class="code-block">
-<span class="c"># Stage 2 feature augmentation</span>
-conditioned_features = [X_61feat, P_Home, P_Draw, P_Away, (P_Home - P_Away)]
-predicted_gd = LightGBMRegressor(conditioned_features)</div>
-      <p>
-        On the 2024/25 holdout season, this conditioned regressor achieves a Mean Absolute Error of <strong>1.304</strong>,
-        a Root Mean Squared Error of <strong>1.667</strong>, and a Pearson correlation of <strong>0.459</strong>.
-      </p>
-    </section>
-
-    <!-- Section 06: Empirical Benchmarks -->
-    <hr class="section-rule" id="benchmarks">
-    <section class="doc-section">
-      <div class="section-label">06 · Empirical Benchmarks</div>
-      <h2>Match Outcome Holdout Evaluation</h2>
-      <p>
-        All evaluations are reported on the unseen 2024/25 Premier League season (380 matches). Models were trained strictly
-        on matches from 2020/21 through 2023/24 (1,520 development matches).
-      </p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Model Configuration</th>
-              <th>Type</th>
-              <th>Log Loss ↓</th>
-              <th>Brier Score ↓</th>
-              <th>Accuracy ↑</th>
-              <th>Macro F1 ↑</th>
-              <th>Draw Recall ↑</th>
-              <th>ECE ↓</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Majority Class (Always Home)</td>
-              <td><span class="tag tag-baseline">Baseline</span></td>
-              <td>1.0789</td>
-              <td>0.6539</td>
-              <td>40.79%</td>
-              <td>19.31%</td>
-              <td>0.0%</td>
-              <td>—</td>
-            </tr>
-            <tr>
-              <td>Team 5-Match Form</td>
-              <td><span class="tag tag-baseline">Baseline</span></td>
-              <td>1.0850</td>
-              <td>0.6477</td>
-              <td>47.63%</td>
-              <td>35.88%</td>
-              <td>12.9%</td>
-              <td>—</td>
-            </tr>
-            <tr>
-              <td>Dynamic Elo Gap</td>
-              <td><span class="tag tag-baseline">Baseline</span></td>
-              <td>0.9939</td>
-              <td>0.5934</td>
-              <td>51.32%</td>
-              <td>38.16%</td>
-              <td>0.0%</td>
-              <td>—</td>
-            </tr>
-            <tr>
-              <td>MatchOrdinalNet (Raw)</td>
-              <td><span class="tag tag-ml">Neural Net</span></td>
-              <td>1.1126</td>
-              <td>0.6538</td>
-              <td>49.74%</td>
-              <td>40.53%</td>
-              <td>14.0%</td>
-              <td>0.1838</td>
-            </tr>
-            <tr>
-              <td>LightGBM (Optuna Tuned)</td>
-              <td><span class="tag tag-ml">GBDT</span></td>
-              <td>0.9921</td>
-              <td>0.5911</td>
-              <td>57.11%</td>
-              <td>43.17%</td>
-              <td>0.0%</td>
-              <td>0.0642</td>
-            </tr>
-            <tr>
-              <td>XGBoost (Optuna Tuned)</td>
-              <td><span class="tag tag-ml">GBDT</span></td>
-              <td>0.9903</td>
-              <td>0.5898</td>
-              <td>55.53%</td>
-              <td>41.80%</td>
-              <td>0.0%</td>
-              <td>0.0377</td>
-            </tr>
-            <tr>
-              <td>CatBoost (Optuna Tuned)</td>
-              <td><span class="tag tag-ml">GBDT</span></td>
-              <td>0.9880</td>
-              <td>0.5888</td>
-              <td>53.95%</td>
-              <td>40.54%</td>
-              <td>0.0%</td>
-              <td>0.0342</td>
-            </tr>
-            <tr>
-              <td>Simple Average Blend</td>
-              <td><span class="tag tag-ensemble">Ensemble</span></td>
-              <td>0.9890</td>
-              <td>0.5888</td>
-              <td>54.21%</td>
-              <td>41.07%</td>
-              <td>0.0%</td>
-              <td>0.0354</td>
-            </tr>
-            <tr class="highlight">
-              <td>Simplex Ensemble (Calibrated)</td>
-              <td><span class="tag tag-ensemble">Production</span></td>
-              <td>0.9861</td>
-              <td>0.5872</td>
-              <td>54.74%</td>
-              <td>41.18%</td>
-              <td>0.0%</td>
-              <td>0.0292</td>
-            </tr>
-            <tr class="highlight">
-              <td>Simplex Ensemble (Thresholded α=1.70)</td>
-              <td><span class="tag tag-ensemble">Production</span></td>
-              <td>0.9861</td>
-              <td>0.5872</td>
-              <td>52.11%</td>
-              <td>45.86%</td>
-              <td>16.13%</td>
-              <td>0.0292</td>
-            </tr>
-            <tr class="benchmark">
-              <td>Bet365 Closing Odds (Market Benchmark)</td>
-              <td><span class="tag tag-ceil">Market</span></td>
-              <td>0.9708</td>
-              <td>0.5787</td>
-              <td>53.95%</td>
-              <td>40.41%</td>
-              <td>0.0%</td>
-              <td>0.0428</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3 id="player-benchmarks">Player Performance Benchmark Results</h3>
-      <p>
-        Evaluated on 11,567 player-match observations from the 2024/25 holdout season.
-      </p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Model Architecture</th>
-              <th>MAE ↓</th>
-              <th>RMSE ↓</th>
-              <th>Spearman Rank r ↑</th>
-              <th>Top-5 Squad Precision ↑</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Positional Group Average</td><td>1.359</td><td>2.038</td><td>0.087</td><td>28.63%</td></tr>
-            <tr><td>Rolling 5-Match Average</td><td>1.318</td><td>1.960</td><td>0.418</td><td>40.26%</td></tr>
-            <tr><td>Exposure Per-90 Rate</td><td>1.638</td><td>1.942</td><td>0.249</td><td>34.53%</td></tr>
-            <tr><td>LightGBM Player Regressor</td><td>1.221</td><td>1.844</td><td>0.475</td><td>43.84%</td></tr>
-            <tr class="highlight"><td>PlayerMLP (Multi-Task Neural Net)</td><td>1.135</td><td>1.776</td><td>0.492</td><td>43.37%</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3 id="market-comparison">Market Efficiency Analysis</h3>
       <div class="callout amber">
-        <strong>The Bet365 gap (Δ = +0.0153 Log Loss):</strong> Bet365 closing odds achieve a log loss of 0.9708 on this holdout set.
-        Bookmaker closing lines incorporate late-breaking team sheets, sharp-money liquidity, and professional trading syndicates.
-        The calibrated simplex ensemble reaches 0.9861 using strictly public tabular data, closing over 85% of the distance
-        between naive baseline models (1.0850) and the market ceiling.
+        <strong>No invented data.</strong> Missing values stay missing, provider disagreements (for example next-day
+        Understat timestamps) are excluded rather than shifted, and clubs are matched by an exact alias table, never by
+        fuzzy similarity. There is no injury history and no confirmed-line-up feed in the project, and none is claimed.
       </div>
     </section>
 
-    <!-- Section 07: Inference Interface -->
-    <hr class="section-rule" id="inference">
-    <section class="doc-section">
-      <div class="section-label">07 · Production Inference</div>
-      <h2>Prediction Execution Interface</h2>
+    <!-- 04 Match model -->
+    <section class="doc-section" id="model">
+      <div class="section-label">04 · Production match model</div>
+      <h2>One rating, one score model</h2>
       <p>
-        The prediction system exposes both a programmatic Python API and a command-line interface via
-        <code>src.models.predict_fixture</code>.
+        The production model has a single input per match: the difference between the two clubs' odds-derived Elo
+        ratings. Two Poisson regressions turn that difference into expected goals for each side; a score grid turns the
+        expected goals into 1X2, expected goal difference and over/under 2.5 from the same distribution.
       </p>
 
-      <div class="pipeline">
-        <div class="pipe-step">
-          <div class="pipe-connector">
-            <div class="pipe-node">1</div>
-            <div class="pipe-line"></div>
-          </div>
-          <div class="pipe-body">
-            <strong>Entity Resolution</strong>
-            <span>Maps strings to canonical 3-letter codes using RapidFuzz. Example: <code>"Man City"</code> maps to <code>MCI</code>.</span>
-          </div>
-        </div>
-        <div class="pipe-step">
-          <div class="pipe-connector">
-            <div class="pipe-node">2</div>
-            <div class="pipe-line"></div>
-          </div>
-          <div class="pipe-body">
-            <strong>Feature Extraction</strong>
-            <span>Pulls the latest matchweek vector from <code>data/processed/match_features.csv</code> and extracts the 61 canonical signals.</span>
-          </div>
-        </div>
-        <div class="pipe-step">
-          <div class="pipe-connector">
-            <div class="pipe-node">3</div>
-            <div class="pipe-line"></div>
-          </div>
-          <div class="pipe-body">
-            <strong>Ensemble Forward Pass</strong>
-            <span>Executes CatBoost, XGBoost, LightGBM, and MatchOrdinalNet, computes the convex simplex blend, and scales logits by T = 1.1056.</span>
-          </div>
-        </div>
-        <div class="pipe-step">
-          <div class="pipe-connector">
-            <div class="pipe-node">4</div>
-            <div class="pipe-line"></div>
-          </div>
-          <div class="pipe-body">
-            <strong>Conditioned Margin & Decision</strong>
-            <span>Generates expected goal difference via Stage-2 LightGBM and evaluates discrete outcome via draw multiplier α = 1.70.</span>
-          </div>
-        </div>
-        <div class="pipe-step">
-          <div class="pipe-connector">
-            <div class="pipe-node">5</div>
-            <div class="pipe-line" style="visibility:hidden"></div>
-          </div>
-          <div class="pipe-body">
-            <strong>Card Generation</strong>
-            <span>Formats probabilities, fair decimal odds, over/under 2.5 goal rates, and projected starting XI fantasy ratings.</span>
-          </div>
-        </div>
+      <h3 id="odds-elo">Odds-derived Elo (Wunderlich &amp; Memmert, 2018)</h3>
+      <p>
+        A classic Elo rating moves toward the match <em>result</em>. This one moves toward the expected score the market
+        implied <em>before</em> the match, so it absorbs the bookmaker's information about team strength while remaining a
+        model of past matches only.
+      </p>
+      <div class="code-block">E<sub>market</sub> = p<sub>H</sub> + p<sub>D</sub> / 2   <span class="c"># de-vigged Bet365 pre-closing odds</span>
+E<sub>elo</sub>    = 1 / (1 + 10^(−(R<sub>home</sub> − R<sub>away</sub>) / 400))
+R<sub>home</sub>  += k · (E<sub>market</sub> − E<sub>elo</sub>),   R<sub>away</sub> −= k · (E<sub>market</sub> − E<sub>elo</sub>)      <span class="c"># k = 120, no home term</span></div>
+      <p>
+        Updates are batched by match day; ratings shrink 15% toward 1500 between seasons and promoted clubs enter at
+        1420. k and the home term were chosen on 2008/09–2009/10, before every development season (b2-03). A match's own
+        odds enter only after it is played, and an upcoming fixture's odds are never an input.
+      </p>
+
+      <h3 id="score-matrix">Poisson score matrix with a fitted draw share</h3>
+      <div class="code-block">z = (odds_elo_diff − μ) / σ
+λ<sub>home</sub> = exp(a<sub>h</sub> + b<sub>h</sub> · z),   λ<sub>away</sub> = exp(a<sub>a</sub> + b<sub>a</sub> · z)
+P(i, j) ∝ Pois(i; λ<sub>home</sub>) · Pois(j; λ<sub>away</sub>) · (1 + d · 1[i = j])     <span class="c"># 0–10 goals each</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Parameter</th><th>Fitted value</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>a<sub>h</sub>, b<sub>h</sub></td><td>0.391, 0.312</td><td>Home goals: 1.51 expected when the ratings are level, rising with the home side's lead</td></tr>
+            <tr><td>a<sub>a</sub>, b<sub>a</sub></td><td>0.147, −0.321</td><td>Away goals: 1.14 expected when the ratings are level (so level ratings give 44.7% / 27.2% / 28.0%)</td></tr>
+            <tr><td>μ, σ</td><td>−8.1, 136.8</td><td>Mean and spread of the rating gap in training</td></tr>
+            <tr><td>d</td><td>0.087</td><td>Extra draw share (538 inflates its diagonal by about 9%)</td></tr>
+            <tr><td>Training</td><td>7,220 matches, 2007/08–2025/26</td><td>Fitted once per season and persisted; never refit mid-season</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        A test reproduces the pre-registered experiment's 2025/26 forecasts from the production code to 1e−10, so the
+        model in production is the one that was evaluated. On 80 played 2026/27 matches its home-win probabilities
+        correlate 0.96 with Bet365's (mean absolute gap 0.04), as expected from a rating built on past odds.
+      </p>
+      <div class="callout">
+        <strong>Consequences for the interface.</strong> Match probabilities are the same 24 hours and one hour before
+        kick-off, because line-ups are not an input. The prediction card's evidence row shows the rating gap the model
+        actually uses; recent form is shown as context only.
       </div>
 
-      <div class="code-block">
-<span class="c"># CLI Execution Example</span>
-uv run python -m src.models.predict_fixture \
-  --home <span class="s">"Arsenal"</span> \
-  --away <span class="s">"Chelsea"</span> \
-  --horizon <span class="s">pre_lineup</span>
+      <h3 id="players">Player projections</h3>
+      <p>
+        Separate appearance-conditional models use nine inputs from each player's previous five appearances (minutes,
+        starts, goals, assists, xG, xA, shots, key passes, last minutes). Selection between LightGBM and rolling baselines
+        used the 2024/25 validation season only; the evaluated weights are persisted without a refit.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Selected</th><th>Validation 2024/25</th><th>2025/26 retrospective</th><th>Rolling baseline 2025/26</th></tr></thead>
+          <tbody>
+            <tr><td>Contribution index, MAE</td><td>LightGBM</td><td>1.2184</td><td>1.1632</td><td>1.1931</td></tr>
+            <tr><td>Minutes if appearing, MAE</td><td>Prior-five mean</td><td>18.3997</td><td>19.1775</td><td>19.1775</td></tr>
+            <tr><td>Goal involvement if appearing, Brier</td><td>LightGBM</td><td>0.1112</td><td>0.1063</td><td>0.1251</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>These are errors on appearance rows; the models do not predict selection, injuries or a confirmed line-up.</p>
+    </section>
 
-<span class="c"># Production Output</span>
-ARSENAL vs CHELSEA · PRE-LINEUP INFERENCE
-------------------------------------------------------------
-Win Probabilities:
-  Home Win (ARS):  <span class="s">51.2%</span>   (Fair Decimal Odds: 1.95)
-  Draw:            <span class="s">25.4%</span>   (Fair Decimal Odds: 3.94)
-  Away Win (CHE):  <span class="s">23.4%</span>   (Fair Decimal Odds: 4.27)
+    <!-- 05 Evaluation -->
+    <section class="doc-section" id="evaluation">
+      <div class="section-label">05 · How models are judged</div>
+      <h2>Evaluation standard</h2>
+      <div class="metric-grid">
+        <div class="metric-card"><div class="metric-name">Primary metric</div><div class="metric-val good">Log loss</div><div class="metric-desc">Rewards probabilities that are both confident and right; RPS (ordered H &gt; D &gt; A) is secondary</div></div>
+        <div class="metric-card"><div class="metric-name">Benchmark</div><div class="metric-val warn">Market</div><div class="metric-desc">De-vigged Bet365 pre-closing and closing, market averages, Pinnacle closing</div></div>
+        <div class="metric-card"><div class="metric-name">Uncertainty</div><div class="metric-val good">Paired CI</div><div class="metric-desc">2,000 calendar-week block bootstrap resamples; 95% intervals</div></div>
+        <div class="metric-card"><div class="metric-name">Accuracy</div><div class="metric-val">Secondary</div><div class="metric-desc">Reported, never a target; draw-boosted rules are not compared with market argmax</div></div>
+      </div>
+      <p>
+        <strong>Pre-registration.</strong> Every experiment's hypothesis, forecasters, seasons and decision rule are
+        committed to git before it runs; the harness refuses to run an uncommitted or modified spec and records the code
+        and data hashes. Development folds are expanding seasons (each season forecast from earlier seasons only).
+      </p>
+      <p>
+        <strong>Leak probe.</strong> After scoring, outcomes and closing odds from mid-season onward are overwritten with
+        all-home and then all-away wins; forecasts before the cutoff must not change. Every candidate in section 07
+        passed with a maximum change of exactly 0.
+      </p>
+      <p>
+        <strong>The 2025/26 season is descriptive only.</strong> It was inspected by earlier audits, so it never selects
+        anything; it is reported once per experiment after the development stage, with the same code and data hashes.
+      </p>
+    </section>
 
-Expected Goal Difference: <span class="s">+0.68 goals (ARS favored)</span>
-Over 2.5 Goals:           <span class="s">58.4%</span>
-Decision Choice (α=1.70): <span class="s">HOME WIN</span>
-Calibration Metric:       <span class="s">ECE 0.0292 (Temperature T=1.1056)</span></div>
+    <!-- 06 Benchmark -->
+    <section class="doc-section" id="benchmark">
+      <div class="section-label">06 · Holdout benchmark</div>
+      <h2>2025/26 holdout, 380 matches</h2>
+      <p>Generated by <code>python -m src.models.benchmark</code>; every non-market model is fitted only on earlier seasons.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Model or benchmark</th><th>Type</th><th>n</th><th>Log loss ↓</th><th>RPS ↓</th><th>Brier ↓</th><th>Accuracy</th></tr></thead>
+          <tbody>
+            <tr class="highlight"><td>Odds-Elo score model</td><td><span class="tag tag-ensemble">Production</span></td><td>380</td><td>1.0217</td><td>0.2078</td><td>0.6138</td><td>48.68%</td></tr>
+            <tr><td>Previous production ensemble (calibrated)</td><td><span class="tag tag-ml">Model</span></td><td>380</td><td>1.0402</td><td>0.2119</td><td>0.6256</td><td>49.21%</td></tr>
+            <tr class="benchmark"><td>Bet365 pre-closing (Fri/Tue)</td><td><span class="tag tag-ceil">Market</span></td><td>380</td><td>1.0185</td><td>0.2057</td><td>0.6115</td><td>48.95%</td></tr>
+            <tr class="benchmark"><td>Bet365 closing</td><td><span class="tag tag-ceil">Market</span></td><td>380</td><td>1.0131</td><td>0.2046</td><td>0.6082</td><td>49.74%</td></tr>
+            <tr class="benchmark"><td>Market average closing</td><td><span class="tag tag-ceil">Market</span></td><td>380</td><td>1.0118</td><td>0.2045</td><td>0.6077</td><td>49.47%</td></tr>
+            <tr class="benchmark"><td>Pinnacle closing</td><td><span class="tag tag-ceil">Market</span></td><td>210</td><td>0.9875</td><td>0.1994</td><td>0.5911</td><td>51.43%</td></tr>
+            <tr><td>Logistic regression on result Elo</td><td><span class="tag tag-baseline">Baseline</span></td><td>380</td><td>1.0322</td><td>0.2106</td><td>0.6218</td><td>47.37%</td></tr>
+            <tr><td>Time-decayed Poisson team strength</td><td><span class="tag tag-baseline">Baseline</span></td><td>380</td><td>1.0425</td><td>0.2104</td><td>0.6204</td><td>46.58%</td></tr>
+            <tr><td>Class frequency (earlier seasons)</td><td><span class="tag tag-baseline">Baseline</span></td><td>380</td><td>1.0861</td><td>0.2281</td><td>0.6571</td><td>42.63%</td></tr>
+            <tr><td>Uniform (1/3 each)</td><td><span class="tag tag-baseline">Baseline</span></td><td>380</td><td>1.0986</td><td>0.2322</td><td>0.6667</td><td>42.63%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Score model minus …</th><th>n</th><th>Log-loss difference [95% CI]</th><th>RPS difference [95% CI]</th></tr></thead>
+          <tbody>
+            <tr><td>Previous production ensemble</td><td>380</td><td>−0.0185 [−0.0385, +0.0024]</td><td>−0.0041 [−0.0107, +0.0024]</td></tr>
+            <tr><td>Bet365 pre-closing</td><td>380</td><td>+0.0032 [−0.0084, +0.0142]</td><td>+0.0020 [−0.0016, +0.0055]</td></tr>
+            <tr><td>Bet365 closing</td><td>380</td><td>+0.0086 [−0.0050, +0.0219]</td><td>+0.0031 [−0.0012, +0.0072]</td></tr>
+            <tr><td>Logistic regression on result Elo</td><td>380</td><td>−0.0104 [−0.0276, +0.0065]</td><td>−0.0029 [−0.0083, +0.0027]</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>One season is too short to separate these models from each other; the decision evidence is the development folds in section 07.</p>
+    </section>
+
+    <!-- 07/08 Experiments -->
+    <section class="doc-section" id="experiments">
+      <div class="section-label">07 · Pre-registered experiments (Phase B2)</div>
+      <h2>What adds information, and what does not</h2>
+      <p>
+        Development seasons 2010/11–2024/25 (5,700 matches) unless stated. Differences are log loss, model minus reference,
+        with 95% block-bootstrap intervals; negative favours the first model. Specs and full reports are in
+        <code>experiments/b2/</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Question</th><th>Primary result</th><th>Decision</th></tr></thead>
+          <tbody>
+            <tr><td>b2-01a</td><td>Shin or power de-vigging vs proportional</td><td>within ±0.0002, all CIs include 0</td><td>Proportional stays</td></tr>
+            <tr><td>b2-01b</td><td>Asian handicap + over/under implied 1X2 vs de-vigged 1X2</td><td>+0.0006 [−0.0003, +0.0017]</td><td>De-vigged 1X2 stays</td></tr>
+            <tr><td>b2-02</td><td>Does Elo add to Bet365 pre-closing odds?</td><td>+0.0003 [−0.0001, +0.0006]</td><td>No; recalibrating the market hurts (+0.0013)</td></tr>
+            <tr><td>b2-03</td><td>Odds-derived Elo or pi-ratings vs goal-margin Elo</td><td>odds Elo −0.0066 [−0.0108, −0.0028]; pi +0.0001</td><td>Odds Elo becomes the default rating</td></tr>
+            <tr><td>b2-04</td><td>Transfermarkt squad value added to odds Elo</td><td>+0.0002 [−0.0006, +0.0010]</td><td>Not added</td></tr>
+            <tr><td>b2-05</td><td>xG-driven Elo added to odds Elo (2017/18+)</td><td>−0.0006 [−0.0026, +0.0014]</td><td>Not added</td></tr>
+            <tr><td>b2-06</td><td>TabPFN v2 / TabM vs GBDT ensemble on 61 features (2021/22+)</td><td>TabPFN v2 −0.0104 [−0.0206, +0.0002]; TabM +0.0172</td><td>No learner wins</td></tr>
+            <tr><td>b2-06b</td><td>TabPFN v3.5 vs GBDT ensemble (2021/22+)</td><td>−0.0101 [−0.0167, −0.0034]</td><td>Beats GBDT but +0.0199 behind the score model; not used</td></tr>
+            <tr><td>b2-07</td><td>Odds Elo in place of result Elo in the ensemble (2021/22+)</td><td>−0.0066 [−0.0122, −0.0008]</td><td>Improves the ensemble; one rating alone is still better</td></tr>
+            <tr><td>b2-08</td><td>Poisson score matrix vs multinomial logit on odds Elo</td><td>−0.0035 [−0.0050, −0.0019]</td><td>Score matrix becomes the default; draw term adds −0.0001</td></tr>
+            <tr class="highlight"><td>b2-09</td><td>Production choice: score matrix vs odds-Elo ensemble (2021/22+)</td><td>−0.0234 [−0.0358, −0.0119]</td><td>Score matrix goes to production</td></tr>
+            <tr><td>b2-10</td><td>Match importance; no-crowd term</td><td>−0.0005 [−0.0014, +0.0002]; +0.0002 [−0.0000, +0.0004]</td><td>Neither added</td></tr>
+            <tr id="row-b2-11"><td>b2-11</td><td>League rest; referee home bias</td><td>running at the time of writing</td><td>—</td></tr>
+            <tr id="row-b2-11b"><td>b2-11b</td><td>Kick-off weather (2021/22+)</td><td>running at the time of writing</td><td>—</td></tr>
+            <tr id="row-b2-12"><td>b2-12</td><td>Fitted player ratings, confirmed and expected XI (2022/23+)</td><td>running at the time of writing</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <strong>What the series shows.</strong> The pre-closing market is hard to improve with public information. Without
+        odds as an input, an Elo that follows past odds is the strongest single covariate, and a score model on it beats a
+        61-feature ensemble: those features (form, xG form, rest, weather, Expected-XI scores) appear to add noise rather
+        than information. Three published claims did not replicate here: proportional de-vigging as a practical handicap
+        for log loss, pi-ratings beating Elo, and an Asian-handicap gain for 1X2.
+      </div>
+    </section>
+
+    <!-- Live -->
+    <section class="doc-section" id="live">
+      <div class="section-label">08 · Live prospective test</div>
+      <h2>A frozen forecast ledger for 2026/27</h2>
+      <p>
+        Separate from the production model, a fixed protocol (the Phase B opponent-adjusted xG Poisson model, decay
+        0.008 per day, fitted on strictly earlier dates) records the first forecast for each fixture in an append-only
+        SQLite ledger. Snapshots must be under 15 minutes old, only fixtures within 24 hours are eligible, and protocol,
+        code, data and snapshots are hash-pinned; changed provenance blocks scoring.
+      </p>
+      <p>
+        Five forecasts were recorded on 18–19 October and all five have settled: model log loss 0.7858 against 0.7038 for
+        the Bet365 odds captured with them. Five matches cannot support any conclusion; the protocol labels this interim
+        and descriptive, with no tuning or promotion allowed.
+      </p>
+    </section>
+
+    <!-- Audit -->
+    <section class="doc-section" id="audit">
+      <div class="section-label">09 · What the October audit changed</div>
+      <h2>Corrections behind the current numbers</h2>
+      <p>Earlier versions of this page reported figures that the audit of 6–11 October retracted:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Earlier claim</th><th>Problem</th><th>Now</th></tr></thead>
+          <tbody>
+            <tr><td>Holdout log loss 0.9861, “within reach of Bet365”</td><td>Measured on 2024/25 with leaky features</td><td>2025/26 holdout, leak-free: ensemble 1.0402, score model 1.0217</td></tr>
+            <tr><td>Expected-XI features from the match's own squad</td><td>Players who appeared in the match leaked into pre-match features</td><td>Pool built from appearances strictly before kick-off</td></tr>
+            <tr><td>Bet365 “closing” benchmark</td><td>The columns used were pre-closing (Friday/Tuesday) prices</td><td>Pre-closing and closing reported separately</td></tr>
+            <tr><td>Temperature fitted on the holdout</td><td>Calibration saw test outcomes</td><td>Fitted on earlier folds only (and no longer used in production)</td></tr>
+            <tr><td>SoccerNet / SkillCorner / StatsBomb features</td><td>Hand-entered priors and proxy formulas, not sourced data</td><td>Removed from the model; StatsBomb freeze frames kept as a labelled demo</td></tr>
+            <tr><td>Macro F1 “beating” the market</td><td>Draw-boosted decision rule compared with market argmax</td><td>Probability metrics are the headline; accuracy is secondary</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Limitations -->
+    <section class="doc-section" id="limitations">
+      <div class="section-label">10 · Limitations and next steps</div>
+      <h2>What the system cannot claim</h2>
+      <p>
+        <strong>Not better than the market.</strong> On 2021/22–2024/25 the score model trails Bet365 pre-closing by
+        0.0091 (0.0034 to 0.0150), and by 0.0073 (0.0043 to 0.0104) over 2010/11–2024/25; on 2025/26 the gap is not distinguishable from zero. Because the rating is built from
+        past odds, the model depends on the market rather than competing with it independently.
+      </p>
+      <p>
+        <strong>Inputs it does not have.</strong> No injury history, no confirmed line-up feed and no European fixture list,
+        so midweek congestion from cups and Europe cannot be measured. Player projections are conditional on appearing.
+      </p>
+      <p>
+        <strong>Statistics.</strong> Development intervals are unadjusted for multiple comparisons, and several experiments
+        use four or fewer seasons. The live ledger is far too small to evaluate.
+      </p>
+      <p>
+        <strong>Next steps.</strong> Refit the score model at each season boundary and rerun the benchmark; let the live
+        ledger accumulate under its frozen protocol; add any context or player covariate only if a pre-registered test
+        shows a gain over the production model.
+      </p>
+    </section>
+
+    <!-- Running -->
+    <section class="doc-section" id="running">
+      <div class="section-label">11 · Running it</div>
+      <h2>Commands</h2>
+      <div class="code-block"><span class="c"># rebuild data (see docs/DATA_SETUP.md)</span>
+python -m src.data_collection.update_pipeline
+python -m src.data_collection.historical_backfill
+<span class="c"># fit the production model at a season boundary, then rebuild the benchmark</span>
+python -m src.models.score_model --fit
+python -m src.models.benchmark
+<span class="c"># run a pre-registered experiment (spec must be committed first)</span>
+python -m experiments.b2_harness b2-09-production-model --stage development
+<span class="c"># serve</span>
+uvicorn src.api.main:app --port 8000     <span class="c"># backend</span>
+cd frontend &amp;&amp; npm run dev              <span class="c"># interface on :5173</span>
+python -m pytest                         <span class="c"># test suite</span></div>
     </section>
 
   </main>
 </div>
 
 <script>
-  // Dynamic navigation highlighting on scroll
-  const sections = document.querySelectorAll('section.doc-section[id], hr[id]');
+  // Highlight the navigation entry for the section in view
+  const sections = document.querySelectorAll('section.doc-section[id], h3[id]');
   const navLinks = document.querySelectorAll('.sidebar a, .header-tabs a');
-
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const id = entry.target.id;
-        navLinks.forEach(a => {
-          const href = a.getAttribute('href');
-          if (href === '#' + id) {
-            a.classList.add('active');
-          } else if (href && href.startsWith('#') && entry.target.closest('section') && href === '#' + entry.target.closest('section').id) {
-            a.classList.add('active');
-          } else {
-            a.classList.remove('active');
-          }
-        });
-      }
+      if (!entry.isIntersecting) return;
+      const id = entry.target.id;
+      navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
     });
   }, { rootMargin: '-15% 0px -75% 0px' });
-
   sections.forEach(s => observer.observe(s));
 </script>
 </body>
