@@ -570,7 +570,8 @@
       <p>
         The research question behind the current design was simple: <em>what, if anything, adds information to the
         bookmaker's pre-match price?</em> Fifteen pre-registered experiments (section 07) answered it mostly in the negative.
-        No rating, squad value, learner or context variable beat de-vigged Bet365 pre-closing odds. Without odds as an
+        No rating, squad value, learner, context variable or player rating beat de-vigged Bet365 pre-closing odds, and
+        nothing added to the production model once it existed. Without odds as an
         input, the best model is a Poisson score model on an Elo rating that follows past pre-match odds. It replaced a
         61-feature tree ensemble.
       </p>
@@ -846,9 +847,9 @@ P(i, j) ∝ Pois(i; λ<sub>home</sub>) · Pois(j; λ<sub>away</sub>) · (1 + d �
             <tr><td>b2-08</td><td>Poisson score matrix vs multinomial logit on odds Elo</td><td>−0.0035 [−0.0050, −0.0019]</td><td>Score matrix becomes the default; draw term adds −0.0001</td></tr>
             <tr class="highlight"><td>b2-09</td><td>Production choice: score matrix vs odds-Elo ensemble (2021/22+)</td><td>−0.0234 [−0.0358, −0.0119]</td><td>Score matrix goes to production</td></tr>
             <tr><td>b2-10</td><td>Match importance; no-crowd term</td><td>−0.0005 [−0.0014, +0.0002]; +0.0002 [−0.0000, +0.0004]</td><td>Neither added</td></tr>
-            <tr id="row-b2-11"><td>b2-11</td><td>League rest; referee home bias</td><td>running at the time of writing</td><td>—</td></tr>
-            <tr id="row-b2-11b"><td>b2-11b</td><td>Kick-off weather (2021/22+)</td><td>running at the time of writing</td><td>—</td></tr>
-            <tr id="row-b2-12"><td>b2-12</td><td>Fitted player ratings, confirmed and expected XI (2022/23+)</td><td>running at the time of writing</td><td>—</td></tr>
+            <tr id="row-b2-11"><td>b2-11</td><td>League rest; referee home bias</td><td>+0.0003 [+0.0000, +0.0006]; +0.0004 [−0.0003, +0.0010]</td><td>Neither added</td></tr>
+            <tr id="row-b2-11b"><td>b2-11b</td><td>Kick-off weather (2021/22+)</td><td>+0.0041 [+0.0005, +0.0083]</td><td>Not added; makes forecasts worse</td></tr>
+            <tr id="row-b2-12"><td>b2-12</td><td>Fitted player ratings, confirmed and expected XI (2022/23+)</td><td>+0.0012 [−0.0019, +0.0040]; +0.0013 [−0.0033, +0.0055]</td><td>Neither added</td></tr>
           </tbody>
         </table>
       </div>
@@ -856,7 +857,7 @@ P(i, j) ∝ Pois(i; λ<sub>home</sub>) · Pois(j; λ<sub>away</sub>) · (1 + d �
         <strong>What the series shows.</strong> The pre-closing market is hard to improve with public information. Without
         odds as an input, an Elo that follows past odds is the strongest single covariate, and a score model on it beats a
         61-feature ensemble: those features (form, xG form, rest, weather, Expected-XI scores) appear to add noise rather
-        than information. Three published claims did not replicate here: proportional de-vigging as a practical handicap
+        than information. Fitted player ratings for the starting XI (ridge plus-minus on xG, Arntzen &amp; Hvattum style) did not help either, possibly because only one to four seasons of line-ups exist. Three published claims did not replicate here: proportional de-vigging as a practical handicap
         for log loss, pi-ratings beating Elo, and an Asian-handicap gain for 1X2.
       </div>
     </section>

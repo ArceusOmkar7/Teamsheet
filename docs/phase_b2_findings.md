@@ -38,6 +38,9 @@ Negative differences favour the first-named forecaster.
 | b2-06b | Does TabPFN v3.5 beat the GBDT ensemble on the 61 features? | -0.0101 [-0.0167, -0.0034] (n = 1,520); ties v2 (+0.0003) | v3.5 is the best learner on the 61 features (3.4 s, 5.0 GB VRAM), but +0.0199 [+0.0071, +0.0339] behind the odds-Elo score matrix, so production does not use it |
 | b2-09 | Production match model: odds-Elo score matrix or odds-Elo GBDT ensemble? (2021/22-2024/25) | Score matrix -0.0234 [-0.0358, -0.0119] (n = 1,520); against the current production recipe -0.0300 [-0.0445, -0.0164] | The odds-Elo score matrix becomes the production match model (`src/models/score_model.py`). It is still +0.0091 [+0.0034, +0.0150] behind Bet365 pre-closing |
 | b2-10 | Do match importance or a no-crowd term add to the odds-Elo score model? | Importance -0.0005 [-0.0014, +0.0002]; no-crowd +0.0002 [-0.0000, +0.0004] (n = 5,700) | Neither added. Even in 2020/21 alone the no-crowd term is worse (1.0266 vs 1.0256): the odds behind the rating already priced empty stadiums |
+| b2-11 | Do league rest or a referee home-bias term add to the odds-Elo score model? | Rest +0.0003 [+0.0000, +0.0006]; referee +0.0004 [-0.0003, +0.0010] (n = 5,700) | Neither added. European midweek fixtures could not be tested (no source) |
+| b2-11b | Does kick-off weather add? (2021/22-2024/25) | +0.0041 [+0.0005, +0.0083] (n = 1,520) | Not added: observed weather makes forecasts worse |
+| b2-12 | Do fitted player ratings (ridge plus-minus on xG) for the confirmed or expected XI add? (2022/23-2024/25) | Confirmed XI +0.0012 [-0.0019, +0.0040]; expected XI +0.0013 [-0.0033, +0.0055] (n = 1,140) | Neither added. Ratings refit only between seasons on one to four seasons of line-ups |
 
 ## What this says so far
 
