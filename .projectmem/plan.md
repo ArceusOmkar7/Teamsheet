@@ -27,15 +27,15 @@
   - [x] b2-03 ratings (src/models/ratings.py): odds-derived Elo beats goal-margin Elo (-0.0066 [-0.0108, -0.0028]) and becomes the default rating covariate; pi-ratings tie; no rating adds to pre-closing odds (27 Oct). Summary in docs/phase_b2_findings.md
   - [x] b2-05 xG-driven Elo (2017/18-2024/25 folds): adds nothing to odds Elo (-0.0006 [-0.0026, +0.0014]); alone it ties odds Elo (27 Oct)
   - [x] Preseason priors (prior rating + squad market value; promoted-club shrinkage). Terms checked 27 Oct: Transfermarkt T&C 11.1 bans scraping and ML training on its content; dcaribou CC0 snapshot frozen at 2026-06-12. User decided 27 Oct to scrape anyway (educational, user accepts responsibility): src/data_collection/transfermarkt_fetcher.py collects clubs, squads, dated player values and transfers 2005/06-2026/27 into data/raw/transfermarkt/ (dcaribou CC0 snapshot for history + parallel scrape of gaps and current squads, ~17 min). Done: src/features/squad_value.py (exact club table validated in 22 seasons). b2-04: squad value adds nothing to odds-derived Elo (+0.0002 [-0.0006, +0.0010]); not adopted
-  - [ ] Fitted player ratings for expected/confirmed XI replacing hand-weighted lineup scores
+  - [x] b2-12 fitted player ratings (28 Oct): ridge plus-minus on xG for confirmed XI +0.0012 [-0.0019, +0.0040], expected XI +0.0013 [-0.0033, +0.0055]; not added
   - [x] b2-08 score-matrix draw model (28 Oct): Poisson score matrix on odds Elo beats the odds-Elo logit -0.0035 [-0.0050, -0.0019]; the gain is the score structure, not the inflation term. Default B2 rating model now odds_elo_poisson_diag
   - [x] b2-07 odds Elo in the production features (28 Oct): swap -0.0066 [-0.0122, -0.0008] vs production recipe -> odds Elo replaces the result Elo in the production feature set; odds-Elo logit alone still beats every ensemble variant
   - [x] Production switched to the odds-Elo score model (28 Oct, b2-09: -0.0234 [-0.0358, -0.0119] vs odds-Elo GBDT); benchmark 2025/26 1.0217 vs ensemble 1.0402, Bet365 1.0185
   - [x] b2-06b TabPFN v3.5: beats GBDT -0.0101 [-0.0167, -0.0034] but +0.0199 behind the score model; not used
   - [ ] Refit the score model at each season boundary (python -m src.models.score_model --fit) and rerun the benchmark
-  - [ ] Match importance and 2020/21 no-crowd home-advantage term
+  - [x] b2-10 match importance -0.0005 [-0.0014, +0.0002] and no-crowd term +0.0002 [-0.0000, +0.0004] (28 Oct); neither added
   - [x] Learner swap b2-06 (27 Oct): TabPFN v2 -0.0104 [-0.0206, +0.0002] vs GBDT ensemble (CI includes 0), TabM worse; GBDT stays. All learners trail odds_elo_lr alone. b2-06b v3.5 done (see below)
-  - [ ] Low-expectation context checks (rest, congestion, European midweek, referee, weather)
+  - [x] b2-11/b2-11b context checks (28 Oct): rest +0.0003, referee +0.0004, weather +0.0041 (worse); none added. European midweek untestable (no source)
   - User decisions 2026-10-27: try every learner (TabPFN v3.5/v2, TabM, current GBDT) and keep whichever wins on accuracy + feasibility; add Transfermarkt squad values (check site terms, prefer an existing CC0 dataset such as dcaribou/transfermarkt-datasets before scraping).
 - [x] Upcoming slate fed from the newest complete live snapshot's FPL fixtures (unplayed, future kickoff, hash-validated); empty if that snapshot fails validation (27 Oct, #0036). Cards still need `python -m src.pipeline.fixture_pipeline` or POST /api/pipeline/run to be generated.
 - [x] Restore sourced appearance-conditional player projections, validate chronologically, expose freshness/coverage in the UI, and audit the five unconfirmed results (2026-10-18; docs/player_projection_recovery.md). The source gap remains pending provider completion confirmation; no forced merge.
