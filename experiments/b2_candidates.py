@@ -311,7 +311,14 @@ for _kind in ["confirmed", "expected"]:
         combined(_ODDS_ELO, player_rating_covariate(_kind)), inflate=True, min_train_season="2021-2022")
 
 # b2-13 8-dimensional autoencoder (and PCA control) of the 61 features plus odds Elo; trains from 2020/21.
-for _name, _reduce in [("ae", autoencoder), ("pca", pca)]:
+for _name, _reduce in [("ae", autoencoder()), ("pca", pca)]:
     FORECASTERS[f"{_name}_lr"] = covariate_lr(latent_covariate(_reduce, _ODDS_ELO), "2020-2021")
+    FORECASTERS[f"odds_elo_poisson_{_name}"] = score_matrix_lr(
+        combined(_ODDS_ELO, latent_covariate(_reduce, _ODDS_ELO)), inflate=True, min_train_season="2020-2021")
+# b2-13b autoencoder variants: latent size, dropout and batch norm, in the same score model.
+for _name, _reduce in [("ae2", autoencoder(latent_dim=2)), ("ae4", autoencoder(latent_dim=4)),
+                       ("ae16", autoencoder(latent_dim=16)), ("ae8_dropout", autoencoder(dropout=0.2)),
+                       ("ae8_batchnorm", autoencoder(batch_norm=True)),
+                       ("ae8_dropout_batchnorm", autoencoder(dropout=0.2, batch_norm=True))]:
     FORECASTERS[f"odds_elo_poisson_{_name}"] = score_matrix_lr(
         combined(_ODDS_ELO, latent_covariate(_reduce, _ODDS_ELO)), inflate=True, min_train_season="2020-2021")

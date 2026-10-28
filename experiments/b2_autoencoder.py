@@ -11,6 +11,8 @@ Decisions:
     early stopping on the chronologically last 20% of training rows (patience 20, at most 500
     epochs). CPU with seed 0, so refits are bit-reproducible for the leak probe. Nothing is tuned.
   - PCA with the same 8 components is the linear control.
+  - b2-13b variants (latent size 2/4/16; dropout 0.2 after each hidden ELU; BatchNorm between each
+    hidden Linear and its ELU) change only the network; data, training and early stopping are the same.
 Run: imported by experiments/b2_candidates.py.
 """
 
@@ -26,17 +28,35 @@ from torch import nn
 from experiments.b2_learners import FEATURE_START, features
 
 LATENT_DIM = 8
+SEED = 0
 
 
-def autoencoder(X_fit, X_all, seed=0, max_epochs=500, patience=20, batch_size=64):
-    torch.manual_seed(seed)
+def autoencoder(latent_dim=LATENT_DIM, dropout=0.0, batch_norm=False):
+    """Returns reduce(X_fit, X_all). Hidden blocks are Linear [-> BatchNorm] -> ELU [-> Dropout];
+    the defaults are the b2-13 network (layers are created in the same order, so it is unchanged)."""
+    def hidden(n_in, n_out):
+        layers = [nn.Linear(n_in, n_out)]
+        if batch_norm:
+            layers.append(nn.BatchNorm1d(n_out))
+        layers.append(nn.ELU())
+        if dropout:
+            layers.append(nn.Dropout(dropout))
+        return layers
+
+    def reduce(X_fit, X_all):
+        width = X_fit.shape[1]
+        torch.manual_seed(SEED)
+        encoder = nn.Sequential(*hidden(width, 32), nn.Linear(32, latent_dim))
+        model = nn.Sequential(encoder, *hidden(latent_dim, 32), nn.Linear(32, width))
+        return train_encoder(encoder, model, X_fit, X_all)
+    return reduce
+
+
+def train_encoder(encoder, model, X_fit, X_all, max_epochs=500, patience=20, batch_size=64):
     n_fit = int(len(X_fit) * 0.8)
     x_fit, x_val = torch.tensor(X_fit[:n_fit], dtype=torch.float32), torch.tensor(X_fit[n_fit:], dtype=torch.float32)
-    width = X_fit.shape[1]
-    encoder = nn.Sequential(nn.Linear(width, 32), nn.ELU(), nn.Linear(32, LATENT_DIM))
-    model = nn.Sequential(encoder, nn.Linear(LATENT_DIM, 32), nn.ELU(), nn.Linear(32, width))
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
-    generator = torch.Generator().manual_seed(seed)
+    generator = torch.Generator().manual_seed(SEED)
     best, best_state, wait = np.inf, None, 0
     for _ in range(max_epochs):
         model.train()
@@ -73,5 +93,5 @@ def latent_covariate(reduce, odds_elo):
         fit_rows = (observed.season < target_season).to_numpy()
         scaler = StandardScaler().fit(X[fit_rows])
         Z = reduce(scaler.transform(X[fit_rows]), scaler.transform(X))
-        return pd.DataFrame(Z, index=X.index, columns=[f"latent_{i}" for i in range(LATENT_DIM)])
+        return pd.DataFrame(Z, index=X.index, columns=[f"latent_{i}" for i in range(Z.shape[1])])
     return covariate
