@@ -1,0 +1,224 @@
+{
+  "spec": {
+    "id": "b2-10-importance-no-crowd",
+    "title": "Do match importance or a no-crowd term add to the odds-Elo score model?",
+    "registered_on": "2026-10-28",
+    "hypothesis": "docs/domain_knowledge.md item 7: stakes (title, Europe, relegation) may change effort late in the season, and home advantage vanished behind closed doors in 2020/21. Either could add information to the production odds-Elo score model, although the odds behind the rating may already price stakes in.",
+    "method": "experiments/b2_context.py covariates added to both Poisson GLMs of odds_elo_poisson_diag (same window 2007/08 to the previous season, same diagonal inflation fit, nothing tuned). odds_elo_poisson_no_crowd adds no_crowd = 1 from the 2019/20 restart (largest gap between 2019/20 match dates, 9 March to 17 June 2020) to the end of 2020/21, else 0. odds_elo_poisson_importance adds imp_home and imp_away: before each match date the rest of the season is simulated 2,000 times from the actual table with Poisson goals (odds-Elo ratings on that date, GLMs fitted on earlier seasons), and a club's importance is |P(title|win) - P(title|loss)| + the same for top four and relegation; fewer than 20 simulated wins or losses gives 0. Before registration both were run once on 2009/10 (outside the development seasons) to check valid, bit-reproducible output; no score was computed. The importance values were inspected for 2008/09 only (e.g. 0.99 for Newcastle on the 2008/09 final day).",
+    "candidates": [
+      "odds_elo_poisson_importance",
+      "odds_elo_poisson_no_crowd"
+    ],
+    "references": [
+      "odds_elo_poisson_diag",
+      "b365_preclosing_proportional"
+    ],
+    "primary_comparison": [
+      [
+        "odds_elo_poisson_importance",
+        "odds_elo_poisson_diag"
+      ],
+      [
+        "odds_elo_poisson_no_crowd",
+        "odds_elo_poisson_diag"
+      ]
+    ],
+    "development_seasons": [
+      "2010-2011",
+      "2011-2012",
+      "2012-2013",
+      "2013-2014",
+      "2014-2015",
+      "2015-2016",
+      "2016-2017",
+      "2017-2018",
+      "2018-2019",
+      "2019-2020",
+      "2020-2021",
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "Same folds as b2-08 (5,700 matches).",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: pooled development log-loss difference of each candidate minus odds_elo_poisson_diag. A covariate is added to the production score model (a separate step with its own production refit and benchmark) only if its paired 95% CI lies entirely below zero; otherwise it is not added. Secondary (descriptive): the 2020/21 per-season log loss of odds_elo_poisson_no_crowd against the default (the only development season the term can change), and each candidate minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+    "limitations": "The no-crowd term can only change forecasts for 2020/21 (trained on the 92 restart matches of 2019/20) and slightly re-estimate the other coefficients afterwards, so a pooled effect is diluted. Importance uses a model-based simulation, not market or bookmaker views of stakes; partial crowds late in 2020/21 are ignored. Two unadjusted primary comparisons.",
+    "leak_probe": true
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-28T06:13:30.572472+00:00",
+  "provenance": {
+    "spec_sha256": "92bb79c2c020fe2d025b7675e1445a789fc0b48c1875e225112cda5e27ee6905",
+    "registered_commit": "76af6db0131ed5b905a9bc926ac64d809c4f5c2a",
+    "code_sha256": "91d4e71cdcb2af05ee39a9275ec9fe179c7b29bc6588c937f7d98209043ef3f7",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "match_features_sha256": "10a23d6f4d4a25d56bfbdb0937c7ded10a16ead632833c26a5900b47d0fd3935",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0",
+      "torch": "2.13.0+cu130",
+      "catboost": "1.2.10",
+      "xgboost": "3.4.0",
+      "lightgbm": "4.7.0",
+      "tabpfn": "9.2.0",
+      "tabm": "0.0.3"
+    }
+  },
+  "results": {
+    "odds_elo_poisson_importance": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0208698372123552,
+        "rps": 0.20747530731489025
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0208698372123552,
+          "rps": 0.20747530731489025
+        }
+      }
+    },
+    "odds_elo_poisson_no_crowd": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0218993154748985,
+        "rps": 0.20780426183116107
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0218993154748985,
+          "rps": 0.20780426183116107
+        }
+      }
+    },
+    "odds_elo_poisson_diag": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.021724830713562,
+        "rps": 0.2077542130845278
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.021724830713562,
+          "rps": 0.2077542130845278
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "odds_elo_poisson_importance",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0008549935012067244,
+        "ci95": [
+          -0.0028641232419351847,
+          0.0012260899060704202
+        ]
+      },
+      "rps": {
+        "difference": -0.0002789057696375821,
+        "ci95": [
+          -0.0009266876346868086,
+          0.00040744258618070016
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_importance",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.002322403617911179,
+        "ci95": [
+          -0.009805913592851578,
+          0.013419504296540515
+        ]
+      },
+      "rps": {
+        "difference": 0.001728769372952118,
+        "ci95": [
+          -0.0018355881248596222,
+          0.004953825500236092
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_no_crowd",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.00017448476133667145,
+        "ci95": [
+          -0.000683499802952098,
+          0.000948137079823197
+        ]
+      },
+      "rps": {
+        "difference": 5.004874663329481e-05,
+        "ci95": [
+          -0.0002340810242356233,
+          0.00031827164885290464
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_no_crowd",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0033518818804545744,
+        "ci95": [
+          -0.008290014124807375,
+          0.014553872247333236
+        ]
+      },
+      "rps": {
+        "difference": 0.0020577238892229947,
+        "ci95": [
+          -0.0014944226461203701,
+          0.005336387472367356
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}
