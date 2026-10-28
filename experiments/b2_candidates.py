@@ -18,6 +18,7 @@ from sklearn.linear_model import LogisticRegression, PoissonRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from experiments.b2_autoencoder import autoencoder, latent_covariate, pca
 from experiments.b2_context import importance_covariate, no_crowd_covariate
 from experiments.b2_context_checks import referee_covariate, rest_covariate, weather_covariate
 from experiments.b2_players import player_rating_covariate
@@ -308,3 +309,9 @@ FORECASTERS["odds_elo_poisson_from_2021"] = score_matrix_lr(_ODDS_ELO, inflate=T
 for _kind in ["confirmed", "expected"]:
     FORECASTERS[f"odds_elo_poisson_players_{_kind}"] = score_matrix_lr(
         combined(_ODDS_ELO, player_rating_covariate(_kind)), inflate=True, min_train_season="2021-2022")
+
+# b2-13 8-dimensional autoencoder (and PCA control) of the 61 features plus odds Elo; trains from 2020/21.
+for _name, _reduce in [("ae", autoencoder), ("pca", pca)]:
+    FORECASTERS[f"{_name}_lr"] = covariate_lr(latent_covariate(_reduce, _ODDS_ELO), "2020-2021")
+    FORECASTERS[f"odds_elo_poisson_{_name}"] = score_matrix_lr(
+        combined(_ODDS_ELO, latent_covariate(_reduce, _ODDS_ELO)), inflate=True, min_train_season="2020-2021")
