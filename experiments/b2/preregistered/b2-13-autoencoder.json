@@ -1,0 +1,53 @@
+{
+  "id": "b2-13-autoencoder",
+  "title": "Does an autoencoder compression of the 61 features plus odds Elo add to the odds-Elo score model?",
+  "registered_on": "2026-10-28",
+  "hypothesis": "User request: try an autoencoder for dimensionality reduction on the production 61 pre-lineup features, with the odds Elo included. The 61 features overfit as raw GBDT inputs (b2-06/b2-07: every learner on them trails the one-covariate odds Elo); a low-dimensional, unsupervised summary might keep whatever signal they hold without the overfitting, and so add to the odds-Elo score model.",
+  "method": "experiments/b2_autoencoder.py. Inputs: the 61 features plus odds_elo_diff (k 120, home 0), standardized. Autoencoder 62-32-8-32-62 (ELU, linear 8-d bottleneck, MSE, AdamW 1e-3 / 1e-4, batch 64, early stopping on the chronologically last 20% of training rows, patience 20, at most 500 epochs, CPU seed 0); PCA with 8 components is the linear control. Scaler, autoencoder and PCA are refit before each target season on 2020/21 to the previous season only. odds_elo_poisson_ae / odds_elo_poisson_pca add the 8 latent columns to odds_elo_diff in both Poisson GLMs of the production score model (fitted diagonal inflation), trained on 2020/21 to the previous season; odds_elo_poisson_from_2020 is the identical model without latent columns. ae_lr / pca_lr are multinomial logits on the 8 latent columns alone (the pure dimensionality-reduction model). Nothing is tuned; architecture and latent size were fixed before any run. Before registration each new forecaster was run once on 2021/22 to check valid, bit-reproducible output; no score was computed.",
+  "candidates": [
+    "odds_elo_poisson_ae",
+    "ae_lr",
+    "odds_elo_poisson_pca"
+  ],
+  "references": [
+    "odds_elo_poisson_from_2020",
+    "odds_elo_poisson_diag",
+    "pca_lr",
+    "odds_elo_lr_from_2020",
+    "gbdt_ensemble",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    "odds_elo_poisson_ae",
+    "odds_elo_poisson_from_2020"
+  ],
+  "development_seasons": [
+    "2021-2022",
+    "2022-2023",
+    "2023-2024",
+    "2024-2025"
+  ],
+  "development_seasons_rationale": "The production features start in 2020/21, so 2021/22 is the first season with a training season before it (1,520 matches), the same folds as b2-06, b2-07 and b2-11b.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": [
+    "rps"
+  ],
+  "decision_rule": "Primary: pooled development log-loss difference odds_elo_poisson_ae minus odds_elo_poisson_from_2020. Only if its paired 95% CI lies entirely below zero is the autoencoder pursued, through a separate pre-registered test against the full-history production model odds_elo_poisson_diag; otherwise production is unchanged and the 61-feature set stays retired. Secondary (descriptive): odds_elo_poisson_ae minus odds_elo_poisson_pca (does the non-linear compression beat the linear one?); ae_lr minus odds_elo_lr_from_2020 and minus gbdt_ensemble (is the 8-d summary better than the raw 61 features, and does it beat the odds Elo alone?); every candidate minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Four development seasons; fold 1 fits the autoencoder on 380 matches (304 after the early-stopping split), so the encoder is small-data. One architecture and one latent size, fixed without tuning; a negative result does not rule out every autoencoder. The 61 features include the goal-margin Elo, so the inputs hold two Elo variants. Registered after b2-06/b2-07 showed the 61 features underperform. Unadjusted multiple comparisons.",
+  "leak_probe": true,
+  "extra_comparisons": [
+    [
+      "odds_elo_poisson_ae",
+      "odds_elo_poisson_pca"
+    ],
+    [
+      "ae_lr",
+      "pca_lr"
+    ],
+    [
+      "odds_elo_poisson_from_2020",
+      "odds_elo_poisson_diag"
+    ]
+  ]
+}
