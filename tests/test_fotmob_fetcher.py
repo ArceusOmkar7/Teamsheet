@@ -94,6 +94,13 @@ def test_fetch_pages_rejects_a_page_for_another_match(tmp_path):
     assert not (tmp_path / "matches").exists()
 
 
+def test_a_player_without_a_profile_is_missing_not_failed(tmp_path):
+    site = FakeSite({"players/1/player": {"data": None}, "players/2/player": {"data": {"id": 3}}})
+    failures, missing = fm.fetch_pages(_client(site), "players", ["1", "2"], lambda i: f"players/{i}/player",
+                                       fm._validate_player, tmp_path, workers=2)
+    assert [m["id"] for m in missing] == ["1"] and [f["id"] for f in failures] == ["2"]
+
+
 def test_fetch_pages_caches_and_skips_cached_ids(tmp_path):
     site = FakeSite({"match/5": _match(5)})
     client = _client(site)

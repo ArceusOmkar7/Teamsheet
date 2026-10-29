@@ -195,6 +195,8 @@ def _validate_team(team_id: str):
 
 def _validate_player(player_id: str):
     def check(props: Dict) -> None:
+        if props.get("data") is None:  # FotMob has no profile (12 of 3,822 EPL people on 29 Oct 2026)
+            raise MissingPageError(f"player {player_id}: no profile on FotMob")
         if str((props.get("data") or {}).get("id")) != player_id:
             raise IngestionError(f"player {player_id}: page has player {(props.get('data') or {}).get('id')}")
     return check

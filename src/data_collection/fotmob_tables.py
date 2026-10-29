@@ -38,8 +38,9 @@ import gzip
 import json
 import logging
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterator, List, Tuple
+from typing import Dict, Iterator, List, Optional, Tuple
 
 import pandas as pd
 
@@ -59,6 +60,15 @@ def _load(path: Path) -> Dict:
         return json.load(fh)
 
 
+def _date(value) -> Optional[str]:
+    """ISO date from an ISO string or epoch milliseconds (~1% of FotMob career dates use the latter)."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)):
+        return datetime.fromtimestamp(value / 1000, tz=timezone.utc).date().isoformat()
+    return value[:10]
+
+
 def parse_lineups(match_id: int, props: Dict) -> List[Dict]:
     lineup = (props.get("content") or {}).get("lineup") or {}
     rows = []
@@ -66,8 +76,8 @@ def parse_lineups(match_id: int, props: Dict) -> List[Dict]:
         team = lineup.get(key) or {}
         base = {"match_id": match_id, "team_id": team.get("id"), "side": side, "formation": team.get("formation")}
         coach = team.get("coach") or {}
-        if coach.get("id"):
-            rows.append({**base, "person_id": coach["id"], "name": coach.get("name"), "role": "coach"})
+        if coach.get("id") or coach.get("name"):  # 463 coaches in 2010/11-2013/14 have a name but no id
+            rows.append({**base, "person_id": coach.get("id"), "name": coach.get("name"), "role": "coach"})
         for role, group in (("starter", "starters"), ("sub", "subs")):
             for p in team.get(group) or []:
                 perf = p.get("performance") or {}
@@ -120,12 +130,12 @@ def parse_person(props: Dict) -> Tuple[Dict, List[Dict], List[Dict]]:
     d = props["data"]
     info = {x.get("title"): (x.get("value") or {}) for x in d.get("playerInformation") or []}
     person = {"person_id": d["id"], "name": d.get("name"), "is_coach": d.get("isCoach"),
-              "birth_date": ((d.get("birthDate") or {}).get("utcTime") or "")[:10] or None,
+              "birth_date": _date((d.get("birthDate") or {}).get("utcTime")),
               "height_cm": info.get("Height", {}).get("numberValue"),
               "preferred_foot": info.get("Preferred foot", {}).get("fallback"),
               "country": info.get("Country", {}).get("fallback"),
               "primary_position": ((d.get("positionDescription") or {}).get("primaryPosition") or {}).get("key")}
-    values = [{"person_id": d["id"], "date": v.get("date", "")[:10], "value": v.get("value"),
+    values = [{"person_id": d["id"], "date": _date(v.get("date")), "value": v.get("value"),
                "lower_bound": v.get("lowerBound"), "upper_bound": v.get("upperBound"), "currency": v.get("currency"),
                "team_id": v.get("teamId"), "source": v.get("source")}
               for v in (d.get("marketValues") or {}).get("values") or []]
@@ -133,8 +143,7 @@ def parse_person(props: Dict) -> Tuple[Dict, List[Dict], List[Dict]]:
     for kind, item in (((d.get("careerHistory") or {}).get("careerItems")) or {}).items():
         for e in item.get("teamEntries") or []:
             career.append({"person_id": d["id"], "kind": kind, "team_id": e.get("teamId"), "team": e.get("team"),
-                           "start_date": (e.get("startDate") or "")[:10] or None,
-                           "end_date": (e.get("endDate") or "")[:10] or None,
+                           "start_date": _date(e.get("startDate")), "end_date": _date(e.get("endDate")),
                            "appearances": e.get("appearances"), "goals": e.get("goals")})
     return person, values, career
 
@@ -171,10 +180,15 @@ def build_match_crosswalk(fotmob: pd.DataFrame, football_data: pd.DataFrame, our
 
 
 def build_player_crosswalk(stats: pd.DataFrame, fpl_crosswalk: pd.DataFrame) -> pd.DataFrame:
-    people = stats[["person_id", "opta_id"]].dropna().drop_duplicates()
-    people = people.assign(opta_id=people.opta_id.astype(int))
-    if people.person_id.duplicated().any():
-        raise ValueError("a FotMob person has more than one optaId")
+    people = stats.loc[stats.person_id != 0, ["person_id", "opta_id"]].dropna()  # id 0: FotMob's unknown player
+    people = people.assign(opta_id=people.opta_id.astype(int)).drop_duplicates()
+    ambiguous = people.person_id[people.person_id.duplicated()].unique()
+    if len(ambiguous):
+        logger.warning("FotMob people with more than one optaId left unlinked: %s", sorted(ambiguous))
+        people = people[~people.person_id.isin(ambiguous)]
+    if people.opta_id.duplicated().any():  # duplicate FotMob profiles of one player (e.g. Alex Matos)
+        logger.warning("optaIds shared by several FotMob ids: %s",
+                       sorted(people.opta_id[people.opta_id.duplicated()]))
     fpl = fpl_crosswalk[["fpl_id", "fpl_code", "understat_id"]].drop_duplicates("fpl_code")
     return people.merge(fpl, left_on="opta_id", right_on="fpl_code", how="left").drop(columns="fpl_code")
 

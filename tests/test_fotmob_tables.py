@@ -15,7 +15,7 @@ MATCH = {
                          "subs": [{"id": 101, "name": "Sub", "performance": {
                              "substitutionEvents": [{"time": 70, "type": "subIn"}]}}],
                          "unavailable": [{"id": 102, "name": "Injured"}]},
-            "awayTeam": {"id": 2, "starters": [], "subs": []},
+            "awayTeam": {"id": 2, "coach": {"name": "No Id Coach"}, "starters": [], "subs": []},
         },
         "playerStats": {"100": {"id": 100, "optaId": "4242", "teamId": 1, "name": "Starter", "isGoalkeeper": False,
                                 "stats": [{"key": "top_stats", "stats": {
@@ -40,13 +40,15 @@ PERSON = {"data": {
                                  "upperBound": 130000, "currency": "EUR", "teamId": 9917, "source": "scisports"}]},
     "careerHistory": {"careerItems": {"senior": {"teamEntries": [
         {"teamId": 8456, "team": "Manchester City", "startDate": "2022-07-01T00:00:00", "endDate": None,
-         "appearances": "209", "goals": "175"}]}}},
+         "appearances": "209", "goals": "175"},
+        {"teamId": 31, "team": "Leicester City", "startDate": 1550966400000, "endDate": 1551225600000}]}}},
 }}
 
 
 def test_parse_lineups_keeps_starters_subs_coach_and_never_unavailable():
     rows = ft.parse_lineups(5, MATCH)
-    assert [(r["person_id"], r["role"]) for r in rows] == [(10, "coach"), (100, "starter"), (101, "sub")]
+    assert [(r["person_id"], r["role"]) for r in rows] == [(10, "coach"), (100, "starter"), (101, "sub"),
+                                                           (None, "coach")]
     assert rows[1]["sub_out_minute"] == 70 and rows[2]["sub_in_minute"] == 70
     assert rows[1]["formation"] == "4-3-3" and rows[1]["rating"] == 7.1
 
@@ -70,6 +72,7 @@ def test_parse_person_reads_profile_dated_values_and_career():
                       "height_cm": 195, "preferred_foot": "Left", "country": None, "primary_position": "striker"}
     assert values[0]["date"] == "2017-01-01" and values[0]["source"] == "scisports"
     assert career[0]["start_date"] == "2022-07-01" and career[0]["end_date"] is None
+    assert (career[1]["start_date"], career[1]["end_date"]) == ("2019-02-24", "2019-02-27")
 
 
 def test_match_crosswalk_joins_by_team_id_across_name_changes():
@@ -98,8 +101,10 @@ def test_team_name_map_raises_on_an_unmapped_name():
 
 
 def test_player_crosswalk_links_opta_id_to_fpl_code():
-    stats = pd.DataFrame({"person_id": [100, 100, 200], "opta_id": ["4242", "4242", "99"]})
+    stats = pd.DataFrame({"person_id": [100, 100, 200, 0, 0, 300, 300],
+                          "opta_id": ["4242", 4242, "99", "1", "2", "5", "6"]})
     fpl = pd.DataFrame({"fpl_id": ["FPL_1"], "fpl_code": [4242], "understat_id": ["UND_7"]})
     out = ft.build_player_crosswalk(stats, fpl).set_index("person_id")
     assert out.loc[100, "fpl_id"] == "FPL_1" and out.loc[100, "understat_id"] == "UND_7"
     assert pd.isna(out.loc[200, "fpl_id"])
+    assert 0 not in out.index and 300 not in out.index  # placeholder id and ambiguous person
