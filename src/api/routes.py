@@ -470,3 +470,5 @@ def trigger_pipeline_run(req: PipelineRunRequest):
 
 from src.api.explorer import router as explorer_router
 router.include_router(explorer_router)
+from src.api.fotmob import router as fotmob_router
+router.include_router(fotmob_router)
