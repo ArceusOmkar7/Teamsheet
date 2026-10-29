@@ -1,0 +1,33 @@
+{
+  "id": "b2-19-committee-bagging",
+  "title": "Does averaging many score models (a committee) or bootstrap-bagging the production model beat the production score model?",
+  "registered_on": "2026-10-29",
+  "hypothesis": "User request (29 Oct 2026) after b2-18: use several models and their average, like a random forest. Averaging models whose errors are partly independent lowers variance; b2-18's two-model pool of production and the FotMob xG model was -0.0043 [-0.0094, +0.0005] on development and +0.0005 on the 2025/26 retrospective. A committee of more, differently built members may average out more noise. Bagging (refitting on bootstrap resamples and averaging) mainly helps high-variance learners such as trees; the production score model is a low-variance Poisson GLM on two covariates trained on about 7,000 matches, so bagging is expected to change it very little.",
+  "method": "experiments/b2_candidates.py (b2-19 block). committee_linear: the equal-weight arithmetic mean of the 1X2 probabilities of seven registered score models, chosen as every score model registered in b2-17 and b2-18 that uses the FotMob or combined ratings, plus production, without selecting on scores: odds_elo_poisson_sot_elo (production, trained from 2007/08), odds_sot_fm_xg_elo_poisson, odds_sot_fm_xgot_elo_poisson, fm_xg_elo_poisson, fm_xgot_elo_poisson, composite_elo_poisson, rating_mean_poisson (all trained from 2021/22). The non-penalty xG models are left out because npxG nearly duplicates xG. committee_geometric: the same members, normalised geometric mean. bagged_production_50: the production score model (odds_elo_diff + sot_elo_diff, from 2007/08) refit on 50 bootstrap resamples of its training matches (with replacement, numpy seed 0), each with its own diagonal inflation, forecasts averaged. No weight is fitted. Before registration each forecaster was run once on 2022/23 for complete, normalised, bit-reproducible output (45-103 s); no score was computed.",
+  "candidates": [
+    "committee_linear",
+    "committee_geometric",
+    "bagged_production_50"
+  ],
+  "references": [
+    "odds_elo_poisson_sot_elo",
+    "pool_linear_production_fm_xg",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    ["committee_linear", "odds_elo_poisson_sot_elo"],
+    ["committee_geometric", "odds_elo_poisson_sot_elo"],
+    ["bagged_production_50", "odds_elo_poisson_sot_elo"]
+  ],
+  "development_seasons": ["2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "The b2-17/b2-18 window, because most committee members need FotMob ratings (warm-up 2020/21, first training season 2021/22). 3 folds, 1,140 matches.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: committee_linear, committee_geometric and bagged_production_50 each minus odds_elo_poisson_sot_elo (production), pooled development log loss. These folds and the retrospective have been inspected in b2-17 and b2-18, and the committee members were registered there, so no result here changes production on its own: a candidate whose CI lies entirely below zero becomes a candidate for a separate pre-registered prospective check on 2026/27 matches, agreed with the user. Otherwise production is unchanged and the averaging line is closed. Secondary (descriptive): each candidate minus pool_linear_production_fm_xg (does a larger committee beat the two-model pool?) and minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Third experiment on the same three development folds and retrospective season (b2-17, b2-18), so the evidence is weaker than for a fresh window. Three unadjusted primary comparisons (about a 7% chance, 1 - 0.975^3, that at least one CI lies below zero by luck). Committee members are highly correlated (most share the odds Elo or a FotMob rating), which limits what averaging can gain. Bagging uses match-level resampling, which ignores within-week dependence.",
+  "leak_probe": true,
+  "extra_comparisons": [
+    ["committee_linear", "committee_geometric"]
+  ]
+}
