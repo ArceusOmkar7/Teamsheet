@@ -1,0 +1,55 @@
+{
+  "id": "b2-15-dedup-ae-tabnet",
+  "title": "With the redundant features removed, does TabNet on the remaining 47 plus odds Elo, or on an autoencoder code of them, add to the odds-Elo score model?",
+  "registered_on": "2026-10-29",
+  "hypothesis": "User request after b2-14: remove redundant features from the 61, then combine the b2-13 autoencoder with TabNet. A check on data/processed/match_features.csv (2,360 rows) found the 61 columns have rank 54: eight columns are exact home-minus-away or xG-form differences of other columns (elo_diff to within the 0.01 rounding; points, rest days, xG form, two attack-vs-defence edges, creativity clash, starter availability), three are ratios and one a product of other columns (attack-vs-defence ratios, attack_dominance_ratio, elo_x_rest_diff), and both squad rotation scores equal 1 minus starter availability except in rows where both are fill defaults (sums 1.0 in 2,337 and 2,345 rows, 1.1 otherwise). These 14 carry no information the other 47 lack, but they weight the autoencoder's reconstruction loss toward a few signals (the goal-margin Elo appears three times) and give TabNet duplicated inputs. Without them the code might summarise the rest better, and TabNet might use the odds Elo better.",
+  "method": "REDUNDANT_FEATURES in experiments/b2_learners.py lists the 14; the remaining 47 plus odds_elo_diff (k 120, home 0) are the inputs. tabnet_dedup_odds_elo_5seeds: experiments/b2_tabnet.py TabNet, mean of seeds 0-4 (the best b2-14 setting; every other setting as b2-14), on the 47 plus odds Elo, refit before each season on 2020/21+. tabnet_ae2/ae4/ae8_dedup_5seeds: the b2-13 autoencoder (experiments/b2_autoencoder.py, latent 2, 4 or 8, otherwise unchanged) on the 48 standardized inputs, refit before each season on 2020/21 to the previous season; the same 5-seed TabNet is then fit on the code plus odds_elo_diff, trained on 2020/21+. tabnet_pca8_dedup_5seeds is the linear control (PCA, 8 components). odds_elo_poisson_ae2_dedup / ae8_dedup put the latent-2 / latent-8 code next to odds_elo_diff in both Poisson GLMs of the score model with fitted diagonal inflation, trained on 2020/21+ (b2-13/b2-13b method on the 48 inputs). Nothing is tuned. The 5-seed TabNet setting was chosen after seeing b2-14 results. The drop option leaves the b2-13 network unchanged (2021/22 forecasts of odds_elo_poisson_ae reproduce the saved b2-13 forecasts to 1.1e-16). Before registration each candidate was run once on 2021/22 to check valid, bit-reproducible output (two runs identical) and runtime (8-20 s); no score on any development season was computed.",
+  "candidates": [
+    "tabnet_dedup_odds_elo_5seeds",
+    "tabnet_ae2_dedup_5seeds",
+    "tabnet_ae4_dedup_5seeds",
+    "tabnet_ae8_dedup_5seeds",
+    "tabnet_pca8_dedup_5seeds",
+    "odds_elo_poisson_ae2_dedup",
+    "odds_elo_poisson_ae8_dedup"
+  ],
+  "references": [
+    "odds_elo_poisson_from_2020",
+    "odds_elo_poisson_diag",
+    "tabnet_odds_elo_5seeds",
+    "odds_elo_poisson_ae",
+    "odds_elo_poisson_ae2",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    ["tabnet_dedup_odds_elo_5seeds", "odds_elo_poisson_from_2020"],
+    ["tabnet_ae2_dedup_5seeds", "odds_elo_poisson_from_2020"],
+    ["tabnet_ae4_dedup_5seeds", "odds_elo_poisson_from_2020"],
+    ["tabnet_ae8_dedup_5seeds", "odds_elo_poisson_from_2020"],
+    ["tabnet_pca8_dedup_5seeds", "odds_elo_poisson_from_2020"],
+    ["odds_elo_poisson_ae2_dedup", "odds_elo_poisson_from_2020"],
+    ["odds_elo_poisson_ae8_dedup", "odds_elo_poisson_from_2020"]
+  ],
+  "development_seasons": [
+    "2021-2022",
+    "2022-2023",
+    "2023-2024",
+    "2024-2025"
+  ],
+  "development_seasons_rationale": "The 61 features start in 2020/21, so 2021/22 is the first forecastable season (1,520 matches), the same folds as b2-06, b2-07, b2-13 and b2-14.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": [
+    "rps"
+  ],
+  "decision_rule": "Primary, per candidate: pooled development log-loss difference candidate minus odds_elo_poisson_from_2020 (the score model on odds Elo alone, trained on the same 2020/21+ seasons). With seven candidates, an unadjusted 95% CI entirely below zero is exploratory: it does not change production and triggers a separate pre-registered confirmatory test of that one candidate against the full-history production model odds_elo_poisson_diag on data not used here. If no candidate's CI lies entirely below zero, production is unchanged and the autoencoder-plus-TabNet line is closed. Secondary (descriptive): tabnet_dedup_odds_elo_5seeds minus tabnet_odds_elo_5seeds (does removing redundant features help TabNet?); each tabnet code variant minus tabnet_dedup_odds_elo_5seeds (does compression help TabNet?); tabnet_ae8_dedup_5seeds minus tabnet_pca8_dedup_5seeds (non-linear vs linear code); odds_elo_poisson_ae8_dedup minus odds_elo_poisson_ae and odds_elo_poisson_ae2_dedup minus odds_elo_poisson_ae2 (does removing redundant features help the autoencoder code?); every candidate minus odds_elo_poisson_diag and minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Seven unadjusted comparisons on the same 1,520 matches: if no candidate truly helps, the chance that at least one CI lies entirely below zero by luck is at most about one in six (1 - 0.975^7), less because the candidates are correlated. The redundant list was found by inspecting all 2,360 feature rows (features only, no outcomes). Which member of each redundant group is dropped is a choice; the kept and dropped columns carry the same information. Registered after b2-13, b2-13b and b2-14 were all negative, and the 5-seed TabNet setting was picked from b2-14. Fold 1 fits the autoencoder on 304 rows and TabNet on 304 rows. Fill defaults in the Expected-XI scores (for example starter availability 0.95 in 317 home rows) are kept as they are.",
+  "leak_probe": true,
+  "extra_comparisons": [
+    ["tabnet_ae2_dedup_5seeds", "tabnet_dedup_odds_elo_5seeds"],
+    ["tabnet_ae4_dedup_5seeds", "tabnet_dedup_odds_elo_5seeds"],
+    ["tabnet_ae8_dedup_5seeds", "tabnet_dedup_odds_elo_5seeds"],
+    ["tabnet_pca8_dedup_5seeds", "tabnet_dedup_odds_elo_5seeds"],
+    ["tabnet_ae8_dedup_5seeds", "tabnet_pca8_dedup_5seeds"]
+  ]
+}
