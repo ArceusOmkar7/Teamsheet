@@ -22,3 +22,10 @@ FIRST VIEWPORT: Slim top bar: wordmark left, four text tabs, backend status righ
 FORM: Monochrome product-marketing canon, claim-and-proof pairing; bolder re-roll round 3 leader; seed key 41ad667b. Signature move: claim-and-proof pairing, plus selected rows pulling into focus while the rest drop back (Datamatics raise) and focused items expanding in place (Streaming raise).
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Addendum 2026-10-28 (user request: landing page, explorer redesign)
+
+- Views are now Home + four tools. Home (`frontend/src/components/HomeView.tsx`) is the Persuade-mode first viewport: display claim "Premier League forecasts that show their working.", Predict (lime ring) and Explore CTAs, and the next fixture as a claim card (probability numerals counting up, strip filling, proof rows). Below: next round, log-loss evidence as a dot plot against Bet365, and an index of the four tools. The predictor's first viewport, described above, now belongs to the Predictor tab.
+- Data freshness left the page body: the navbar status dot opens a popover; full detail is in Explorer > Sources.
+- Explorer: five tabs (Clubs, Players, Matches, Feature lab, Sources). Every chart states its takeaway, source and exact values (ChartFrame). Recharts 3.10.1, lazy-loaded.
+- Motion: one boot moment (`Splash.tsx`), view-in on view change, unfold for in-place detail. See DESIGN.md Charts and Motion.

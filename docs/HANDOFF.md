@@ -1,4 +1,117 @@
-# Handoff: 27 October 2026
+# Handoff: 29 October 2026
+
+Start here in a new chat. Read `AGENTS.md` and `CLAUDE.md`, then run the projectmem
+startup trio (`get_instructions`, `get_summary`, `get_project_map`). If the projectmem
+MCP server is not connected, use the CLI instead: `pjm show`, `pjm map`, `pjm plan`,
+and `pjm log/attempt/fix/decision/note` for writes. The 27 October handoff is kept
+below for history; where it conflicts with this section, this section wins.
+
+## Where things are
+
+- Branch `phase-b2` (local only, no upstream), 6 commits ahead of `origin/main`:
+  the b2-13 and b2-13b autoencoder experiments (both negative, production unchanged).
+- **Uncommitted work from 28-29 October** (code and docs only, no data files):
+  `.gitattributes` (#0039), `src/api/explorer.py` and `tests/test_explorer.py`
+  (#0037), `src/pipeline/fixture_pipeline.py` and `tests/test_fixture_pipeline.py`
+  (kickoff times), the frontend redesign under `frontend/` (#0038; Recharts added to
+  `package.json`), `DESIGN.md`, `PRODUCT.md`, this file, and `.projectmem/` (map,
+  plan, issues 0037-0039). The user has not yet asked for a commit. Proposed split,
+  keeping code/test, docs and data commits separate:
+  1. `fix: pin line endings of the protocol-hashed files (#0039)`: `.gitattributes`
+  2. `feat: expose match statistics, odds, squad values and more features in the explorer API`:
+     `src/api/explorer.py`, `src/pipeline/fixture_pipeline.py`, both test files
+  3. `feat: landing page, rebuilt data explorer and boot animation`: `frontend/`
+  4. `docs: handoff, product and design notes for the redesign`: `docs/HANDOFF.md`,
+     `PRODUCT.md`, `DESIGN.md`, `.projectmem/`
+  Merge `phase-b2` to `main` only after the full suite passes; ask before any force-push.
+- Full test suite: **232 passed** on 28 October, after the explorer changes.
+  `npm run build` and `npx tsc -b` are clean; the impeccable detector reports `[]`.
+
+## Last verified live state (ingestion of 28 October, 16:43 UTC)
+
+Snapshot facts, not a claim about the time this file is read.
+
+| Item | Value |
+|---|---|
+| Last ingestion | complete, 16:43:54 UTC, no errors |
+| Current-season results (Football-Data / Understat with xG / settled) | 80 / 80 / 80, latest 2026-10-25 |
+| Prospective ledger | 5 forecasts recorded, 5 settled, none pending; protocol `d64b067bbb99...` unchanged |
+| Next kick-off | Chelsea v Manchester United, 2026-10-31 12:30 UTC |
+
+**Action needed before the weekend.** Forecasts are captured only in the 24 hours
+before each kick-off, and only when ingestion runs (API startup runs it, or
+`.venv\Scripts\python.exe -m src.data_collection.update_pipeline`). Run it at least
+once between 2026-10-30 12:30 UTC and the first kick-off, and again before later
+kick-offs, or those first forecasts are lost: the ledger is first-forecast-only.
+
+## What changed on 28-29 October
+
+- **Production match model (28 Oct, b2-09).** The odds-Elo Poisson score matrix
+  (`src/models/score_model.py`, `models/score_model.json`) replaced the GBDT/NN
+  ensemble. 2025/26 holdout log loss 1.0217, against Bet365 pre-closing 1.0185
+  (+0.0032 [-0.0084, +0.0142]) and the previous ensemble 1.0402. Refit only at a
+  season boundary (`python -m src.models.score_model --fit`), then rerun the benchmark.
+- **Experiments b2-10 to b2-13b** were all negative (match importance, no-crowd, rest,
+  referee, weather, fitted player ratings, autoencoders). See
+  `docs/phase_b2_findings.md` and `experiments/b2/results/`.
+- **Frozen-protocol scare (#0039).** On 28 Oct ingestion ended "incomplete: Frozen
+  protocol changed". Nothing had changed: git (`core.autocrlf=true`) had re-checked-out
+  `phase_b_models.py`, `live_evaluation.py` and `live_sources.py` with CRLF, so their
+  byte hashes no longer matched `protocol.json`. `.gitattributes` now pins each hashed
+  file to the line ending it was frozen with: the three `.py` files LF,
+  `experiments/phase_b_results.json` CRLF. Never change those pins or normalise line
+  endings on these files.
+- **Explorer API (#0037), `src/api/explorer.py`.** Every Football-Data season file
+  from 2005/06 (`data/phase_b/raw` and `data/raw/football_data`; the production copy
+  wins) supplies half-time score, referee, shots, shots on target, corners, fouls,
+  cards and odds. Bet365 pre-closing covers every season; Bet365 closing and the market
+  average start in 2019/20, because older files carry the Betbrain average, a different
+  provider that is not relabelled; Pinnacle closing starts in 2012/13; O/U 2.5 uses the
+  market average. Market probabilities are a proportional de-vig of Bet365 pre-closing.
+  Also new: `result_market_prob` and `sort_by=upset`; team W/D/L, clean sheets, cards
+  and market-expected points; player own goals, cards, role and latest club;
+  `/explorer/squad-values` (Transfermarkt, dated at each club's first match of the
+  season); and `/explorer/analysis` with 20 grouped features (including `odds_elo_diff`
+  from `OddsEloBook`, about 6 s on the first call, then cached) plus outcome bands.
+  Kept out on purpose: lineup composite scores (they contain defaults), the six spatial
+  proxies, attendance (0 rows), and player-level Transfermarkt values (there is no
+  verified Transfermarkt-Understat player link).
+- **Upcoming slate.** `get_latest_scheduled_predictions` attaches `fixture.kickoff_utc`
+  from the newest valid snapshot. A card's own `date` is the day it was generated and
+  `matchweek` is still the placeholder 28, so show `kickoff_utc`.
+- **Frontend (#0038).** A new Home landing view (`HomeView.tsx`); a boot splash
+  (`Splash.tsx`); freshness moved into the navbar status popover and Explorer > Sources
+  (`DataStatus.tsx`); URL routing with `?view=...&tab=...` and back/forward; and the
+  explorer rebuilt under `frontend/src/components/explorer/` (Clubs, Players, Matches,
+  Feature lab, Sources) on Recharts 3.10.1, lazy-loaded so the main bundle stays at
+  92 KB gzipped. Chart and motion rules are in `DESIGN.md` (Charts, Motion).
+- **Not a bug.** "JoÃ£o Pedro", seen on 28 Oct, came from piping curl into Windows
+  Python, which decodes stdin as cp1252. The API and the UI both show "João Pedro".
+  Inspect API text with `python -X utf8` or as raw bytes.
+
+## Running it
+
+- API: `.venv\Scripts\uvicorn.exe src.api.main:app --reload` (port 8000). Startup runs
+  the ingestion delta check; set `TEAMSHEET_SKIP_STARTUP_INGESTION=1` to skip it.
+- Frontend: `cd frontend; npm run dev` (port 5173, proxies `/api`).
+- Browser checks use browser-harness in the user's Chrome. If charts show axes but no
+  marks, the Chrome window is minimised (the page is `hidden` and requestAnimationFrame
+  is throttled): call `Browser.setWindowBounds` with `normal`, then `maximized`.
+
+## Next work
+
+1. Commit the uncommitted work (split above) once the user agrees, then merge
+   `phase-b2` to `main` after a full suite run.
+2. Keep the prospective evaluation running (see the action above); settle only on
+   confirmed results.
+3. Season-boundary refit of the score model and a benchmark rerun (summer 2027).
+4. Optional: a Transfermarkt-Understat player crosswalk (same acceptance rules as
+   `src/preprocessing/player_crosswalk.py`) before showing player market values;
+   replace the predictor's placeholder matchweek; review or retire the legacy MatchMLP.
+
+---
+
+# Earlier handoff: 27 October 2026 (superseded where it conflicts)
 
 The 18 October backlog (missing results, unsettled forecasts) is closed. Today's
 work was a research pass that sets the direction for the next modelling phase.

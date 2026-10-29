@@ -232,7 +232,7 @@ Gently rounded controls (8px) and larger framed panels (12px); small icon button
 - **Range:** 4px line-strong track, ink accent.
 
 ### Navigation
-- Wordmark left, four text tabs, status right. Tabs are 14px ink-3; active is ink weight 500 with a 2px ink underline at the bar's bottom edge. Status is an 8px dot (pos online, neg offline, ink-4 checking) beside 12px ink-3 text.
+- Wordmark left (returns Home), four text tabs, status right. The status dot opens the data-freshness popover (pos complete, warn needs attention, neg offline). Tabs are 14px ink-3; active is ink weight 500 with a 2px ink underline at the bar's bottom edge. Status is an 8px dot (pos online, neg offline, ink-4 checking) beside 12px ink-3 text.
 
 ### Proof rows
 - A definition list in hairline rows: 14px ink-2 label on the left, 15px weight 500 tabular value on the right, optional 12px ink-3 note beneath. Two-sided values read "1722 v 1546" with the "v" in ink-4.
@@ -245,6 +245,17 @@ Gently rounded controls (8px) and larger framed panels (12px); small icon button
 
 ### Notes
 - Error: paper with neg text and 25%-alpha neg border at 8px, optional secondary "Try again". Loading: spinner and ink-3 text, or the shimmer skeleton (wash to #EAEAE7).
+
+### Charts
+- Built with Recharts inside `ChartFrame` (`frontend/src/components/explorer/charts.tsx`): a 17px title, one takeaway sentence computed from the data, the chart, a 12px source line, and a "Show values" table twin. No chart ships without its table.
+- Club series use the kit colour (`seriesColours` resolves clashes to the secondary kit colour, then ink steps); colour follows the club, never its rank. Unselected clubs recede to #E4E4E1 lines or 25–30% opacity.
+- Results use a diverging trio: home win pos, draw ink-4, away win neg. Single-series bars are ink. Gridlines are #EEEEEB hairlines, axes line-strong, ticks 11px ink-3.
+- Bars cap at 18–22px with 4px rounded data ends; lines 2–2.5px; dots carry a 2px paper ring. Tooltips use the Float shadow.
+
+### Motion
+- One boot moment: the splash draws the lime ring, then fills a 1X2 strip, then blurs out (first-ever visit holds 1.5s; later visits leave when data arrives).
+- Views settle in with `view-in` (10px rise, 4px blur, 520ms expo-out); detail opens in place with `unfold` (clip-path reveal); popovers use `pop-in`. Probability strips and dot plots animate from rest when they scroll into view; landing numerals count up once.
+- Everything collapses under reduced motion.
 
 ## Do's and Don'ts
 

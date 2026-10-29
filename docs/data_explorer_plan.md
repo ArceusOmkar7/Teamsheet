@@ -1,5 +1,11 @@
 # Data explorer expansion plan
 
+> **Status 29 October 2026.** The explorer was rebuilt on 28 October as five tabs (Clubs, Players, Matches,
+> Feature lab, Sources) in `frontend/src/components/explorer/`, backed by an expanded `src/api/explorer.py`
+> (match statistics, cards, odds, squad values, 20 pre-match features). The current scope, what is left out
+> on purpose and why are in [the handoff](HANDOFF.md); chart and motion rules are in `DESIGN.md`. The plan
+> below is the 18 October history; still open from it: a richer FPL statistics mode. FotMob remains deferred.
+
 Status updated 18 October 2026. The first usable explorer delivery implements
 team/player comparisons, filters, supporting rows and full-filter export. The
 broader expansion below remains partly planned. FotMob ingestion has not started.

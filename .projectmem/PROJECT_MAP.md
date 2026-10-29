@@ -108,6 +108,14 @@ End-to-end machine learning and deep learning system predicting English Premier 
   - `frontend/src/components/PredictionCard.tsx` — match outcome probabilities, goal margin, fair odds, and player projections
   - `frontend/src/components/FixturesView.tsx` — filterable database fixture explorer with 1-click inference
   - `frontend/src/components/BenchmarksView.tsx` — model architecture holdout benchmarks vs Bet365 market baseline
+  - `frontend/src/components/HomeView.tsx` — landing view: hero, next fixture, next round (upcoming slate with kickoff_utc), log-loss evidence, index of views
+  - `frontend/src/components/Splash.tsx` — first-load boot animation
+  - `frontend/src/components/DataStatus.tsx` — freshness panel (DataStatus), navbar StatusButton popover, freshness() summary
+  - `frontend/src/components/explorer/` — Data explorer (lazy chunk with Recharts)
+    - `explorer/ExplorerView.tsx` — shell and five tabs; `explorer/tabs.ts` — tab ids + legacy ?explorer= mapping
+    - `explorer/ClubsPanel.tsx`, `PlayersPanel.tsx`, `MatchesPanel.tsx`, `FeatureLab.tsx`, `SourcesPanel.tsx` — one per tab
+    - `explorer/charts.tsx` — ChartFrame/Tip/ValueTable/Segmented; `explorer/controls.tsx` — FilterBar; `explorer/data.ts` — types, useQuery/useParam, labels and definitions
+  - `src/api/explorer.py` — read-only explorer API: /explorer/options, /query, /squad-values, /analysis
 - `tests/` — automated test suite
   - `tests/test_api.py` — integration tests for FastAPI backend endpoints
   - `tests/test_calibration.py` — tests ECE calculation, TemperatureScaler convergence, and IsotonicRegression calibration
@@ -138,3 +146,6 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - `experiments/b2_harness.py` scores forecasters from `experiments/b2_candidates.py` (and `experiments/b2_learners.py` for b2-06/07) against specs in `experiments/b2/preregistered/`
 - `src/features/match_features.py` uses `src/features/expected_xi.py` for the T-24h pool
 - `src/models/benchmark.py` reads match_features.csv, matches.csv, combined_football_data.csv and the ProductionEnsemble
+- `src/api/explorer.py` reads matches.csv, phase_b/history.csv, every E0_*.csv (phase_b/raw + raw/football_data), player logs, FPL bootstrap, `src/features/squad_value.py` (Transfermarkt) and `src/models/score_model.py` OddsEloBook (odds_elo_diff)
+- `frontend/src/components/HomeView.tsx` reads /api/predictions/upcoming (kickoff_utc attached by `src/pipeline/fixture_pipeline.py` get_snapshot_schedule) and /api/models/overview
+- `.gitattributes` pins the line endings of the files hashed by data/live_evaluation/protocol.json (#0039)
