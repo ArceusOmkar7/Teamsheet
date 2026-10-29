@@ -49,6 +49,15 @@ XGB_PARAMS = dict(learning_rate=0.0317, max_depth=2, colsample_bytree=0.59, subs
                   reg_alpha=2.890, reg_lambda=4.621, n_estimators=100, random_state=42, verbosity=0)
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 RESULT_ELO = ["home_team_elo", "away_team_elo", "elo_diff"]  # goal-margin Elo in the production features
+# Features that are functions of other features (verified on match_features.csv, b2-15): eight exact
+# home-minus-away or xG-form differences, three ratios and one product of other columns, and the two
+# rotation scores (1 - starter availability, except where both are fill defaults).
+REDUNDANT_FEATURES = ["elo_diff", "points_diff_last_5", "rest_days_diff", "xg_diff_form_last_5",
+                      "expected_attack_vs_defense_home_edge", "expected_attack_vs_defense_away_edge",
+                      "expected_creativity_clash_diff", "starter_availability_diff",
+                      "expected_attack_vs_defense_ratio_home", "expected_attack_vs_defense_ratio_away",
+                      "attack_dominance_ratio", "elo_x_rest_diff",
+                      "home_squad_rotation_score", "away_squad_rotation_score"]
 
 _features = None  # depends only on the feature file, never on outcomes
 

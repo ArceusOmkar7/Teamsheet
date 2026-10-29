@@ -13,6 +13,7 @@ Decisions:
   - PCA with the same 8 components is the linear control.
   - b2-13b variants (latent size 2/4/16; dropout 0.2 after each hidden ELU; BatchNorm between each
     hidden Linear and its ELU) change only the network; data, training and early stopping are the same.
+  - b2-15: drop removes features before scaling (REDUNDANT_FEATURES leaves 47 + odds Elo = 48 inputs).
 Run: imported by experiments/b2_candidates.py.
 """
 
@@ -84,12 +85,12 @@ def pca(X_fit, X_all):
     return PCA(n_components=LATENT_DIM, random_state=0).fit(X_fit).transform(X_all)
 
 
-def latent_covariate(reduce, odds_elo):
+def latent_covariate(reduce, odds_elo, drop=()):
     def covariate(history: pd.DataFrame) -> pd.DataFrame:
         target_season = history.season.max()
         observed = history.sort_values("date", kind="stable").set_index("match_id")
         observed = observed[observed.season >= FEATURE_START]
-        X = features().join(odds_elo(history)).loc[observed.index]
+        X = features().drop(columns=list(drop)).join(odds_elo(history)).loc[observed.index]
         fit_rows = (observed.season < target_season).to_numpy()
         scaler = StandardScaler().fit(X[fit_rows])
         Z = reduce(scaler.transform(X[fit_rows]), scaler.transform(X))

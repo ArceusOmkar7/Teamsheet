@@ -22,7 +22,7 @@ from experiments.b2_autoencoder import autoencoder, latent_covariate, pca
 from experiments.b2_context import importance_covariate, no_crowd_covariate
 from experiments.b2_context_checks import referee_covariate, rest_covariate, weather_covariate
 from experiments.b2_players import player_rating_covariate
-from experiments.b2_learners import LEARNERS, RESULT_ELO, gbdt_ensemble, learner
+from experiments.b2_learners import LEARNERS, REDUNDANT_FEATURES, RESULT_ELO, gbdt_ensemble, learner
 from experiments.b2_markets import MARKETS_PATH
 from experiments.b2_tabnet import covariate_learner, tabnet
 from src.models.ah_market import implied_1x2
@@ -339,3 +339,17 @@ def goal_elo_covariate(history: pd.DataFrame) -> pd.DataFrame:
 
 for _name, _start in [("tabnet_elo_from_2020", "2020-2021"), ("tabnet_elo", "2007-2008")]:
     FORECASTERS[_name] = covariate_learner(tabnet(), combined(_ODDS_ELO, goal_elo_covariate), _start)
+
+# b2-15 redundant features removed (47 of the 61), then TabNet (5-seed mean, the best b2-14 setting) on
+# the 47 plus odds Elo, or on an autoencoder / PCA code of them next to odds Elo; and the b2-13 network
+# on the 47 inside the score model. Codes cover 2020/21+, so everything trains from 2020/21.
+_TABNET_5 = tabnet(seeds=range(5))
+FORECASTERS["tabnet_dedup_odds_elo_5seeds"] = learner(_TABNET_5, _ODDS_ELO, REDUNDANT_FEATURES)
+for _name, _reduce in [("ae2", autoencoder(latent_dim=2)), ("ae4", autoencoder(latent_dim=4)),
+                       ("ae8", autoencoder()), ("pca8", pca)]:
+    FORECASTERS[f"tabnet_{_name}_dedup_5seeds"] = covariate_learner(
+        _TABNET_5, combined(_ODDS_ELO, latent_covariate(_reduce, _ODDS_ELO, REDUNDANT_FEATURES)), "2020-2021")
+for _name, _reduce in [("ae2", autoencoder(latent_dim=2)), ("ae8", autoencoder())]:
+    FORECASTERS[f"odds_elo_poisson_{_name}_dedup"] = score_matrix_lr(
+        combined(_ODDS_ELO, latent_covariate(_reduce, _ODDS_ELO, REDUNDANT_FEATURES)), inflate=True,
+        min_train_season="2020-2021")
