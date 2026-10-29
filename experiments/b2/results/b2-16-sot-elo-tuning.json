@@ -1,0 +1,138 @@
+{
+  "targets": [
+    "2008-2009",
+    "2009-2010"
+  ],
+  "grid": [
+    {
+      "k": 20,
+      "home_advantage": 0,
+      "log_loss": 0.967863547204183
+    },
+    {
+      "k": 20,
+      "home_advantage": 20,
+      "log_loss": 0.9680858140319294
+    },
+    {
+      "k": 20,
+      "home_advantage": 40,
+      "log_loss": 0.9682981437289542
+    },
+    {
+      "k": 20,
+      "home_advantage": 65,
+      "log_loss": 0.9685443246367208
+    },
+    {
+      "k": 20,
+      "home_advantage": 90,
+      "log_loss": 0.9687567214162172
+    },
+    {
+      "k": 40,
+      "home_advantage": 0,
+      "log_loss": 0.9646073982094242
+    },
+    {
+      "k": 40,
+      "home_advantage": 20,
+      "log_loss": 0.9650248896727273
+    },
+    {
+      "k": 40,
+      "home_advantage": 40,
+      "log_loss": 0.9654453068893696
+    },
+    {
+      "k": 40,
+      "home_advantage": 65,
+      "log_loss": 0.9659536590286476
+    },
+    {
+      "k": 40,
+      "home_advantage": 90,
+      "log_loss": 0.966416045309443
+    },
+    {
+      "k": 80,
+      "home_advantage": 0,
+      "log_loss": 0.9649089954751899
+    },
+    {
+      "k": 80,
+      "home_advantage": 20,
+      "log_loss": 0.9656197221151235
+    },
+    {
+      "k": 80,
+      "home_advantage": 40,
+      "log_loss": 0.9664268833725688
+    },
+    {
+      "k": 80,
+      "home_advantage": 65,
+      "log_loss": 0.9675180496566719
+    },
+    {
+      "k": 80,
+      "home_advantage": 90,
+      "log_loss": 0.9686170507025795
+    },
+    {
+      "k": 120,
+      "home_advantage": 0,
+      "log_loss": 0.9672726459558162
+    },
+    {
+      "k": 120,
+      "home_advantage": 20,
+      "log_loss": 0.9681195514330716
+    },
+    {
+      "k": 120,
+      "home_advantage": 40,
+      "log_loss": 0.9691743161371068
+    },
+    {
+      "k": 120,
+      "home_advantage": 65,
+      "log_loss": 0.9707001879543528
+    },
+    {
+      "k": 120,
+      "home_advantage": 90,
+      "log_loss": 0.9723102805954542
+    },
+    {
+      "k": 160,
+      "home_advantage": 0,
+      "log_loss": 0.9708433218018401
+    },
+    {
+      "k": 160,
+      "home_advantage": 20,
+      "log_loss": 0.9717450974388537
+    },
+    {
+      "k": 160,
+      "home_advantage": 40,
+      "log_loss": 0.9729579518763414
+    },
+    {
+      "k": 160,
+      "home_advantage": 65,
+      "log_loss": 0.9747969481238227
+    },
+    {
+      "k": 160,
+      "home_advantage": 90,
+      "log_loss": 0.9767790955800817
+    }
+  ],
+  "chosen": {
+    "k": 40,
+    "home_advantage": 0
+  },
+  "chosen_at_grid_edge": true
+}
