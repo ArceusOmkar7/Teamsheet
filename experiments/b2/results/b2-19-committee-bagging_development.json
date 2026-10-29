@@ -1,0 +1,481 @@
+{
+  "spec": {
+    "id": "b2-19-committee-bagging",
+    "title": "Does averaging many score models (a committee) or bootstrap-bagging the production model beat the production score model?",
+    "registered_on": "2026-10-29",
+    "hypothesis": "User request (29 Oct 2026) after b2-18: use several models and their average, like a random forest. Averaging models whose errors are partly independent lowers variance; b2-18's two-model pool of production and the FotMob xG model was -0.0043 [-0.0094, +0.0005] on development and +0.0005 on the 2025/26 retrospective. A committee of more, differently built members may average out more noise. Bagging (refitting on bootstrap resamples and averaging) mainly helps high-variance learners such as trees; the production score model is a low-variance Poisson GLM on two covariates trained on about 7,000 matches, so bagging is expected to change it very little.",
+    "method": "experiments/b2_candidates.py (b2-19 block). committee_linear: the equal-weight arithmetic mean of the 1X2 probabilities of seven registered score models, chosen as every score model registered in b2-17 and b2-18 that uses the FotMob or combined ratings, plus production, without selecting on scores: odds_elo_poisson_sot_elo (production, trained from 2007/08), odds_sot_fm_xg_elo_poisson, odds_sot_fm_xgot_elo_poisson, fm_xg_elo_poisson, fm_xgot_elo_poisson, composite_elo_poisson, rating_mean_poisson (all trained from 2021/22). The non-penalty xG models are left out because npxG nearly duplicates xG. committee_geometric: the same members, normalised geometric mean. bagged_production_50: the production score model (odds_elo_diff + sot_elo_diff, from 2007/08) refit on 50 bootstrap resamples of its training matches (with replacement, numpy seed 0), each with its own diagonal inflation, forecasts averaged. No weight is fitted. Before registration each forecaster was run once on 2022/23 for complete, normalised, bit-reproducible output (45-103 s); no score was computed.",
+    "candidates": [
+      "committee_linear",
+      "committee_geometric",
+      "bagged_production_50"
+    ],
+    "references": [
+      "odds_elo_poisson_sot_elo",
+      "pool_linear_production_fm_xg",
+      "b365_preclosing_proportional"
+    ],
+    "primary_comparison": [
+      [
+        "committee_linear",
+        "odds_elo_poisson_sot_elo"
+      ],
+      [
+        "committee_geometric",
+        "odds_elo_poisson_sot_elo"
+      ],
+      [
+        "bagged_production_50",
+        "odds_elo_poisson_sot_elo"
+      ]
+    ],
+    "development_seasons": [
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "The b2-17/b2-18 window, because most committee members need FotMob ratings (warm-up 2020/21, first training season 2021/22). 3 folds, 1,140 matches.",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary: committee_linear, committee_geometric and bagged_production_50 each minus odds_elo_poisson_sot_elo (production), pooled development log loss. These folds and the retrospective have been inspected in b2-17 and b2-18, and the committee members were registered there, so no result here changes production on its own: a candidate whose CI lies entirely below zero becomes a candidate for a separate pre-registered prospective check on 2026/27 matches, agreed with the user. Otherwise production is unchanged and the averaging line is closed. Secondary (descriptive): each candidate minus pool_linear_production_fm_xg (does a larger committee beat the two-model pool?) and minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+    "limitations": "Third experiment on the same three development folds and retrospective season (b2-17, b2-18), so the evidence is weaker than for a fresh window. Three unadjusted primary comparisons (about a 7% chance, 1 - 0.975^3, that at least one CI lies below zero by luck). Committee members are highly correlated (most share the odds Elo or a FotMob rating), which limits what averaging can gain. Bagging uses match-level resampling, which ignores within-week dependence.",
+    "leak_probe": true,
+    "extra_comparisons": [
+      [
+        "committee_linear",
+        "committee_geometric"
+      ]
+    ]
+  },
+  "stage": "development",
+  "generated_at_utc": "2026-10-29T15:28:55.099738+00:00",
+  "provenance": {
+    "spec_sha256": "ee9a39460ae9c4c7189919a3da9b1b4a73632bd28656ce325f182a80d1cd2206",
+    "registered_commit": "58df9ba37e5909e2eb241626b0370cb8a86bff3d",
+    "code_sha256": "564458ae17494fb6faecf8a486d97393c014c2dee6bd945011962ca2eed0dccf",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "match_features_sha256": "10a23d6f4d4a25d56bfbdb0937c7ded10a16ead632833c26a5900b47d0fd3935",
+    "fotmob_xg_sha256": "631bc0737056d153615622aa37abe8c0028e8e00b1ec644dc8e78d8879d42e80",
+    "fotmob_npxg_sha256": "53e3f70861120355fa875e23bb585e79e487cd49e249d76162ce3469f142b474",
+    "football_data_E0_0506_sha256": "b497db70d969f2370f1b09d354ca23880e62f0e9b9a641b02591c40b22ab7971",
+    "football_data_E0_0607_sha256": "947b2c56da7837ccd0d31fa65cf7bca7b78851ce32f7b820c98da0e9d8ee5ca8",
+    "football_data_E0_0708_sha256": "5945e40bef4334a98f73e71b2e3fa9d075c2c2205d96eb611a1ae8e98511d7f2",
+    "football_data_E0_0809_sha256": "b78dcd1c522feafb44bcce1c459eb09911618460787cfe9ab478b2957c7ae294",
+    "football_data_E0_0910_sha256": "e8349af783aa262dddb1dbb84de088c15bf43e4fae85f6da4ec30a5c4d62c324",
+    "football_data_E0_1011_sha256": "8f5d37651aca8498d8041088835e3a734b79e2fcc34f66ca8516c650970810ce",
+    "football_data_E0_1112_sha256": "6cdb9963c311ca2e7d07eb429df721a2593cbd9c9fec55b9af82bca1a457b987",
+    "football_data_E0_1213_sha256": "1df561d34a9b79ff8cb1fccd4fd279d183e74cd871063a307ecf18f01e0d622f",
+    "football_data_E0_1314_sha256": "3cf16078fde2e0e6c6cb07ebdb20ca98d1a755c9508a18bbeb4ad6837fad2b42",
+    "football_data_E0_1415_sha256": "76b7858051ff6b17f46f49f26fdc70c1f29537270492606f5cc63d67fad5d149",
+    "football_data_E0_1516_sha256": "bd3502a18c38a1597fd9af62e2366b4015006d3528dd4d18b311bd6237bbc085",
+    "football_data_E0_1617_sha256": "9625a7652b5f98fbd3e2e4d378c851fc246693f3343e34a72428d5b6e864d3e0",
+    "football_data_E0_1718_sha256": "4f3389365ef3f7ac966764ed8ba67cf3b79f5aebed18dd224099c4b2c98bc67b",
+    "football_data_E0_1819_sha256": "7c096b3c2ecd54c6993d22eeea73450c2bde11e3457238b226b8f43c62dfc35e",
+    "football_data_E0_1920_sha256": "100037618b94f94057400bb02bf6bac4ef74ddaa58cde4b38370839c39caee61",
+    "football_data_E0_2021_sha256": "5afe63f69401457b8354eaacee24f9a3e520b3c3af6329564a9783e20d789c62",
+    "football_data_E0_2122_sha256": "335afcbabeb2939fa10ab39ba3e8215072d0b577cb8d0705c1e44c56e934e703",
+    "football_data_E0_2223_sha256": "8442792d3b614c94ea3cf381bd2736805889cc1713169035368fff19c3d02380",
+    "football_data_E0_2324_sha256": "b2e057b0ed959f198b0f63d2391c01239f3608e6de5db68edab3f88e04d07ff3",
+    "football_data_E0_2425_sha256": "d0c8ce4a96d886cf60cf101f570f4a3893844226f91c7bd769eb568c49edbfa4",
+    "football_data_E0_2526_sha256": "3e3a8352f9ada6789c508d6ca184424421fed56a30400904a4a327c583407e62",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0",
+      "torch": "2.13.0+cu130",
+      "catboost": "1.2.10",
+      "xgboost": "3.4.0",
+      "lightgbm": "4.7.0",
+      "tabpfn": "9.2.0",
+      "tabm": "0.0.3",
+      "pytorch-tabnet": "4.1.0"
+    }
+  },
+  "results": {
+    "committee_linear": {
+      "pooled": {
+        "n": 1140,
+        "log_loss": 0.9557025369879895,
+        "rps": 0.19558791355881514
+      },
+      "by_season": {
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9780733628622272,
+          "rps": 0.20291627240505186
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9207073808120833,
+          "rps": 0.18745667940232222
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9683268672896582,
+          "rps": 0.19639078886907133
+        }
+      }
+    },
+    "committee_geometric": {
+      "pooled": {
+        "n": 1140,
+        "log_loss": 0.9558355579749567,
+        "rps": 0.1956191214406575
+      },
+      "by_season": {
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.978597900646649,
+          "rps": 0.2030192821168007
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9206055742240904,
+          "rps": 0.18742819941732794
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9683031990541304,
+          "rps": 0.1964098827878438
+        }
+      }
+    },
+    "bagged_production_50": {
+      "pooled": {
+        "n": 1140,
+        "log_loss": 0.9564567004558476,
+        "rps": 0.19596196788991938
+      },
+      "by_season": {
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9726546540916243,
+          "rps": 0.20105288732634624
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9168517123764216,
+          "rps": 0.18627604797558348
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9798637348994966,
+          "rps": 0.2005569683678284
+        }
+      }
+    },
+    "odds_elo_poisson_sot_elo": {
+      "pooled": {
+        "n": 1140,
+        "log_loss": 0.9565314331697043,
+        "rps": 0.19597601826020697
+      },
+      "by_season": {
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9729205674729,
+          "rps": 0.20110461651393519
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9168148678340171,
+          "rps": 0.18626776155717753
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9798588642021959,
+          "rps": 0.20055567670950813
+        }
+      }
+    },
+    "pool_linear_production_fm_xg": {
+      "pooled": {
+        "n": 1140,
+        "log_loss": 0.9522213040033916,
+        "rps": 0.19453040424550458
+      },
+      "by_season": {
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.966906347636204,
+          "rps": 0.1994797924340589
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9215155318870305,
+          "rps": 0.18762831218594847
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9682420324869397,
+          "rps": 0.19648310811650638
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 1140,
+        "log_loss": 0.9487094733216309,
+        "rps": 0.19337582836299946
+      },
+      "by_season": {
+        "2022-2023": {
+          "n": 380,
+          "log_loss": 0.9661582704386319,
+          "rps": 0.1990176973832362
+        },
+        "2023-2024": {
+          "n": 380,
+          "log_loss": 0.9092124760895899,
+          "rps": 0.18387471407236677
+        },
+        "2024-2025": {
+          "n": 380,
+          "log_loss": 0.9707576734366715,
+          "rps": 0.19723507363339546
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "committee_linear",
+      "reference": "odds_elo_poisson_sot_elo",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0008288961817148031,
+        "ci95": [
+          -0.006579420479675082,
+          0.005084797885839765
+        ]
+      },
+      "rps": {
+        "difference": -0.0003881047013918158,
+        "ci95": [
+          -0.0023612935666309175,
+          0.0015125398736113719
+        ]
+      }
+    },
+    {
+      "model": "committee_linear",
+      "reference": "pool_linear_production_fm_xg",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0034812329845980853,
+        "ci95": [
+          0.000692167441670035,
+          0.006264336179572856
+        ]
+      },
+      "rps": {
+        "difference": 0.0010575093133105835,
+        "ci95": [
+          0.00017309609229925656,
+          0.00194746564706996
+        ]
+      }
+    },
+    {
+      "model": "committee_linear",
+      "reference": "b365_preclosing_proportional",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.006993063666358439,
+        "ci95": [
+          -0.00035228240025458256,
+          0.014527197546673145
+        ]
+      },
+      "rps": {
+        "difference": 0.00221208519581567,
+        "ci95": [
+          -5.0900882285684836e-05,
+          0.0045829197079024385
+        ]
+      }
+    },
+    {
+      "model": "committee_geometric",
+      "reference": "odds_elo_poisson_sot_elo",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.000695875194747715,
+        "ci95": [
+          -0.006484132348758601,
+          0.0052090672319214295
+        ]
+      },
+      "rps": {
+        "difference": -0.0003568968195494524,
+        "ci95": [
+          -0.0023367651521401774,
+          0.0015633871821983567
+        ]
+      }
+    },
+    {
+      "model": "committee_geometric",
+      "reference": "pool_linear_production_fm_xg",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0036142539715651725,
+        "ci95": [
+          0.0007479378512986012,
+          0.006456586979928282
+        ]
+      },
+      "rps": {
+        "difference": 0.0010887171951529473,
+        "ci95": [
+          0.00018859191602051074,
+          0.0019917419767852013
+        ]
+      }
+    },
+    {
+      "model": "committee_geometric",
+      "reference": "b365_preclosing_proportional",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.007126084653325527,
+        "ci95": [
+          -0.00035188783812678244,
+          0.014701206411349239
+        ]
+      },
+      "rps": {
+        "difference": 0.0022432930776580336,
+        "ci95": [
+          -6.458859203260917e-05,
+          0.004634692008469715
+        ]
+      }
+    },
+    {
+      "model": "bagged_production_50",
+      "reference": "odds_elo_poisson_sot_elo",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -7.473271385685704e-05,
+        "ci95": [
+          -0.00024686049855711026,
+          8.709238777867482e-05
+        ]
+      },
+      "rps": {
+        "difference": -1.4050370287582908e-05,
+        "ci95": [
+          -5.1237783738873365e-05,
+          2.3002753488560656e-05
+        ]
+      }
+    },
+    {
+      "model": "bagged_production_50",
+      "reference": "pool_linear_production_fm_xg",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.004235396452456031,
+        "ci95": [
+          -0.0006107686595492852,
+          0.009331606654698933
+        ]
+      },
+      "rps": {
+        "difference": 0.0014315636444148163,
+        "ci95": [
+          -0.000257210189924917,
+          0.0031618147882131646
+        ]
+      }
+    },
+    {
+      "model": "bagged_production_50",
+      "reference": "b365_preclosing_proportional",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.007747227134216385,
+        "ci95": [
+          0.001408372802367962,
+          0.014274939175931449
+        ]
+      },
+      "rps": {
+        "difference": 0.002586139526919903,
+        "ci95": [
+          0.0005898494220497136,
+          0.004590857782644743
+        ]
+      }
+    },
+    {
+      "model": "committee_linear",
+      "reference": "committee_geometric",
+      "n": 1140,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0001330209869670879,
+        "ci95": [
+          -0.0003625837642191925,
+          8.75571007880483e-05
+        ]
+      },
+      "rps": {
+        "difference": -3.120788184236379e-05,
+        "ci95": [
+          -7.748893106877747e-05,
+          1.4364498637504063e-05
+        ]
+      }
+    }
+  ],
+  "leak_probes": {
+    "committee_linear": {
+      "season": "2024-2025",
+      "cutoff": "2025-01-04",
+      "matches_checked": 189,
+      "max_change": 0.0
+    },
+    "committee_geometric": {
+      "season": "2024-2025",
+      "cutoff": "2025-01-04",
+      "matches_checked": 189,
+      "max_change": 0.0
+    },
+    "bagged_production_50": {
+      "season": "2024-2025",
+      "cutoff": "2025-01-04",
+      "matches_checked": 189,
+      "max_change": 0.0
+    }
+  }
+}
