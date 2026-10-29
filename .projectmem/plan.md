@@ -33,6 +33,7 @@
   - [x] b2-07 odds Elo in the production features (28 Oct): swap -0.0066 [-0.0122, -0.0008] vs production recipe -> odds Elo replaces the result Elo in the production feature set; odds-Elo logit alone still beats every ensemble variant
   - [x] Production switched to the odds-Elo score model (28 Oct, b2-09: -0.0234 [-0.0358, -0.0119] vs odds-Elo GBDT); benchmark 2025/26 1.0217 vs ensemble 1.0402, Bet365 1.0185
   - [x] b2-06b TabPFN v3.5: beats GBDT -0.0101 [-0.0167, -0.0034] but +0.0199 behind the score model; not used
+  - [x] b2-14 TabNet, nine variants (29 Oct): all behind the score model; best Elo-only from 2007/08 +0.0053 [+0.0005, +0.0101], best on 61+odds Elo (5 seeds) +0.0346; not used, TabNet line closed
   - [ ] Refit the score model at each season boundary (python -m src.models.score_model --fit) and rerun the benchmark
   - [x] b2-10 match importance -0.0005 [-0.0014, +0.0002] and no-crowd term +0.0002 [-0.0000, +0.0004] (28 Oct); neither added
   - [x] Learner swap b2-06 (27 Oct): TabPFN v2 -0.0104 [-0.0206, +0.0002] vs GBDT ensemble (CI includes 0), TabM worse; GBDT stays. All learners trail odds_elo_lr alone. b2-06b v3.5 done (see below)

@@ -41,6 +41,7 @@ Negative differences favour the first-named forecaster.
 | b2-11 | Do league rest or a referee home-bias term add to the odds-Elo score model? | Rest +0.0003 [+0.0000, +0.0006]; referee +0.0004 [-0.0003, +0.0010] (n = 5,700) | Neither added. European midweek fixtures could not be tested (no source) |
 | b2-11b | Does kick-off weather add? (2021/22-2024/25) | +0.0041 [+0.0005, +0.0083] (n = 1,520) | Not added: observed weather makes forecasts worse |
 | b2-12 | Do fitted player ratings (ridge plus-minus on xG) for the confirmed or expected XI add? (2022/23-2024/25) | Confirmed XI +0.0012 [-0.0019, +0.0040]; expected XI +0.0013 [-0.0033, +0.0055] (n = 1,140) | Neither added. Ratings refit only between seasons on one to four seasons of line-ups |
+| b2-14 | Does TabNet (nine variants: 61 features, 61 plus odds Elo with one setting changed per variant, Elo alone) beat the odds-Elo score model? (2021/22-2024/25) | Best: Elo-only TabNet trained from 2007/08 +0.0053 [+0.0005, +0.0101]; best on the 62 features (5-seed mean) +0.0346 [+0.0224, +0.0476]; single-seed variants +0.089 to +0.108 (n = 1,520) | Not used; TabNet line closed. Every CI lies above 0. Single-seed TabNet is unstable on 304-1,140 rows: averaging 5 seeds gains -0.0545 [-0.0692, -0.0406]. Elo-only TabNet beats both GBDT ensembles (-0.0247 vs `gbdt_ensemble`) but not the odds-Elo logit (+0.0046 [-0.0007, +0.0100]) |
 
 ## What this says so far
 
