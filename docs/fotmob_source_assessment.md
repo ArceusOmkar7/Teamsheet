@@ -47,7 +47,7 @@ Counts of `coverageLevel` come from the full fetch of every finished match
 |---|---|---|
 | 2010/11 | 269 `lower` (111 missing) | Lineups, coaches, attendance, referee, 4 team stats |
 | 2011/12 – 2015/16 | 375–379 `lower`, 1–5 `ratings` | Same |
-| 2016/17 – 2019/20 | 319–380 `ratings` (2017/18: 61 `lower`; 2018/19–2019/20: 1–4 `xG`) | Plus player ratings and 31 team stats; no shots or xG |
+| 2016/17 – 2019/20 | 319–380 `ratings` (2017/18: 61 `lower`; 2018/19–2019/20: 1–4 `xG`) | Plus player ratings, 31 team stats and per-player stats (~13.7k rows a season); no shots or xG |
 | 2020/21 – 2025/26 | all `xG` | Plus shotmap (per-shot xG, xGOT, location, situation), xG split open/set/non-penalty, 37 stats, per-player stats; momentum from 2022/23 |
 | 2025/26 – 2026/27 | all `xG` | Plus physical metrics (distance, running, sprints) and weather |
 
@@ -103,8 +103,9 @@ Counts of `coverageLevel` come from the full fetch of every finished match
 - Past-season deep stats are not in the page HTML: `?season=` variants returned
   the current season. They load from `pub.fotmob.com`, whose robots.txt is
   `Disallow: /`. The way to get them is to rebuild from `/match/{id}`
-  `playerStats`, which is complete per player from 2020/21. In the 2016/17
-  sample, those entries had empty stat lists, so only line-up ratings exist there.
+  `playerStats`, which has per-player rows from 2016/17 (about 13.7k a season)
+  and minutes on every starter from 2020/21. The single 2016/17 match first
+  sampled had empty stat lists, but the full fetch shows that match was not typical.
 - **Crosswalk:** match `playerStats` carry `optaId`, which equals the FPL
   bootstrap `code`. All 40 players in match 5795486 (24 Oct 2026) matched
   `data/raw/availability/fpl_bootstrap_raw.json` exactly.
@@ -155,11 +156,51 @@ Counts of `coverageLevel` come from the full fetch of every finished match
    - A cached re-run takes 46 s. The raw cache is 290 MB.
    - Output: `fotmob_matches.csv`, one row per match with teams, score,
      coverage level and both coaches.
-   - Player and coach pages run with `--players`; that hasn't been run yet.
-2. **Next:** a crosswalk from FotMob match ids to our matches. The date-plus-team
-   join above already works. Players link to FPL by Opta id. Every unmatched
-   row gets reported.
+   - `--players` fetched 3,822 player and coach pages (everyone in a 2010/11+
+     line-up) in 13 min 45 s. 12 have no FotMob profile and are listed as
+     missing. The cache is 191 MB.
+2. **Done:** `src/data_collection/fotmob_tables.py` (tests in
+   `tests/test_fotmob_tables.py`) parses the cache in about a minute into
+   `data/raw/fotmob/`:
+
+   | Table | Rows |
+   |---|---|
+   | `fotmob_lineups.csv` (starters, subs, coaches, sub minutes, ratings) | 238,631 |
+   | `fotmob_player_match_stats.csv` (83 columns) | 151,114 |
+   | `fotmob_shots.csv` | 60,951 |
+   | `fotmob_team_match_stats.csv` | 318,476 |
+   | `fotmob_people.csv` | 3,810 |
+   | `fotmob_market_values.csv` (SciSports) | 156,781 |
+   | `fotmob_career.csv` | 45,313 |
+   | `fotmob_match_crosswalk.csv` | 6,049 |
+   | `fotmob_player_crosswalk.csv` | 2,803 |
+
+   Checks on 29 Oct:
+   - All 6,049 matches join Football-Data, and all 2,360 processed matches
+     (2020/21+) join our `match_id` one-to-one.
+   - Every team-match has 11 starters.
+   - Shot goals equal the score in **2,365 of 2,365** xG-era matches. An own
+     goal's `teamId` is the scorer's own team, so it is credited to the
+     opponent.
+   - Team-match xG correlates 0.937 with Understat (n = 4,720; mean 1.441 vs 1.518).
+   - 5,877 of 6,049 matches have both coaches.
+   - The player crosswalk links 583 FotMob people to FPL and Understat through
+     `player_crosswalk.csv`, which holds current FPL players only. That covers
+     3,075 of 3,200 2026/27 player-match rows.
+
+   Data quirks:
+   - Person id 0 is FotMob's unknown-player placeholder and is excluded.
+   - Kesler-Hayden has two Opta ids and is left unlinked.
+   - Alex Matos has two FotMob ids.
+   - About 1% of career dates are epoch milliseconds.
+   - 463 early coaches have a name but no id.
 3. **Done:** the full per-season coverage count (above).
-4. **Next:** a daily pre-kickoff snapshot of upcoming match pages for injuries.
+4. **Done:** `python -m src.data_collection.fotmob_fetcher --snapshot [days_ahead]`
+   saves upcoming, not-yet-started match pages with our own fetch time
+   (`snapshots/{match_id}/{fetched_at}.json.gz`). It also appends their
+   unavailable players to `fotmob_unavailable_snapshots.csv`. The first run
+   (29 Oct, 3 days ahead) covered 8 matches and 72 players: 69 injured,
+   3 suspended. It has to run daily to cover every match, and it is not yet
+   scheduled.
 5. Any feature test is pre-registered under the b2 harness. The frozen live
    protocol stays untouched.
