@@ -24,7 +24,8 @@
   - [x] Pre-kickoff injury snapshot: fotmob_fetcher --snapshot (29 Oct; 8 matches, 72 players)
   - [ ] Schedule --snapshot daily (not yet scheduled; needs user OK)
   - [ ] Historical player crosswalk beyond current FPL (FotMob optaId to Understat for retired players)
-  - [ ] Pre-registered b2 tests: manager tenure / new-manager, European congestion, FotMob xG vs Understat
+  - [x] Pre-registered b2 tests (29 Oct): b2-17 FotMob xG/xGOT Elo, b2-18 combinations, b2-19 committees/bagging, b2-20 congestion/manager/expected-XI rating. None beats production (odds_elo_poisson_sot_elo); see docs/phase_b2_findings.md
+  - [x] FotMob explorer: Match centre, Shot map, Profiles tabs (29 Oct)
 - [x] Fix live-snapshot coverage mismatch and completed-ingestion metadata; finish player tooltips/Humanizer copy and in-app desktop/mobile checks (2026-10-18 evening, issues #0024/#0025; docs/player_projection_recovery.md).
 - [x] Settle the registered forecasts when final source confirmation arrives and ingest the missing results when required match coverage is published. Done 2026-10-27: Football-Data and Understat both at 80 results (latest 2026-10-25), processed coverage complete, all 5 recorded forecasts settled under the unchanged protocol (interim descriptive only). Stale soccerdata league cache fixed and guarded (#0030).
 - [ ] Phase B2 research experiments from docs/domain_knowledge.md (27 Oct research pass; evidence-graded). Pre-register each, expanding folds on 2005/06+ history, paired log loss/RPS vs de-vigged pre-closing and closing odds; never touch pinned live-evaluation files. Priority order:
