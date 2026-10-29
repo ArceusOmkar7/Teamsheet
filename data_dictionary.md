@@ -1,6 +1,6 @@
 # Football Match & Player Prediction System: Complete Data Dictionary
 
-This document provides a comprehensive, column-by-column reference for all **12 relational tables** stored in `data/processed/` and the SQLite database [`football_pred.db`](file:///c:/Users/hp/Documents/Projects/football_pred/data/processed/football_pred.db).
+This document provides a comprehensive, column-by-column reference for all **12 relational tables** stored in `data/processed/` and the SQLite database `data/processed/football_pred.db`.
 
 ---
 
@@ -318,3 +318,11 @@ Wikipedia Demographics ------->   availability (577 rows)
 | `home_odds`, `draw_odds`, `away_odds` | `FLOAT` | Bet365 Closing Odds | Decimal market odds benchmark. |
 | `implied_home/draw/away_prob` | `FLOAT` | Overround-Free Implied Probability | Bookmaker probability baseline for log loss benchmarks. |
 | `result_label` (H/D/A), `goal_difference_label`, `total_goals_label`, `over_2_5_label` | Targets | Joined from `match_labels` | Ground-truth match targets. |
+
+## Other sources outside `data/processed/`
+
+- FotMob tables (`data/raw/fotmob/fotmob_*.csv`): columns are listed in the docstring of
+  `src/data_collection/fotmob_tables.py`; coverage and checks in `docs/fotmob_source_assessment.md`.
+- Transfermarkt tables (`data/raw/transfermarkt/tm_*.csv`): see `src/data_collection/transfermarkt_fetcher.py`.
+- Phase B history and B2 frozen inputs (`data/phase_b/`): see `src/data_collection/historical_backfill.py`
+  and `experiments/b2_*.py`.

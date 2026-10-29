@@ -132,6 +132,8 @@ Counts of `coverageLevel` come from the full fetch of every finished match
 
 ## What it could add to the project
 
+Written before the pilot; the outcome of each item is in "Pilot" below.
+
 - Attendance: currently 0 populated rows.
 - European and cup fixtures for congestion and rest: b2-11 recorded "European
   midweek untestable (no source)".
@@ -144,6 +146,7 @@ Counts of `coverageLevel` come from the full fetch of every finished match
   second player source next to Understat.
 - Dated SciSports player values, a second valuation series beside the
   Transfermarkt values used in b2-04.
+
 ## Pilot
 
 1. **Done:** `src/data_collection/fotmob_fetcher.py` (tests in
@@ -165,7 +168,8 @@ Counts of `coverageLevel` come from the full fetch of every finished match
 
    | Table | Rows |
    |---|---|
-   | `fotmob_lineups.csv` (starters, subs, coaches, sub minutes, ratings) | 238,631 |
+   | `fotmob_lineups.csv` (starters, subs, coaches, sub minutes, ratings, pitch layout) | 238,631 |
+   | `fotmob_events.csv` (goals and cards; event goals equal the score in 6,049 of 6,049 matches) | 38,895 |
    | `fotmob_player_match_stats.csv` (83 columns) | 151,114 |
    | `fotmob_shots.csv` | 60,951 |
    | `fotmob_team_match_stats.csv` | 318,476 |
@@ -174,6 +178,7 @@ Counts of `coverageLevel` come from the full fetch of every finished match
    | `fotmob_career.csv` | 45,313 |
    | `fotmob_match_crosswalk.csv` | 6,049 |
    | `fotmob_player_crosswalk.csv` | 2,803 |
+   | `fotmob_teams.csv` (FotMob team id to our club code, all 42) | 42 |
 
    Checks on 29 Oct:
    - All 6,049 matches join Football-Data, and all 2,360 processed matches
@@ -202,5 +207,15 @@ Counts of `coverageLevel` come from the full fetch of every finished match
    (29 Oct, 3 days ahead) covered 8 matches and 72 players: 69 injured,
    3 suspended. It has to run daily to cover every match, and it is not yet
    scheduled.
-5. Any feature test is pre-registered under the b2 harness. The frozen live
-   protocol stays untouched.
+5. **Done (model):** pre-registered experiments b2-17 to b2-20 (`docs/phase_b2_findings.md`). FotMob
+   team xG and xGOT ratings, combinations and committees of them, all-competition fixture congestion,
+   manager tenure and an expected-XI FotMob rating add nothing measurable to the production score
+   model. Frozen inputs: `data/phase_b/b2/fotmob_xg.csv`, `fotmob_npxg.csv`, `fotmob_context.csv`.
+   Two findings from that work: FotMob's team xG is below the sum of its shots' xG in about 19% of
+   matches (it does not publish why), and coach names vary in spelling, so coaches are keyed by
+   FotMob coach id.
+6. **Done (explorer):** the Match centre, Shot map and Profiles tabs (`src/api/fotmob.py`,
+   `frontend/src/components/explorer/fotmob/`). Match xG there is FotMob's own team figure; shot
+   totals are labelled as sums of shot xG; own goals are not drawn as shots.
+7. **Open:** schedule the daily snapshot (user approval needed), for example
+   `schtasks /Create /TN "football_pred FotMob snapshot" /SC DAILY /ST 09:00 /TR "cmd /c cd /d C:\Users\hp\Documents\Projects\football_pred && .venv\Scripts\python -m src.data_collection.fotmob_fetcher --snapshot 3"`.

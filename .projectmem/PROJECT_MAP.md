@@ -14,6 +14,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Fuzzy Matching: RapidFuzz
 
 ## Entry points
+- `run.py` — one command: refresh every data source, rebuild fixture cards, serve API (:8000) and app (:5173); flags --skip-ingest, --ingest-only, --no-browser
 - `src/api/main.py` — FastAPI server serving REST endpoints on port 8000
 - `frontend/` — React + Vite + TypeScript web application on port 5173
 - `src/models/predict_fixture.py` — CLI & Python API for match outcome probabilities, fair odds, and player performance cards
@@ -28,6 +29,8 @@ End-to-end machine learning and deep learning system predicting English Premier 
     - `data/raw/football_data/` — historical match scores, referees, and bookmaker odds (E0 CSVs)
     - `data/raw/stats/` — Understat advanced match and player match logs (xG, xA, shots)
     - `data/raw/availability/` — FPL bootstrap snapshot (current squads and status only; no injury history)
+    - `data/raw/fotmob/` — FotMob page cache (matches/, players/, teams/, fixtures/, snapshots/) and fotmob_*.csv tables (gitignored)
+    - `data/raw/transfermarkt/` — Transfermarkt clubs, squads, values, transfers
     - `data/raw/weather/` — Open-Meteo historical stadium weather data (temp, rain, wind)
   - `data/processed/` — cleaned, schema-aligned relational CSVs and SQLite database
     - `data/processed/football_pred.db` — SQLite database with indexed tables
@@ -112,10 +115,14 @@ End-to-end machine learning and deep learning system predicting English Premier 
   - `frontend/src/components/Splash.tsx` — first-load boot animation
   - `frontend/src/components/DataStatus.tsx` — freshness panel (DataStatus), navbar StatusButton popover, freshness() summary
   - `frontend/src/components/explorer/` — Data explorer (lazy chunk with Recharts)
-    - `explorer/ExplorerView.tsx` — shell and five tabs; `explorer/tabs.ts` — tab ids + legacy ?explorer= mapping
+    - `explorer/ExplorerView.tsx` — shell and eight tabs; `explorer/tabs.ts` — tab ids + legacy ?explorer= mapping
+    - `explorer/fotmob/` — FotMob tabs (lazy chunk): `FotmobTab.tsx`, `MatchCentre.tsx`, `ShotsPanel.tsx`, `Profiles.tsx`, `Pitch.tsx` (pitch, shot discs, density grid, goal mouth), `types.ts`
     - `explorer/ClubsPanel.tsx`, `PlayersPanel.tsx`, `MatchesPanel.tsx`, `FeatureLab.tsx`, `SourcesPanel.tsx` — one per tab
     - `explorer/charts.tsx` — ChartFrame/Tip/ValueTable/Segmented; `explorer/controls.tsx` — FilterBar; `explorer/data.ts` — types, useQuery/useParam, labels and definitions
   - `src/api/explorer.py` — read-only explorer API: /explorer/options, /query, /squad-values, /analysis
+  - `src/api/fotmob.py` — read-only FotMob explorer API: /explorer/fotmob/options, /matches, /matches/{id}, /people, /people/{id}, /teams/{id}, /shots
+  - `src/data_collection/fotmob_fetcher.py` — parallel cached FotMob page-data fetcher (+ --players, --snapshot for injury snapshots)
+  - `src/data_collection/fotmob_tables.py` — parses the FotMob cache into fotmob_*.csv tables and crosswalks
 - `tests/` — automated test suite
   - `tests/test_api.py` — integration tests for FastAPI backend endpoints
   - `tests/test_calibration.py` — tests ECE calculation, TemperatureScaler convergence, and IsotonicRegression calibration
@@ -124,7 +131,10 @@ End-to-end machine learning and deep learning system predicting English Premier 
   - `tests/test_models.py` — tests model split boundaries, probability simplex constraints, and metric correctness
   - `tests/test_neural_net.py` — validates PyTorch MLP forward/backward passes and output dimensions
 - `docs/` — architectural documentation
-  - `docs/deep_learning_architecture_guide.md` — deep learning system design and training guide
+  - `docs/HANDOFF.md` — current status and new-chat entry point (older handoffs in docs/archive/handoff_history.md)
+  - `docs/phase_b2_findings.md` — every B2 experiment (b2-01 to b2-20) and its result
+  - `docs/fotmob_source_assessment.md` — FotMob terms, page structure, coverage, checks and pilot status
+  - `docs/archive/` — superseded reports and guides (index in docs/archive/README.md)
   - `docs/benchmark_2025_2026.md` — CURRENT benchmark; reports carrying a 'Superseded (audit 2026-10-11)' banner are historical
 
 ## Relationships
@@ -149,3 +159,6 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - `src/api/explorer.py` reads matches.csv, phase_b/history.csv, every E0_*.csv (phase_b/raw + raw/football_data), player logs, FPL bootstrap, `src/features/squad_value.py` (Transfermarkt) and `src/models/score_model.py` OddsEloBook (odds_elo_diff)
 - `frontend/src/components/HomeView.tsx` reads /api/predictions/upcoming (kickoff_utc attached by `src/pipeline/fixture_pipeline.py` get_snapshot_schedule) and /api/models/overview
 - `.gitattributes` pins the line endings of the files hashed by data/live_evaluation/protocol.json (#0039)
+- `src/data_collection/fotmob_fetcher.py` writes data/raw/fotmob/; `src/data_collection/fotmob_tables.py` reads it and writes fotmob_*.csv; `src/api/fotmob.py` serves those tables to `frontend/src/components/explorer/fotmob/`
+- `experiments/b2_fotmob.py` and `experiments/b2_fotmob_context.py` freeze FotMob inputs into data/phase_b/b2/ (fotmob_xg.csv, fotmob_npxg.csv, fotmob_context.csv), which the b2 harness hashes
+- `run.py` runs update_pipeline, historical_backfill, transfermarkt_fetcher, fotmob_fetcher, fotmob_tables, fixture_pipeline as subprocesses, then uvicorn + Vite

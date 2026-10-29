@@ -17,9 +17,14 @@ the mandatory projectmem workflow before making changes.
 - [Player projection contract and recovery](docs/player_projection_recovery.md)
 - [Data explorer expansion plan](docs/data_explorer_plan.md)
 - [Phase B research findings](docs/phase_b_findings.md)
+- [Phase B2 experiments (b2-01 to b2-20)](docs/phase_b2_findings.md)
 - [Canonical 2025/26 benchmark](docs/benchmark_2025_2026.md)
+- [FotMob source assessment and data](docs/fotmob_source_assessment.md)
+- [Domain knowledge review](docs/domain_knowledge.md)
 - [Local data setup](docs/DATA_SETUP.md)
+- [Design system](DESIGN.md) and [product rules](PRODUCT.md)
 - [Working plan](.projectmem/plan.md)
+- [Archive of superseded reports](docs/archive/README.md)
 
 Historical reports retain the results and assumptions of their dated experiments.
 Use the handoff and live coverage report for operational status. Local datasets,

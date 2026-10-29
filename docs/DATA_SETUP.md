@@ -25,6 +25,18 @@ python scripts/extract_real_statsbomb_360.py
 #    data/phase_b/raw for its shots-on-target ratings, so the API needs both.
 python -m src.data_collection.historical_backfill
 
+# 3b. Transfermarkt clubs, squads and dated values for the explorer (cached after the first run)
+python -m src.data_collection.transfermarkt_fetcher
+
+# 3c. FotMob match, team, player and coach pages 2010/11+ (cached), the explorer tables built from
+#     them, and the pre-kickoff injury snapshot of the next 3 days
+python -m src.data_collection.fotmob_fetcher 2010 2026 --players
+python -m src.data_collection.fotmob_tables
+python -m src.data_collection.fotmob_fetcher --snapshot 3
+
+# 3d. Upcoming fixture cards
+python -m src.pipeline.fixture_pipeline
+
 # 4. (Optional) refit the production score model at a season boundary, retrain the previous
 #    ensemble (kept as a benchmark comparison) and rebuild the benchmark report
 python -m src.models.score_model --fit
@@ -43,9 +55,11 @@ saved in `data/raw/stats/understat_player_match_logs_new_raw.csv`).
 | football-data.co.uk | Results, shots, corners, bookmaker odds | `B365H/D/A` are pre-closing (Fri/Tue) odds; `...C...` columns are closing |
 | Understat (via soccerdata) | Match xG, per-match player logs | 2026/27 player logs not available on Understat yet |
 | Open-Meteo archive | Kick-off weather at the stadium | |
-| FPL `bootstrap-static` | Current squads and status | Single snapshot; no injury history exists in this project |
+| FPL `bootstrap-static` | Current squads and status | Single snapshot; no historical injury data (FotMob snapshots collect it forward only) |
 | Reep register (CC0) | FPL <-> Understat player ID keys | Trimmed to `data/raw/reep/reep_player_keys.csv` |
 | StatsBomb open data | Two Euro 2024 matches, 360 freeze frames | Demo only |
+| Transfermarkt (dcaribou CC0 snapshot + scrape) | Clubs, squads, dated player values, transfers 2005/06+ | Terms forbid scraping; user decision of 27 Oct 2026. Explorer squad values |
+| FotMob page data | Matches 2010/11+ (line-ups, coaches, events, team stats; shots and xG from 2020/21), players, coaches, clubs, pre-kickoff injury snapshots | Terms forbid scraping; user decision of 29 Oct 2026. Explorer Match centre, Shot map, Profiles. Details: `docs/fotmob_source_assessment.md` |
 
 ## Weather note
 

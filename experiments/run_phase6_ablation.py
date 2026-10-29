@@ -46,7 +46,7 @@ from src.models.calibration import compute_ece, TemperatureScaler
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-DOCS_DIR = Path("docs")
+DOCS_DIR = Path("docs/archive")  # historical Phase 6 outputs (superseded 2026-10-11)
 DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Regularized GBDT hyperparameters from Phase 5 mandate
@@ -214,7 +214,7 @@ def run_ablation() -> None:
     logger.info("Evaluating 67-feature Spatial-Tactical Enriched Model...")
     res_enriched = evaluate_feature_pipeline("Spatial-Tactical Enriched (67 features)", ENRICHED_PRE_LINEUP_MATCH_FEATURES)
 
-    # Bet365 benchmark values from docs/retrained_2026_benchmark_results.md
+    # Bet365 benchmark values from docs/archive/retrained_2026_benchmark_results.md
     bet365_benchmark = {
         "feature_set": "Bet365 Market Odds Benchmark",
         "n_features": 3,
