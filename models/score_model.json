@@ -1,25 +1,47 @@
 {
+  "covariates": [
+    "odds_elo_diff",
+    "sot_elo_diff"
+  ],
   "sides": {
     "home_goals": {
-      "mean": -8.11232528618626,
-      "scale": 136.80263675755666,
-      "coef": 0.3117621568356853,
-      "intercept": 0.3909897909762434
+      "mean": [
+        -8.11232528618626,
+        -1.748780649168991
+      ],
+      "scale": [
+        136.80263675755666,
+        87.01737283885534
+      ],
+      "coef": [
+        0.23245774274393574,
+        0.0872816357259165
+      ],
+      "intercept": 0.39035495357755695
     },
     "away_goals": {
-      "mean": -8.11232528618626,
-      "scale": 136.80263675755666,
-      "coef": -0.32114163118434347,
-      "intercept": 0.147464377632709
+      "mean": [
+        -8.11232528618626,
+        -1.748780649168991
+      ],
+      "scale": [
+        136.80263675755666,
+        87.01737283885534
+      ],
+      "coef": [
+        -0.2451363964331611,
+        -0.08347793112583379
+      ],
+      "intercept": 0.14692371674159074
     }
   },
-  "inflation": 0.08739761829903946,
+  "inflation": 0.08879607187086302,
   "train_seasons": [
     "2007-2008",
     "2025-2026"
   ],
   "n_train": 7220,
-  "fitted_at_utc": "2026-10-27T19:12:17.461757+00:00",
+  "fitted_at_utc": "2026-10-29T07:50:02.251651+00:00",
   "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
   "odds_elo": {
     "k": 120,
@@ -31,5 +53,13 @@
       "B365A"
     ]
   },
-  "selection": "b2-09 (experiments/b2/results/b2-09-production-model_development.md)"
+  "sot_elo": {
+    "k": 40,
+    "home_advantage": 0,
+    "shots_on_target": [
+      "HST",
+      "AST"
+    ]
+  },
+  "selection": "b2-09 score model with the b2-16 shots-on-target Elo (experiments/b2/results/b2-16-match-stats_development.md)"
 }
