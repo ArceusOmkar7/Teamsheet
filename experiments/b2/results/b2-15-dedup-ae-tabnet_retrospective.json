@@ -1,0 +1,1294 @@
+{
+  "spec": {
+    "id": "b2-15-dedup-ae-tabnet",
+    "title": "With the redundant features removed, does TabNet on the remaining 47 plus odds Elo, or on an autoencoder code of them, add to the odds-Elo score model?",
+    "registered_on": "2026-10-29",
+    "hypothesis": "User request after b2-14: remove redundant features from the 61, then combine the b2-13 autoencoder with TabNet. A check on data/processed/match_features.csv (2,360 rows) found the 61 columns have rank 54: eight columns are exact home-minus-away or xG-form differences of other columns (elo_diff to within the 0.01 rounding; points, rest days, xG form, two attack-vs-defence edges, creativity clash, starter availability), three are ratios and one a product of other columns (attack-vs-defence ratios, attack_dominance_ratio, elo_x_rest_diff), and both squad rotation scores equal 1 minus starter availability except in rows where both are fill defaults (sums 1.0 in 2,337 and 2,345 rows, 1.1 otherwise). These 14 carry no information the other 47 lack, but they weight the autoencoder's reconstruction loss toward a few signals (the goal-margin Elo appears three times) and give TabNet duplicated inputs. Without them the code might summarise the rest better, and TabNet might use the odds Elo better.",
+    "method": "REDUNDANT_FEATURES in experiments/b2_learners.py lists the 14; the remaining 47 plus odds_elo_diff (k 120, home 0) are the inputs. tabnet_dedup_odds_elo_5seeds: experiments/b2_tabnet.py TabNet, mean of seeds 0-4 (the best b2-14 setting; every other setting as b2-14), on the 47 plus odds Elo, refit before each season on 2020/21+. tabnet_ae2/ae4/ae8_dedup_5seeds: the b2-13 autoencoder (experiments/b2_autoencoder.py, latent 2, 4 or 8, otherwise unchanged) on the 48 standardized inputs, refit before each season on 2020/21 to the previous season; the same 5-seed TabNet is then fit on the code plus odds_elo_diff, trained on 2020/21+. tabnet_pca8_dedup_5seeds is the linear control (PCA, 8 components). odds_elo_poisson_ae2_dedup / ae8_dedup put the latent-2 / latent-8 code next to odds_elo_diff in both Poisson GLMs of the score model with fitted diagonal inflation, trained on 2020/21+ (b2-13/b2-13b method on the 48 inputs). Nothing is tuned. The 5-seed TabNet setting was chosen after seeing b2-14 results. The drop option leaves the b2-13 network unchanged (2021/22 forecasts of odds_elo_poisson_ae reproduce the saved b2-13 forecasts to 1.1e-16). Before registration each candidate was run once on 2021/22 to check valid, bit-reproducible output (two runs identical) and runtime (8-20 s); no score on any development season was computed.",
+    "candidates": [
+      "tabnet_dedup_odds_elo_5seeds",
+      "tabnet_ae2_dedup_5seeds",
+      "tabnet_ae4_dedup_5seeds",
+      "tabnet_ae8_dedup_5seeds",
+      "tabnet_pca8_dedup_5seeds",
+      "odds_elo_poisson_ae2_dedup",
+      "odds_elo_poisson_ae8_dedup"
+    ],
+    "references": [
+      "odds_elo_poisson_from_2020",
+      "odds_elo_poisson_diag",
+      "tabnet_odds_elo_5seeds",
+      "odds_elo_poisson_ae",
+      "odds_elo_poisson_ae2",
+      "b365_preclosing_proportional"
+    ],
+    "primary_comparison": [
+      [
+        "tabnet_dedup_odds_elo_5seeds",
+        "odds_elo_poisson_from_2020"
+      ],
+      [
+        "tabnet_ae2_dedup_5seeds",
+        "odds_elo_poisson_from_2020"
+      ],
+      [
+        "tabnet_ae4_dedup_5seeds",
+        "odds_elo_poisson_from_2020"
+      ],
+      [
+        "tabnet_ae8_dedup_5seeds",
+        "odds_elo_poisson_from_2020"
+      ],
+      [
+        "tabnet_pca8_dedup_5seeds",
+        "odds_elo_poisson_from_2020"
+      ],
+      [
+        "odds_elo_poisson_ae2_dedup",
+        "odds_elo_poisson_from_2020"
+      ],
+      [
+        "odds_elo_poisson_ae8_dedup",
+        "odds_elo_poisson_from_2020"
+      ]
+    ],
+    "development_seasons": [
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025"
+    ],
+    "development_seasons_rationale": "The 61 features start in 2020/21, so 2021/22 is the first forecastable season (1,520 matches), the same folds as b2-06, b2-07, b2-13 and b2-14.",
+    "retrospective_season": "2025-2026",
+    "primary_metric": "log_loss",
+    "secondary_metrics": [
+      "rps"
+    ],
+    "decision_rule": "Primary, per candidate: pooled development log-loss difference candidate minus odds_elo_poisson_from_2020 (the score model on odds Elo alone, trained on the same 2020/21+ seasons). With seven candidates, an unadjusted 95% CI entirely below zero is exploratory: it does not change production and triggers a separate pre-registered confirmatory test of that one candidate against the full-history production model odds_elo_poisson_diag on data not used here. If no candidate's CI lies entirely below zero, production is unchanged and the autoencoder-plus-TabNet line is closed. Secondary (descriptive): tabnet_dedup_odds_elo_5seeds minus tabnet_odds_elo_5seeds (does removing redundant features help TabNet?); each tabnet code variant minus tabnet_dedup_odds_elo_5seeds (does compression help TabNet?); tabnet_ae8_dedup_5seeds minus tabnet_pca8_dedup_5seeds (non-linear vs linear code); odds_elo_poisson_ae8_dedup minus odds_elo_poisson_ae and odds_elo_poisson_ae2_dedup minus odds_elo_poisson_ae2 (does removing redundant features help the autoencoder code?); every candidate minus odds_elo_poisson_diag and minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+    "limitations": "Seven unadjusted comparisons on the same 1,520 matches: if no candidate truly helps, the chance that at least one CI lies entirely below zero by luck is at most about one in six (1 - 0.975^7), less because the candidates are correlated. The redundant list was found by inspecting all 2,360 feature rows (features only, no outcomes). Which member of each redundant group is dropped is a choice; the kept and dropped columns carry the same information. Registered after b2-13, b2-13b and b2-14 were all negative, and the 5-seed TabNet setting was picked from b2-14. Fold 1 fits the autoencoder on 304 rows and TabNet on 304 rows. Fill defaults in the Expected-XI scores (for example starter availability 0.95 in 317 home rows) are kept as they are.",
+    "leak_probe": true,
+    "extra_comparisons": [
+      [
+        "tabnet_ae2_dedup_5seeds",
+        "tabnet_dedup_odds_elo_5seeds"
+      ],
+      [
+        "tabnet_ae4_dedup_5seeds",
+        "tabnet_dedup_odds_elo_5seeds"
+      ],
+      [
+        "tabnet_ae8_dedup_5seeds",
+        "tabnet_dedup_odds_elo_5seeds"
+      ],
+      [
+        "tabnet_pca8_dedup_5seeds",
+        "tabnet_dedup_odds_elo_5seeds"
+      ],
+      [
+        "tabnet_ae8_dedup_5seeds",
+        "tabnet_pca8_dedup_5seeds"
+      ]
+    ]
+  },
+  "stage": "retrospective",
+  "generated_at_utc": "2026-10-29T05:45:10.961976+00:00",
+  "provenance": {
+    "spec_sha256": "17e4b96206f0cc47a081890c94e39d44cfe135234d64ede1970275b67985114e",
+    "registered_commit": "f49a440748f23a0e690c63f786588d1e5706a1ff",
+    "code_sha256": "4a0a693f21efdb09d730bfe25d377a11b492c241d0f1d7dbf1834e10fb4d8b47",
+    "history_sha256": "0c46a477d39888c8c6a461b9a8274a7685517615e2e3cf161ba5449801155301",
+    "markets_sha256": "f1a1070030c5f4e551e53d996ad5e6bd4e5299bfd19f397532a86ffef18f3af4",
+    "tm_club_seasons_sha256": "68fe8a313271b08051928989764afa39d42899df6e3832de3530e1c4ecd0ff0e",
+    "tm_squads_sha256": "c53587e90f8168acc547fe6e5dd89cf044841913a0371fee6cd13041a80c1fe1",
+    "tm_market_values_sha256": "12b8d9e9cc8e05d2bad2bb2e4750c6b0808ace6bb9920096920598a361c5860a",
+    "tm_transfers_sha256": "64a5a699bc624b2e46f0e0943e4c071f8562c1b99c2556130015cc96b47f91bd",
+    "match_features_sha256": "10a23d6f4d4a25d56bfbdb0937c7ded10a16ead632833c26a5900b47d0fd3935",
+    "environment": {
+      "numpy": "2.5.2",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0",
+      "torch": "2.13.0+cu130",
+      "catboost": "1.2.10",
+      "xgboost": "3.4.0",
+      "lightgbm": "4.7.0",
+      "tabpfn": "9.2.0",
+      "tabm": "0.0.3",
+      "pytorch-tabnet": "4.1.0"
+    }
+  },
+  "results": {
+    "tabnet_dedup_odds_elo_5seeds": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0321937799453735,
+        "rps": 0.2092724741760981
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0321937799453735,
+          "rps": 0.2092724741760981
+        }
+      }
+    },
+    "tabnet_ae2_dedup_5seeds": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0209870338439941,
+        "rps": 0.20716126322582684
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0209870338439941,
+          "rps": 0.20716126322582684
+        }
+      }
+    },
+    "tabnet_ae4_dedup_5seeds": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0284433364868164,
+        "rps": 0.20958406745473274
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0284433364868164,
+          "rps": 0.20958406745473274
+        }
+      }
+    },
+    "tabnet_ae8_dedup_5seeds": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0263749361038208,
+        "rps": 0.20845717689667523
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0263749361038208,
+          "rps": 0.20845717689667523
+        }
+      }
+    },
+    "tabnet_pca8_dedup_5seeds": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0259671211242676,
+        "rps": 0.20843743394094594
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0259671211242676,
+          "rps": 0.20843743394094594
+        }
+      }
+    },
+    "odds_elo_poisson_ae2_dedup": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0243520516627187,
+        "rps": 0.20805998471274958
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0243520516627187,
+          "rps": 0.20805998471274958
+        }
+      }
+    },
+    "odds_elo_poisson_ae8_dedup": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0253725320110936,
+        "rps": 0.20840626696938647
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0253725320110936,
+          "rps": 0.20840626696938647
+        }
+      }
+    },
+    "odds_elo_poisson_from_2020": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.026021328800469,
+        "rps": 0.20860017498021804
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.026021328800469,
+          "rps": 0.20860017498021804
+        }
+      }
+    },
+    "odds_elo_poisson_diag": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.021724830713562,
+        "rps": 0.2077542130845278
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.021724830713562,
+          "rps": 0.2077542130845278
+        }
+      }
+    },
+    "tabnet_odds_elo_5seeds": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.028536319732666,
+        "rps": 0.20897254266318727
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.028536319732666,
+          "rps": 0.20897254266318727
+        }
+      }
+    },
+    "odds_elo_poisson_ae": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0271074338364012,
+        "rps": 0.2089248906811997
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0271074338364012,
+          "rps": 0.2089248906811997
+        }
+      }
+    },
+    "odds_elo_poisson_ae2": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.0241465157383378,
+        "rps": 0.20800177633140382
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.0241465157383378,
+          "rps": 0.20800177633140382
+        }
+      }
+    },
+    "b365_preclosing_proportional": {
+      "pooled": {
+        "n": 380,
+        "log_loss": 1.018547433594444,
+        "rps": 0.20574653794193815
+      },
+      "by_season": {
+        "2025-2026": {
+          "n": 380,
+          "log_loss": 1.018547433594444,
+          "rps": 0.20574653794193815
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "model": "tabnet_dedup_odds_elo_5seeds",
+      "reference": "odds_elo_poisson_from_2020",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.006172480398236901,
+        "ci95": [
+          -0.011157023644077464,
+          0.021122466086438387
+        ]
+      },
+      "rps": {
+        "difference": 0.0006722991958801029,
+        "ci95": [
+          -0.004630994053916572,
+          0.00534064764667497
+        ]
+      }
+    },
+    {
+      "model": "tabnet_dedup_odds_elo_5seeds",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.010468978485143821,
+        "ci95": [
+          -0.00885133207897313,
+          0.026730311450573797
+        ]
+      },
+      "rps": {
+        "difference": 0.0015182610915703274,
+        "ci95": [
+          -0.0034831580167593024,
+          0.005838437338337342
+        ]
+      }
+    },
+    {
+      "model": "tabnet_dedup_odds_elo_5seeds",
+      "reference": "tabnet_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0036574508994817734,
+        "ci95": [
+          -0.014224650729497962,
+          0.020844962246376168
+        ]
+      },
+      "rps": {
+        "difference": 0.0002999315129108653,
+        "ci95": [
+          -0.005052806439922228,
+          0.005282847125971308
+        ]
+      }
+    },
+    {
+      "model": "tabnet_dedup_odds_elo_5seeds",
+      "reference": "odds_elo_poisson_ae",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0050863753623044145,
+        "ci95": [
+          -0.009203724714514522,
+          0.018315478953023642
+        ]
+      },
+      "rps": {
+        "difference": 0.0003475834948984145,
+        "ci95": [
+          -0.004135677060530734,
+          0.004508822319939761
+        ]
+      }
+    },
+    {
+      "model": "tabnet_dedup_odds_elo_5seeds",
+      "reference": "odds_elo_poisson_ae2",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.008047293460367873,
+        "ci95": [
+          -0.007342053529529397,
+          0.02130341879989803
+        ]
+      },
+      "rps": {
+        "difference": 0.0012706978446942923,
+        "ci95": [
+          -0.00353546838791454,
+          0.00550505848994036
+        ]
+      }
+    },
+    {
+      "model": "tabnet_dedup_odds_elo_5seeds",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.013646375604261725,
+        "ci95": [
+          -0.007311691136866616,
+          0.03220443071021
+        ]
+      },
+      "rps": {
+        "difference": 0.003525936234160027,
+        "ci95": [
+          -0.002452223667984228,
+          0.008996697213824935
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae2_dedup_5seeds",
+      "reference": "odds_elo_poisson_from_2020",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.005034335071969208,
+        "ci95": [
+          -0.012800794353648882,
+          0.0025306299402196755
+        ]
+      },
+      "rps": {
+        "difference": -0.00143891175439118,
+        "ci95": [
+          -0.0032460758345193843,
+          0.0002752453338401125
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae2_dedup_5seeds",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0007378369850622902,
+        "ci95": [
+          -0.009063383094492328,
+          0.007025692120419295
+        ]
+      },
+      "rps": {
+        "difference": -0.000592949858700956,
+        "ci95": [
+          -0.0029019982270042126,
+          0.001814216849686078
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae2_dedup_5seeds",
+      "reference": "tabnet_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.007549365051090717,
+        "ci95": [
+          -0.02035444535814119,
+          0.005175783099421779
+        ]
+      },
+      "rps": {
+        "difference": -0.0018112794373604173,
+        "ci95": [
+          -0.004936899966736346,
+          0.0012271820557667686
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae2_dedup_5seeds",
+      "reference": "odds_elo_poisson_ae",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.006120440107901696,
+        "ci95": [
+          -0.01622198010460853,
+          0.0038071409544313097
+        ]
+      },
+      "rps": {
+        "difference": -0.0017636274553728684,
+        "ci95": [
+          -0.004367937920928758,
+          0.0006309453489705863
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae2_dedup_5seeds",
+      "reference": "odds_elo_poisson_ae2",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0031595220098382367,
+        "ci95": [
+          -0.011328609135081954,
+          0.005058185028942871
+        ]
+      },
+      "rps": {
+        "difference": -0.0008405131055769906,
+        "ci95": [
+          -0.002705892879244224,
+          0.0008768136931662968
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae2_dedup_5seeds",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0024395601340556137,
+        "ci95": [
+          -0.010937446763086842,
+          0.01630781482788663
+        ]
+      },
+      "rps": {
+        "difference": 0.0014147252838887445,
+        "ci95": [
+          -0.0022039891959072504,
+          0.005081255879412938
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae4_dedup_5seeds",
+      "reference": "odds_elo_poisson_from_2020",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0024219444348396258,
+        "ci95": [
+          -0.0043988500647501655,
+          0.009880092487582355
+        ]
+      },
+      "rps": {
+        "difference": 0.0009838924745147206,
+        "ci95": [
+          -0.0006751177492158662,
+          0.003097496071813167
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae4_dedup_5seeds",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.006718442521746543,
+        "ci95": [
+          -0.003512717669547737,
+          0.01741074729551591
+        ]
+      },
+      "rps": {
+        "difference": 0.0018298543702049447,
+        "ci95": [
+          -0.0012076125400127516,
+          0.005162182866490126
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae4_dedup_5seeds",
+      "reference": "tabnet_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -9.308535663876683e-05,
+        "ci95": [
+          -0.011229581155626311,
+          0.011335629961493496
+        ]
+      },
+      "rps": {
+        "difference": 0.0006115247915454832,
+        "ci95": [
+          -0.00244457678631929,
+          0.0038719358874489476
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae4_dedup_5seeds",
+      "reference": "odds_elo_poisson_ae",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0013358393989071377,
+        "ci95": [
+          -0.008468424163426618,
+          0.010920063402988574
+        ]
+      },
+      "rps": {
+        "difference": 0.000659176773533032,
+        "ci95": [
+          -0.001926548473792186,
+          0.0033371228748272554
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae4_dedup_5seeds",
+      "reference": "odds_elo_poisson_ae2",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.004296757496970596,
+        "ci95": [
+          -0.003727467659875187,
+          0.012183942662675668
+        ]
+      },
+      "rps": {
+        "difference": 0.0015822911233289102,
+        "ci95": [
+          -0.00042402077340942753,
+          0.0036373484585935294
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae4_dedup_5seeds",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.009895839640864448,
+        "ci95": [
+          -0.002446784595769584,
+          0.02317591544336054
+        ]
+      },
+      "rps": {
+        "difference": 0.0038375295127946445,
+        "ci95": [
+          -0.00021664676638348307,
+          0.008141518379304415
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae8_dedup_5seeds",
+      "reference": "odds_elo_poisson_from_2020",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.00035352585674193135,
+        "ci95": [
+          -0.007512080630363397,
+          0.007496469517458448
+        ]
+      },
+      "rps": {
+        "difference": -0.00014299808354279654,
+        "ci95": [
+          -0.0023026704270000665,
+          0.0018605050651056857
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae8_dedup_5seeds",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.004650023943648849,
+        "ci95": [
+          -0.00457376495206702,
+          0.013451524584253895
+        ]
+      },
+      "rps": {
+        "difference": 0.000702963812147428,
+        "ci95": [
+          -0.0015980550184747531,
+          0.0028044334486665803
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae8_dedup_5seeds",
+      "reference": "tabnet_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0021615042351186275,
+        "ci95": [
+          -0.013294030592986741,
+          0.009988294214072194
+        ]
+      },
+      "rps": {
+        "difference": -0.0005153657665120337,
+        "ci95": [
+          -0.004061293025200598,
+          0.003268108178340832
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae8_dedup_5seeds",
+      "reference": "odds_elo_poisson_ae",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0007325791791905561,
+        "ci95": [
+          -0.00956108324888188,
+          0.008861869274757314
+        ]
+      },
+      "rps": {
+        "difference": -0.00046771378452448474,
+        "ci95": [
+          -0.003273981692007957,
+          0.0025857378064324844
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae8_dedup_5seeds",
+      "reference": "odds_elo_poisson_ae2",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0022283389188729012,
+        "ci95": [
+          -0.005450416135660345,
+          0.009877472342501246
+        ]
+      },
+      "rps": {
+        "difference": 0.000455400565271393,
+        "ci95": [
+          -0.001876327871027,
+          0.002764813317287444
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae8_dedup_5seeds",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.007827421062766753,
+        "ci95": [
+          -0.0046163126654314955,
+          0.019855446674072953
+        ]
+      },
+      "rps": {
+        "difference": 0.0027106389547371275,
+        "ci95": [
+          -0.0012061499147268979,
+          0.006552130146847892
+        ]
+      }
+    },
+    {
+      "model": "tabnet_pca8_dedup_5seeds",
+      "reference": "odds_elo_poisson_from_2020",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -5.423234154442633e-05,
+        "ci95": [
+          -0.012381235050616618,
+          0.011105942379880007
+        ]
+      },
+      "rps": {
+        "difference": -0.00016274103927214637,
+        "ci95": [
+          -0.003450632942018192,
+          0.003036411386457817
+        ]
+      }
+    },
+    {
+      "model": "tabnet_pca8_dedup_5seeds",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.004242265745362491,
+        "ci95": [
+          -0.011136768205059,
+          0.017720356014376933
+        ]
+      },
+      "rps": {
+        "difference": 0.0006832208564180783,
+        "ci95": [
+          -0.0030734647529609286,
+          0.004114566422687964
+        ]
+      }
+    },
+    {
+      "model": "tabnet_pca8_dedup_5seeds",
+      "reference": "tabnet_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0025692624039947987,
+        "ci95": [
+          -0.013277283658248309,
+          0.007045982585802355
+        ]
+      },
+      "rps": {
+        "difference": -0.0005351087222413833,
+        "ci95": [
+          -0.003664691885846913,
+          0.002302086209611287
+        ]
+      }
+    },
+    {
+      "model": "tabnet_pca8_dedup_5seeds",
+      "reference": "odds_elo_poisson_ae",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.001140337377476914,
+        "ci95": [
+          -0.011099120247349313,
+          0.007840090506773718
+        ]
+      },
+      "rps": {
+        "difference": -0.00048745674025383413,
+        "ci95": [
+          -0.003195696086633641,
+          0.0020200260133524496
+        ]
+      }
+    },
+    {
+      "model": "tabnet_pca8_dedup_5seeds",
+      "reference": "odds_elo_poisson_ae2",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.001820580720586544,
+        "ci95": [
+          -0.009366461391764298,
+          0.01194660523116817
+        ]
+      },
+      "rps": {
+        "difference": 0.00043565760954204357,
+        "ci95": [
+          -0.002630140035303155,
+          0.0031083677541432608
+        ]
+      }
+    },
+    {
+      "model": "tabnet_pca8_dedup_5seeds",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.007419662864480396,
+        "ci95": [
+          -0.006043766437401862,
+          0.020966355216176236
+        ]
+      },
+      "rps": {
+        "difference": 0.002690895999007778,
+        "ci95": [
+          -0.0012982713515454344,
+          0.006762146772716076
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae2_dedup",
+      "reference": "odds_elo_poisson_from_2020",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0016692771377501622,
+        "ci95": [
+          -0.006136673051860999,
+          0.0026851294148842846
+        ]
+      },
+      "rps": {
+        "difference": -0.0005401902674684485,
+        "ci95": [
+          -0.0021266130604519393,
+          0.0010743911774009087
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae2_dedup",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0026272209491567562,
+        "ci95": [
+          -0.006638999999319531,
+          0.011155038955731835
+        ]
+      },
+      "rps": {
+        "difference": 0.0003057716282217759,
+        "ci95": [
+          -0.002285581338855019,
+          0.0029498546403895214
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae2_dedup",
+      "reference": "tabnet_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.004184307126675067,
+        "ci95": [
+          -0.014577084148283494,
+          0.00625880544807635
+        ]
+      },
+      "rps": {
+        "difference": -0.0009125579504376854,
+        "ci95": [
+          -0.003988590443038543,
+          0.002123617862800261
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae2_dedup",
+      "reference": "odds_elo_poisson_ae",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.002755382173682649,
+        "ci95": [
+          -0.010160804500452834,
+          0.004309690257739451
+        ]
+      },
+      "rps": {
+        "difference": -0.0008649059684501367,
+        "ci95": [
+          -0.003223282995734181,
+          0.0014316381266430904
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae2_dedup",
+      "reference": "odds_elo_poisson_ae2",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0002055359243808084,
+        "ci95": [
+          -0.0032479335972187026,
+          0.003931239947883089
+        ]
+      },
+      "rps": {
+        "difference": 5.8208381345740964e-05,
+        "ci95": [
+          -0.0010969321437559543,
+          0.001306067826412486
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae2_dedup",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.00580461806827466,
+        "ci95": [
+          -0.006048660756874886,
+          0.018536984139562264
+        ]
+      },
+      "rps": {
+        "difference": 0.0023134467708114757,
+        "ci95": [
+          -0.0012973149686813454,
+          0.006082089751107786
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae8_dedup",
+      "reference": "odds_elo_poisson_from_2020",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0006487967893751427,
+        "ci95": [
+          -0.00958409082550472,
+          0.009062880032508555
+        ]
+      },
+      "rps": {
+        "difference": -0.00019390801083158404,
+        "ci95": [
+          -0.0030026455459447347,
+          0.0029209012763592446
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae8_dedup",
+      "reference": "odds_elo_poisson_diag",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0036477012975317767,
+        "ci95": [
+          -0.00945797579134337,
+          0.016609695241075185
+        ]
+      },
+      "rps": {
+        "difference": 0.0006520538848586402,
+        "ci95": [
+          -0.0030791043553043554,
+          0.004535368601812572
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae8_dedup",
+      "reference": "tabnet_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.003163826778300046,
+        "ci95": [
+          -0.012788999065776569,
+          0.007187164439890688
+        ]
+      },
+      "rps": {
+        "difference": -0.0005662756938008207,
+        "ci95": [
+          -0.003289568199443287,
+          0.0023211034633024126
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae8_dedup",
+      "reference": "odds_elo_poisson_ae",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0017349018253076296,
+        "ci95": [
+          -0.005719912301310918,
+          0.0024722348711246254
+        ]
+      },
+      "rps": {
+        "difference": -0.0005186237118132721,
+        "ci95": [
+          -0.0017888258930596284,
+          0.0007868819850256829
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae8_dedup",
+      "reference": "odds_elo_poisson_ae2",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0012260162727558278,
+        "ci95": [
+          -0.0050049453875315834,
+          0.0079415873667317
+        ]
+      },
+      "rps": {
+        "difference": 0.0004044906379826057,
+        "ci95": [
+          -0.0014420103301892536,
+          0.0024947435491220497
+        ]
+      }
+    },
+    {
+      "model": "odds_elo_poisson_ae8_dedup",
+      "reference": "b365_preclosing_proportional",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.006825098416649678,
+        "ci95": [
+          -0.00855131887829618,
+          0.023320723775011338
+        ]
+      },
+      "rps": {
+        "difference": 0.00265972902744834,
+        "ci95": [
+          -0.0020245621507989967,
+          0.007734588453873383
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae2_dedup_5seeds",
+      "reference": "tabnet_dedup_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.011206815019249916,
+        "ci95": [
+          -0.02645417433063931,
+          0.00526641204218569
+        ]
+      },
+      "rps": {
+        "difference": -0.0021112109502712828,
+        "ci95": [
+          -0.006226782020742202,
+          0.002459838318181023
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae4_dedup_5seeds",
+      "reference": "tabnet_dedup_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.0037505365908145905,
+        "ci95": [
+          -0.021020873144300487,
+          0.014931622419967906
+        ]
+      },
+      "rps": {
+        "difference": 0.0003115932786346178,
+        "ci95": [
+          -0.0049845112258219346,
+          0.006256520020773082
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae8_dedup_5seeds",
+      "reference": "tabnet_dedup_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.005818953737616539,
+        "ci95": [
+          -0.022061895947205007,
+          0.011401608206012099
+        ]
+      },
+      "rps": {
+        "difference": -0.0008152972794228991,
+        "ci95": [
+          -0.005807138153957367,
+          0.004439584487138988
+        ]
+      }
+    },
+    {
+      "model": "tabnet_pca8_dedup_5seeds",
+      "reference": "tabnet_dedup_odds_elo_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": -0.006226712372153997,
+        "ci95": [
+          -0.020744991095842408,
+          0.008283843372907967
+        ]
+      },
+      "rps": {
+        "difference": -0.0008350402351522486,
+        "ci95": [
+          -0.005210679559341863,
+          0.0036424326528140876
+        ]
+      }
+    },
+    {
+      "model": "tabnet_ae8_dedup_5seeds",
+      "reference": "tabnet_pca8_dedup_5seeds",
+      "n": 380,
+      "unit": "calendar_week",
+      "resamples": 2000,
+      "log_loss": {
+        "difference": 0.0004077585181221366,
+        "ci95": [
+          -0.01005867329031629,
+          0.012867224271885686
+        ]
+      },
+      "rps": {
+        "difference": 1.974295572934954e-05,
+        "ci95": [
+          -0.0030221980755954685,
+          0.003649553910703426
+        ]
+      }
+    }
+  ],
+  "leak_probes": {}
+}
