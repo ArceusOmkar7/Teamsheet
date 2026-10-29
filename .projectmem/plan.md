@@ -34,6 +34,9 @@
   - [x] Production switched to the odds-Elo score model (28 Oct, b2-09: -0.0234 [-0.0358, -0.0119] vs odds-Elo GBDT); benchmark 2025/26 1.0217 vs ensemble 1.0402, Bet365 1.0185
   - [x] b2-06b TabPFN v3.5: beats GBDT -0.0101 [-0.0167, -0.0034] but +0.0199 behind the score model; not used
   - [x] b2-14 TabNet, nine variants (29 Oct): all behind the score model; best Elo-only from 2007/08 +0.0053 [+0.0005, +0.0101], best on 61+odds Elo (5 seeds) +0.0346; not used, TabNet line closed
+  - [x] b2-13/b2-13b autoencoder (28 Oct): 8-d code +0.0014 [-0.0052, +0.0085], best variant latent 2 -0.0016 [-0.0046, +0.0017]; not added
+  - [x] b2-15 redundant features removed + autoencoder/PCA code + TabNet (29 Oct): the 61 have rank 54, 14 redundant (REDUNDANT_FEATURES); best score model + latent-2 code -0.0013 [-0.0051, +0.0031], TabNet on codes +0.013 to +0.020; none added, line closed
+  - [ ] Candidate: rolling match-stat features from Football-Data back to 2005/06 (shots, SoT, corners, fouls, cards complete in every season), about 8x the training rows of the 2020/21+ features; propose and pre-register before building
   - [ ] Refit the score model at each season boundary (python -m src.models.score_model --fit) and rerun the benchmark
   - [x] b2-10 match importance -0.0005 [-0.0014, +0.0002] and no-crowd term +0.0002 [-0.0000, +0.0004] (28 Oct); neither added
   - [x] Learner swap b2-06 (27 Oct): TabPFN v2 -0.0104 [-0.0206, +0.0002] vs GBDT ensemble (CI includes 0), TabM worse; GBDT stays. All learners trail odds_elo_lr alone. b2-06b v3.5 done (see below)
