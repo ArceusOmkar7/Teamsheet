@@ -48,7 +48,8 @@ CODE_FILES = ["experiments/b2_harness.py", "experiments/b2_candidates.py", "expe
               "src/models/devig.py", "src/models/phase_b_models.py", "src/models/benchmark.py",
               "experiments/b2_learners.py", "experiments/run_phase5d.py", "experiments/run_phase5c.py",
               "src/models/splits.py", "experiments/b2_context.py", "src/models/score_model.py",
-              "experiments/b2_context_checks.py", "experiments/b2_players.py", "experiments/b2_autoencoder.py"]
+              "experiments/b2_context_checks.py", "experiments/b2_players.py", "experiments/b2_autoencoder.py",
+              "experiments/b2_tabnet.py"]
 DATA_FILES = {"history_sha256": OUT_DIR / "history.csv", "markets_sha256": OUT_DIR / "b2" / "markets.csv",
               **{f"{name}_sha256": RAW_TM_DIR / f"{name}.csv" for name in
                  ["tm_club_seasons", "tm_squads", "tm_market_values", "tm_transfers"]},
@@ -195,7 +196,7 @@ def current_provenance(spec: dict) -> dict:
             "code_sha256": code_hash(),
             **{key: sha256_bytes(path.read_bytes()) if path.exists() else None for key, path in DATA_FILES.items()},
             "environment": {p: importlib.metadata.version(p) for p in ["numpy", "pandas", "scipy", "scikit-learn", "torch",
-                                                                 "catboost", "xgboost", "lightgbm", "tabpfn", "tabm"]}}
+                                                                 "catboost", "xgboost", "lightgbm", "tabpfn", "tabm", "pytorch-tabnet"]}}
 
 
 def to_markdown(result: dict) -> str:

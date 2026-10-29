@@ -38,9 +38,10 @@ testpaths = ["tests"]
 dev = [
     "httpx>=0.28.1",
 ]
-# b2-06 learner swap (experiments/b2_learners.py); installed into the CUDA torch venv without
-# changing torch. TabPFN v2.5+ weights need a Prior Labs licence login.
+# b2-06 learner swap (experiments/b2_learners.py) and b2-14 TabNet (experiments/b2_tabnet.py);
+# installed into the CUDA torch venv without changing torch. TabPFN v2.5+ weights need a Prior Labs licence login.
 research = [
     "tabpfn==9.2.0",
     "tabm==0.0.3",
+    "pytorch-tabnet==4.1.0",
 ]

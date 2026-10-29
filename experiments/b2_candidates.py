@@ -24,6 +24,7 @@ from experiments.b2_context_checks import referee_covariate, rest_covariate, wea
 from experiments.b2_players import player_rating_covariate
 from experiments.b2_learners import LEARNERS, RESULT_ELO, gbdt_ensemble, learner
 from experiments.b2_markets import MARKETS_PATH
+from experiments.b2_tabnet import covariate_learner, tabnet
 from src.models.ah_market import implied_1x2
 from src.models.benchmark import LABELS, log_loss_per_match
 from src.models.devig import METHODS, devig
@@ -322,3 +323,19 @@ for _name, _reduce in [("ae2", autoencoder(latent_dim=2)), ("ae4", autoencoder(l
                        ("ae8_dropout_batchnorm", autoencoder(dropout=0.2, batch_norm=True))]:
     FORECASTERS[f"odds_elo_poisson_{_name}"] = score_matrix_lr(
         combined(_ODDS_ELO, latent_covariate(_reduce, _ODDS_ELO)), inflate=True, min_train_season="2020-2021")
+
+# b2-14 TabNet (experiments/b2_tabnet.py). On the 61 features, on the 61 plus odds Elo (one setting
+# changed per variant), and on Elo alone (odds Elo + the elo_lr goal-margin Elo) from 2020/21 and 2007/08.
+FORECASTERS["tabnet"] = learner(tabnet())
+for _name, _fit in [("", tabnet()), ("_wide", tabnet(n_d=32, n_a=32, n_steps=5, gamma=1.5)),
+                    ("_sparse", tabnet(lambda_sparse=1e-2)), ("_entmax", tabnet(mask_type="entmax")),
+                    ("_pretrain", tabnet(pretrain=True)), ("_5seeds", tabnet(seeds=range(5)))]:
+    FORECASTERS[f"tabnet_odds_elo{_name}"] = learner(_fit, _ODDS_ELO)
+
+
+def goal_elo_covariate(history: pd.DataFrame) -> pd.DataFrame:
+    return elo_features(history, 20, 90)[["elo_diff"]]
+
+
+for _name, _start in [("tabnet_elo_from_2020", "2020-2021"), ("tabnet_elo", "2007-2008")]:
+    FORECASTERS[_name] = covariate_learner(tabnet(), combined(_ODDS_ELO, goal_elo_covariate), _start)
