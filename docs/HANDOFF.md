@@ -51,6 +51,15 @@ kick-offs, or those first forecasts are lost: the ledger is first-forecast-only.
   ensemble. 2025/26 holdout log loss 1.0217, against Bet365 pre-closing 1.0185
   (+0.0032 [-0.0084, +0.0142]) and the previous ensemble 1.0402. Refit only at a
   season boundary (`python -m src.models.score_model --fit`), then rerun the benchmark.
+- **Shots-on-target Elo added to the production model (29 Oct, b2-16, user decision).**
+  The score model now has a second covariate: an Elo moved by each match's home share
+  of shots on target (k 40, home 0), from the Football-Data E0 files (HST/AST; the
+  current season from `combined_football_data.csv`). Development 2010/11-2024/25:
+  -0.0013 [-0.0025, -0.0001] against the odds-Elo-only model (a post-hoc Bonferroni
+  97.5% interval reaches +0.0001). 2025/26 holdout 1.0201 against 1.0217 for the b2-09
+  model (-0.0016 [-0.0062, +0.0028]), which stays in the benchmark as a comparison row.
+  A refit is required whenever `models/score_model.json` predates this change: the
+  loader refuses the old one-covariate file.
 - **Experiments b2-10 to b2-13b** were all negative (match importance, no-crowd, rest,
   referee, weather, fitted player ratings, autoencoders). See
   `docs/phase_b2_findings.md` and `experiments/b2/results/`.
@@ -186,7 +195,8 @@ tune or promote a model from them.
 
 Current model standing (2025/26 holdout): since 28 October the production match
 model is the odds-Elo Poisson score model (`src/models/score_model.py`, chosen in
-pre-registered b2-09), log loss 1.0217; previous production ensemble 1.0402;
+pre-registered b2-09), with the b2-16 shots-on-target Elo added on 29 October: log loss
+1.0201; odds-Elo-only score model 1.0217; previous production ensemble 1.0402;
 Elo-only logistic regression 1.0322; Phase B xG Poisson 1.0349; Bet365
 pre-closing 1.0185; Pinnacle closing 0.9875 (n = 210). See
 [the benchmark](benchmark_2025_2026.md), [Phase B findings](phase_b_findings.md)

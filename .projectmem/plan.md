@@ -37,7 +37,7 @@
   - [x] b2-13/b2-13b autoencoder (28 Oct): 8-d code +0.0014 [-0.0052, +0.0085], best variant latent 2 -0.0016 [-0.0046, +0.0017]; not added
   - [x] b2-15 redundant features removed + autoencoder/PCA code + TabNet (29 Oct): the 61 have rank 54, 14 redundant (REDUNDANT_FEATURES); best score model + latent-2 code -0.0013 [-0.0051, +0.0031], TabNet on codes +0.013 to +0.020; none added, line closed
   - [x] b2-16 Football-Data match statistics 2005/06+ (29 Oct): shots-on-target Elo in the score model -0.0013 [-0.0025, -0.0001] vs odds_elo_poisson_diag (12/15 seasons better; post-hoc Bonferroni 97.5% [-0.0027, +0.0001]; retrospective -0.0016 [-0.0070, +0.0040]); last-10 form +0.0023, not added; TabNet with stats still behind
-  - [ ] Decide with the user: adopt odds_elo_poisson_sot_elo as production score model? Needs live SoT data in ingestion, src/models/score_model refit, benchmark rerun (protocol-frozen files untouched)
+  - [x] Production score model now odds_elo_poisson_sot_elo (29 Oct, user decision): src/models/score_model.py covariates odds_elo_diff + sot_elo_diff (SoT from E0 files, current season from combined_football_data.csv), refit 2007/08-2025/26, benchmark 2025/26 1.0201 vs b2-09 model 1.0217 (-0.0016 [-0.0062, +0.0028]); protocol-frozen files untouched
   - [ ] Refit the score model at each season boundary (python -m src.models.score_model --fit) and rerun the benchmark
   - [x] b2-10 match importance -0.0005 [-0.0014, +0.0002] and no-crowd term +0.0002 [-0.0000, +0.0004] (28 Oct); neither added
   - [x] Learner swap b2-06 (27 Oct): TabPFN v2 -0.0104 [-0.0206, +0.0002] vs GBDT ensemble (CI includes 0), TabM worse; GBDT stays. All learners trail odds_elo_lr alone. b2-06b v3.5 done (see below)

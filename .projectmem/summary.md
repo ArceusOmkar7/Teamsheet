@@ -123,9 +123,9 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - b2-14 TabNet (pytorch-tabnet 4.1.0, nine pre-registered variants) not adopted: every variant trails production odds_elo_poisson_diag on 2021/22-2024/25 (best Elo-only from 2007/08 +0.0053 [+0.0005,+0.0101]; best on 61+odds Elo, 5-seed mean, +0.0346; single-seed +0.089..+0.108); retrospective 2025/26 also all behind. TabNet line closed, production unchanged [experiments/b2_tabnet.py:1]
 - b2-15 not adopted: with the 14 redundant features removed, no autoencoder/PCA code, in the score model or fed to 5-seed TabNet, beats odds_elo_poisson_from_2020 (best score model + latent-2 code -0.0013 [-0.0051,+0.0031]; TabNet on codes +0.013..+0.020). Removing redundancy changes nothing measurable. Autoencoder-plus-TabNet line closed, production unchanged [experiments/b2_candidates.py:1]
 - b2-16: odds_elo_poisson_sot_elo (score model + shots-on-target Elo, k 40, home 0) beats odds_elo_poisson_diag -0.0013 [-0.0025, -0.0001] (n 5,700, 12/15 seasons); meets the registered rule so it is PROPOSED, not adopted; post-hoc Bonferroni 97.5% [-0.0027, +0.0001]; retrospective 2025/26 -0.0016 [-0.0070, +0.0040]. Last-10 form +0.0023 not added. Production unchanged pending user decision [experiments/b2_match_stats.py:113]
+- Production score model switched to odds_elo_diff + sot_elo_diff (b2-16 shots-on-target Elo, k 40, home 0) on user approval 29 Oct; refit 2007/08-2025/26; 2025/26 benchmark 1.0201 vs 1.0217 for the b2-09 model; full suite 237 passed [src/models/score_model.py:1]
 
 ## Notes
-- PRODUCT.md Positioning/Product Purpose/Evidence updated 2026-10-29 to the production odds-Elo Poisson score model (b2-09; 2025/26 log loss 1.0217 vs Bet365 pre-closing 1.0185, +0.0032 [-0.0084, +0.0142]; ensemble 1.0402 kept as benchmark row), same match probabilities at both horizons, explorer coverage 8,060 matches / 69,125 player observations, 20-feature Feature lab. [PRODUCT.md]
 - New feature: feat: expose match statistics, odds, squad values and more features in the explorer API [src/api/explorer.py]
 - New feature: feat: landing page, rebuilt data explorer and boot animation [frontend/package-lock.json]
 - TabNet was never actually run: plan.md marks 5C-1 'TabNet vs Modern GBDT vs ResNet' done, but experiments/run_phase5c.py only tunes GBDTs and a ResNet; no TabNet code or result exists before b2-14 [experiments/run_phase5c.py:7]
@@ -135,6 +135,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - New feature: feat: list redundant production features and add autoencoder-plus-TabNet forecasters (b2-15) [experiments/b2_autoencoder.py]
 - New feature: feat: rolling match-stat form and shots-on-target Elo from Football-Data 2005/06+ (b2-16) [experiments/b2_candidates.py]
 - TabNet (b2_tabnet, n_d 8, batch 128) is ~3.4x slower on the RTX 4060 than CPU even with deterministic CUDA (203 s vs 59 s per seed, 6,460 rows); CPU is kept for speed and for bit-identical refits the leak probe needs. GPU helps TabPFN only [experiments/b2_tabnet.py:9]
+- New feature: feat: add the b2-16 shots-on-target Elo to the production score model [src/api/routes.py]
 
 ## Key files
 - `.gitignore`
