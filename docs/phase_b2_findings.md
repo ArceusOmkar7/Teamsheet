@@ -46,6 +46,7 @@ Negative differences favour the first-named forecaster.
 | b2-14 | Does TabNet (nine variants: 61 features, 61 plus odds Elo with one setting changed per variant, Elo alone) beat the odds-Elo score model? (2021/22-2024/25) | Best: Elo-only TabNet trained from 2007/08 +0.0053 [+0.0005, +0.0101]; best on the 62 features (5-seed mean) +0.0346 [+0.0224, +0.0476]; single-seed variants +0.089 to +0.108 (n = 1,520) | Not used; TabNet line closed. Every CI lies above 0. Single-seed TabNet is unstable on 304-1,140 rows: averaging 5 seeds gains -0.0545 [-0.0692, -0.0406]. Elo-only TabNet beats both GBDT ensembles (-0.0247 vs `gbdt_ensemble`) but not the odds-Elo logit (+0.0046 [-0.0007, +0.0100]) |
 | b2-15 | With the 14 redundant features removed (the 61 have rank 54; 47 kept), does TabNet on the 47 plus odds Elo, or on an autoencoder/PCA code of them, add to the odds-Elo score model? (2021/22-2024/25) | Score model plus latent-2 code -0.0013 [-0.0051, +0.0031]; latent-8 +0.0017 [-0.0036, +0.0070]; TabNet on code plus odds Elo +0.0129 to +0.0154 (AE), +0.0198 (PCA); TabNet on the 47 plus odds Elo +0.0359 [+0.0250, +0.0475] (n = 1,520) | None added; autoencoder-plus-TabNet line closed. Removing the redundant features changes nothing measurable: TabNet +0.0078 [-0.0006, +0.0161], autoencoder code in the score model +0.0003 (latent 8 and 2). A 2-8-d code helps TabNet a lot (-0.0205 to -0.0230 vs TabNet on the 47 directly) but still leaves it behind the score model on odds Elo alone |
 | b2-16 | Do Football-Data match statistics from 2005/06 (16 last-10-match form columns, or an Elo driven by shots-on-target share) add to the odds-Elo score model? | Shots-on-target Elo -0.0013 [-0.0025, -0.0001]; form +0.0023 [-0.0002, +0.0048] (n = 5,700) | Shots-on-target Elo meets the registered rule; the user adopted it as part of the production score model on 29 Oct (2025/26 benchmark 1.0201 vs 1.0217). The gain is small: better in 12 of 15 seasons, and a post-hoc Bonferroni 97.5% interval for the two primaries reaches +0.0001. Retrospective 2025/26 -0.0016 [-0.0070, +0.0040]. Statistics alone trail the odds Elo (SoT Elo +0.0087, form +0.0214); with them TabNet moves -0.0013 [-0.0044, +0.0018] and stays behind the score model |
+| b2-17 | Do FotMob team xG or xG-on-target (xGOT) Elo ratings add to the production score model (odds Elo + shots-on-target Elo)? (2022/23-2024/25; every model trained from 2021/22) | xG Elo -0.0021 [-0.0092, +0.0051]; xGOT Elo +0.0015 [+0.0002, +0.0029] vs the production covariates on the same window (n = 1,140) | Neither added; production unchanged. The xG Elo alone was the best non-market model on the development folds (0.9544; -0.0090 [-0.0195, +0.0015] vs the same-window reference, -0.0021 [-0.0122, +0.0075] vs production) but did not repeat on the 2025/26 retrospective (+0.0040 [-0.0080, +0.0158]). xGOT alone is worse than xG alone (-0.0110 [-0.0190, -0.0028] in favour of xG). Short window: 3 folds |
 
 ## What this says so far
 
@@ -72,6 +73,8 @@ Negative differences favour the first-named forecaster.
 - Shot data gives the first added input whose interval lies below zero: an Elo driven by
   each match's shots-on-target share, as a second covariate in the score model,
   gains about 0.001 (b2-16). Rolling form statistics from the same files do not.
+- FotMob xG and xGOT ratings (b2-17) add nothing measurable on the three seasons
+  their 2020/21 start allows; xGOT, despite pricing shot placement, does worse than xG.
 - Published claims that did not replicate here: proportional de-vigging as a
   practical handicap for log loss (Buchdahl measured betting yield), pi-ratings
   outperforming Elo, and an AH-based improvement for 1X2 log loss (Hegarty &
@@ -90,3 +93,6 @@ Negative differences favour the first-named forecaster.
 - Football-Data E0 shots, shots on target and corners, 2005/06-2025/26 (existing
   raw files, no new download): `experiments/b2_match_stats.py` turns them into
   last-10-match form and a shots-on-target Elo (b2-16).
+- FotMob team xG and xGOT, 2020/21-2025/26 (`src/data_collection/fotmob_fetcher.py`;
+  scraped against FotMob's terms by user decision of 29 October 2026): frozen for b2-17 in
+  `data/phase_b/b2/fotmob_xg.csv` by `python -m experiments.b2_fotmob --build`.
