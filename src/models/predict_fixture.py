@@ -5,7 +5,8 @@ End-to-End Inference Engine — FixturePredictor.
 
 Match probabilities, expected goal difference and over/under 2.5 come from the production
 score model (src/models/score_model.py: Poisson score matrix on the odds-derived Elo, chosen
-in pre-registered experiment b2-09). Player projections come from src/models/player_projection.py.
+in pre-registered experiment b2-09, and a shots-on-target Elo, added after b2-16). Player
+projections come from src/models/player_projection.py.
 Provides two prediction entry-points:
 
   predictor.predict_by_match_id(match_id, horizon)
@@ -42,7 +43,7 @@ from src.utils.config import PROCESSED_DIR, MODELS_DIR, RAW_STATS_DIR
 from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
 from src.models.neural_net import MatchMLP, PlayerMLP
 from src.models.calibration import TemperatureScaler
-from src.models.score_model import OddsEloBook, ScoreModel
+from src.models.score_model import COVARIATES, OddsEloBook, ScoreModel
 from src.models.player_projection import PlayerProjector, NOTE as PLAYER_PROJECTION_NOTE
 from src.models.splits import (
     PRE_LINEUP_MATCH_FEATURES,
@@ -75,7 +76,7 @@ class FixturePredictor:
         self.model_m_conf = self._load_match_model(mode="confirmed_lineup")
         self.model_player = self._load_player_model()
         
-        # Production match model: odds-Elo Poisson score matrix (b2-09)
+        # Production match model: odds-Elo + shots-on-target-Elo Poisson score matrix (b2-09, b2-16)
         try:
             self.score_model = ScoreModel.load(self.models_dir / "score_model.json")
             self.odds_elo = OddsEloBook()
@@ -157,7 +158,8 @@ class FixturePredictor:
             raise ValueError(f"Match ID '{match_id}' not found in match_features.csv")
         match_row = match_rows.iloc[0].copy()
         if self.odds_elo is not None and match_id in self.odds_elo.played.index:
-            match_row["odds_elo_diff"] = self.odds_elo.match_diff(match_id)
+            for name, value in self.odds_elo.played_covariates.loc[match_id].items():
+                match_row[name] = float(value)
         
         return self._predict_from_row(match_row, horizon=horizon)
 
@@ -313,7 +315,8 @@ class FixturePredictor:
         feat_dict["season"] = "2026-2027"
         feat_dict["venue"] = FULL_TEAM_NAMES.get(h_code, h_code)
         if self.odds_elo is not None:
-            feat_dict["odds_elo_diff"] = float(self.odds_elo.fixture_diffs([(h_code, a_code)])[0])
+            covariates = self.odds_elo.fixture_diffs([(h_code, a_code)])[0]
+            feat_dict.update({name: float(v) for name, v in zip(COVARIATES, covariates)})
         
         # Check if either team is relegated / historical
         current_season = "2026-2027"
@@ -342,10 +345,10 @@ class FixturePredictor:
         features = self.metadata["pre_lineup_features"] if mode == "pre_lineup" else self.metadata["conf_lineup_features"]
         
         # 1. Match Outcome Prediction: production score model, else the legacy calibrated MatchMLP
-        use_score_model = self.score_model is not None and "odds_elo_diff" in match_row
+        use_score_model = self.score_model is not None and all(c in match_row for c in self.score_model.params["covariates"])
         p_over_2_5 = None
         if use_score_model:
-            out = self.score_model.predict([float(match_row["odds_elo_diff"])])
+            out = self.score_model.predict([[float(match_row[c]) for c in self.score_model.params["covariates"]]])
             probs = out["probs"][0]
             expected_gd = float(out["expected_goal_diff"][0])
             p_over_2_5 = float(out["p_over_2_5"][0])
@@ -415,6 +418,7 @@ class FixturePredictor:
                 "away_elo": float(match_row.get("away_team_elo", 1500)),
                 "elo_diff": float(match_row.get("elo_diff", 0.0)),
                 "odds_elo_diff": float(match_row["odds_elo_diff"]) if use_score_model else None,
+                "sot_elo_diff": float(match_row["sot_elo_diff"]) if use_score_model and "sot_elo_diff" in match_row else None,
                 "home_form_points": float(match_row.get("home_points_last_5", 0.0)),
                 "away_form_points": float(match_row.get("away_points_last_5", 0.0)),
                 "attack_vs_defense_home_edge": float(match_row.get("expected_attack_vs_defense_home_edge", 0.0)),

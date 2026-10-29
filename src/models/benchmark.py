@@ -4,7 +4,8 @@ src/models/benchmark.py
 Holdout benchmark for 1X2 probabilities against market and public-method baselines (A5, #0007).
 
 Inputs:  data/processed/match_features.csv, matches.csv, data/raw/football_data/combined_football_data.csv,
-         data/phase_b/history.csv (production score model, refit here on seasons before the holdout),
+         data/phase_b/history.csv and Football-Data E0 shots on target (production score model and the
+         previous odds-Elo-only score model, refit here on seasons before the holdout),
          previous production ensemble in models/ (kept as a comparison row).
 Outputs: experiments/benchmark_<season>.json and docs/benchmark_<season>.md
 
@@ -94,7 +95,8 @@ def market_probs(matches: pd.DataFrame) -> dict:
     return out
 
 
-PRODUCTION = "Production score model (odds-Elo Poisson, b2-09)"
+PRODUCTION = "Production score model (odds-Elo + SoT-Elo Poisson, b2-16)"
+PREVIOUS_SCORE_MODEL = "Previous production score model (odds-Elo Poisson, b2-09)"
 
 
 def run(holdout: str = "2025-2026") -> dict:
@@ -105,17 +107,22 @@ def run(holdout: str = "2025-2026") -> dict:
     y_all = test["result_label"].map(LABELS)
 
     candidates = {}
-    # Production score model (b2-09), fitted only on seasons before the holdout.
-    from src.models.score_model import HISTORY_PATH, ScoreModel, odds_elo_diffs
+    # Production score model (b2-09 + b2-16) and the b2-09 odds-Elo-only one, fitted only on seasons before the holdout.
+    from src.models.score_model import HISTORY_PATH, ScoreModel, covariate_frame
     history = pd.read_csv(HISTORY_PATH, parse_dates=["date"])
     history = history[history.season <= holdout]
-    score = ScoreModel.fit(history[history.season < holdout], max(s for s in history.season.unique() if s < holdout))
-    candidates[PRODUCTION] = pd.DataFrame(
-        score.predict_proba(odds_elo_diffs(history).reindex(test.index)), index=test.index, columns=["p_home", "p_draw", "p_away"])
+    last = max(s for s in history.season.unique() if s < holdout)
+    x = covariate_frame(history).reindex(test.index)
+    score_models = {PRODUCTION: ScoreModel.fit(history[history.season < holdout], last),
+                    PREVIOUS_SCORE_MODEL: ScoreModel.fit(history[history.season < holdout], last, ["odds_elo_diff"])}
+    score_probs = {name: pd.DataFrame(model.predict_proba(x[model.params["covariates"]]), index=test.index,
+                                      columns=["p_home", "p_draw", "p_away"]) for name, model in score_models.items()}
+    candidates[PRODUCTION] = score_probs[PRODUCTION]
 
     from src.models.ensemble import ProductionEnsemble
     ens = ProductionEnsemble()
-    baselines = {"Previous production ensemble (calibrated)": pd.DataFrame(
+    baselines = {PREVIOUS_SCORE_MODEL: score_probs[PREVIOUS_SCORE_MODEL],
+                 "Previous production ensemble (calibrated)": pd.DataFrame(
         ens.predict_proba(test[ens.feature_names]), index=test.index, columns=["p_home", "p_draw", "p_away"])}
     baselines |= dict(market_probs(matches))
     freq = dev["result_label"].map(LABELS).value_counts(normalize=True).sort_index().values

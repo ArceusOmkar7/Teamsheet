@@ -61,6 +61,7 @@ class TacticalContext(BaseModel):
     away_elo: float
     elo_diff: float
     odds_elo_diff: Optional[float] = None
+    sot_elo_diff: Optional[float] = None
     home_form_points: float
     away_form_points: float
     attack_vs_defense_home_edge: float

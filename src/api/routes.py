@@ -255,7 +255,7 @@ def get_system_overview():
             )
         )
 
-    # Production match model (b2-09) scored by the canonical holdout benchmark (src/models/benchmark.py)
+    # Production match model (b2-09, shots-on-target Elo from b2-16) scored by the canonical holdout benchmark (src/models/benchmark.py)
     from src.models.benchmark import PRODUCTION
     bench_path = BASE_DIR / "experiments" / "benchmark_2025_2026.json"
     if bench_path.exists():
@@ -264,7 +264,7 @@ def get_system_overview():
             benchmarks.append(BenchmarkMetric(
                 model_name="odds_elo_score_model", display_name="Odds-Elo score model",
                 log_loss=prod["log_loss"], brier_score=prod["brier"], accuracy_pct=prod["accuracy_argmax_pct"],
-                notes="Poisson score matrix on the odds-derived Elo; chosen in pre-registered experiment b2-09"))
+                notes="Poisson score matrix on the odds-derived Elo (b2-09) and a shots-on-target Elo (b2-16)"))
 
     # Sort so production is at top, followed by market baseline and individual models
     def sort_key(b: BenchmarkMetric):
