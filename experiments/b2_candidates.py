@@ -24,6 +24,7 @@ from experiments.b2_context_checks import referee_covariate, rest_covariate, wea
 from experiments.b2_players import player_rating_covariate
 from experiments.b2_learners import LEARNERS, REDUNDANT_FEATURES, RESULT_ELO, gbdt_ensemble, learner
 from experiments.b2_markets import MARKETS_PATH
+from experiments.b2_match_stats import form_covariate, sot_elo_covariate
 from experiments.b2_tabnet import covariate_learner, tabnet
 from src.models.ah_market import implied_1x2
 from src.models.benchmark import LABELS, log_loss_per_match
@@ -353,3 +354,15 @@ for _name, _reduce in [("ae2", autoencoder(latent_dim=2)), ("ae8", autoencoder()
     FORECASTERS[f"odds_elo_poisson_{_name}_dedup"] = score_matrix_lr(
         combined(_ODDS_ELO, latent_covariate(_reduce, _ODDS_ELO, REDUNDANT_FEATURES)), inflate=True,
         min_train_season="2020-2021")
+
+# b2-16 Football-Data match statistics from 2005/06 (experiments/b2_match_stats.py): 10-match rolling
+# form (goals, shots, shots on target, corners, for and against) and a shots-on-target Elo (k 40,
+# home 0, chosen on 2008/09-2009/10 by experiments/b2_tune_sot_elo.py), all training from 2007/08.
+_SOT_ELO = sot_elo_covariate(k=40, home_advantage=0)
+FORECASTERS["odds_elo_poisson_form"] = score_matrix_lr(combined(_ODDS_ELO, form_covariate), inflate=True)
+FORECASTERS["odds_elo_poisson_sot_elo"] = score_matrix_lr(combined(_ODDS_ELO, _SOT_ELO), inflate=True)
+FORECASTERS["form_poisson"] = score_matrix_lr(form_covariate, inflate=True)
+FORECASTERS["sot_elo_poisson"] = score_matrix_lr(_SOT_ELO, inflate=True)
+FORECASTERS["tabnet_elo_5seeds"] = covariate_learner(_TABNET_5, combined(_ODDS_ELO, goal_elo_covariate), "2007-2008")
+FORECASTERS["tabnet_elo_stats_5seeds"] = covariate_learner(
+    _TABNET_5, combined(_ODDS_ELO, goal_elo_covariate, _SOT_ELO, form_covariate), "2007-2008")
