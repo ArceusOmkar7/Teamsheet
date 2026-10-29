@@ -1,0 +1,34 @@
+{
+  "id": "b2-20-fotmob-context",
+  "title": "Do all-competition fixture congestion, manager tenure or an expected-XI FotMob rating add to the production score model?",
+  "registered_on": "2026-10-29",
+  "hypothesis": "User decision (29 Oct 2026) to test the inputs FotMob makes newly available. Congestion: b2-11 found league-only rest days add nothing (+0.0003), but European and cup matches were untestable then; fatigue from midweek matches is the plausible new information. Manager: new-manager effects are widely reported as mostly regression to the mean, so little is expected beyond the ratings. Expected-XI rating: b2-12's fitted plus-minus for the expected XI added nothing (+0.0013); FotMob ratings are a different, opaque player measure. The odds Elo already prices much of each, so any gain is expected to be small.",
+  "method": "experiments/b2_fotmob_context.py, frozen in data/phase_b/b2/fotmob_context.csv (harness matches 2016/17-2025/26, no missing values) and hashed by the harness. Schedule: the union of the 5-match all-competition form lists on every league match page (validated before registration: every listed match is dated before its page's kickoff; league entries match the league dates; 741-757 of 760 league team-matches a season recovered from 2016/17). Features, fixed before any score: rest days since the club's previous match in any competition (capped at 14) and non-league matches in the 14 days before kickoff (congestion_covariate: home-minus-away of both); log(1 + tenure) and a new-coach flag (tenure below 5 league matches), tenure counted in the listed coach's current spell, keyed by FotMob coach id, with a previous coach listed again within 3 league matches resuming the spell (manager_covariate); the mean, over the XI that started the club's previous league match, of each player's mean FotMob rating in the last 10 rated league appearances (xi_rating_covariate; fallbacks for unrated players and stale line-ups in the module docstring). Candidates: the production score model (Poisson GLMs for home and away goals with fitted diagonal inflation) on odds_elo_diff + sot_elo_diff plus congestion (odds_sot_congestion_poisson), manager (odds_sot_manager_poisson), expected-XI rating (odds_sot_xi_rating_poisson), or all three (odds_sot_all_context_poisson); all trained from 2017/18 (2016/17 warm-up). Primary reference odds_sot_elo_poisson_from_2017: the production covariates trained on the same window. Nothing is tuned. Causality of the extract, which the leak probe does not overwrite, is checked by tests/test_b2_fotmob_context.py. Before registration each forecaster was run once on 2018/19 for complete, normalised, bit-reproducible output (14-19 s); no score was computed. During building, coach names were found to vary in spelling (e.g. Jose/José Mourinho, Pep/Josep Guardiola) and the key was changed to the coach id; this was decided from coach-change counts, not from any score.",
+  "candidates": [
+    "odds_sot_congestion_poisson",
+    "odds_sot_manager_poisson",
+    "odds_sot_xi_rating_poisson",
+    "odds_sot_all_context_poisson"
+  ],
+  "references": [
+    "odds_sot_elo_poisson_from_2017",
+    "odds_elo_poisson_sot_elo",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    ["odds_sot_congestion_poisson", "odds_sot_elo_poisson_from_2017"],
+    ["odds_sot_manager_poisson", "odds_sot_elo_poisson_from_2017"],
+    ["odds_sot_xi_rating_poisson", "odds_sot_elo_poisson_from_2017"]
+  ],
+  "development_seasons": ["2018-2019", "2019-2020", "2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "The schedule is near-complete from 2016/17 (warm-up) and models train from 2017/18, so development starts in 2018/19: 7 folds, 2,660 matches.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary, per input: pooled development log-loss difference of each of odds_sot_congestion_poisson, odds_sot_manager_poisson and odds_sot_xi_rating_poisson minus odds_sot_elo_poisson_from_2017. An input is proposed for production (a separate step agreed with the user: live features, refit, benchmark rerun) only if its CI lies entirely below zero and its point estimate against odds_elo_poisson_sot_elo (production, trained from 2007/08) is also below zero, since adopting it would shorten production's training window. If several qualify, odds_sot_all_context_poisson decides whether they are proposed together (only if its CI against the same-window reference is also below zero). Otherwise production is unchanged. Secondary (descriptive): odds_sot_all_context_poisson against the same-window reference; every candidate against odds_elo_poisson_sot_elo and b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Three unadjusted primary comparisons (about a 7% chance, 1 - 0.975^3, that at least one CI lies below zero by luck). The schedule misses up to about 2.5% of league team-matches a season, so some cup or European matches are likely missing too; cup and European matches cannot be told apart. The expected XI is the previous league XI, not a predicted or confirmed line-up, and FotMob does not publish its rating method. 2019/20 and 2020/21 include no-crowd matches and the compressed 2020 restart. 2022/23-2025/26 were inspected in b2-17 to b2-19 for other inputs (no score of these features was computed).",
+  "leak_probe": true,
+  "extra_comparisons": [
+    ["odds_sot_all_context_poisson", "odds_sot_elo_poisson_from_2017"]
+  ]
+}
