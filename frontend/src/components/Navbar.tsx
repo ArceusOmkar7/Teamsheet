@@ -1,12 +1,11 @@
 import React from 'react';
 
-export type NavTab = 'predict' | 'fixtures' | 'explorer' | 'benchmarks';
+export type NavTab = 'home' | 'predict' | 'fixtures' | 'explorer' | 'benchmarks';
 
 interface NavbarProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
-  isBackendOnline: boolean;
-  isChecking: boolean;
+  status: React.ReactNode;
 }
 
 const TABS: { id: NavTab; label: string }[] = [
@@ -16,17 +15,18 @@ const TABS: { id: NavTab; label: string }[] = [
   { id: 'benchmarks', label: 'Benchmarks' },
 ];
 
-export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, isBackendOnline, isChecking }) => {
+export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, status }) => {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-8 px-4 sm:px-6">
         <button
           type="button"
-          onClick={() => onTabChange('predict')}
-          className="flex shrink-0 items-center gap-2.5"
+          onClick={() => onTabChange('home')}
+          className="group flex shrink-0 items-center gap-2.5"
           aria-label="Teamsheet home"
+          aria-current={activeTab === 'home' ? 'page' : undefined}
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-ink">
+          <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-ink transition-transform duration-300 ease-out group-hover:rotate-[-8deg]">
             <span className="h-3 w-3 rounded-full border-[2.5px] border-lime" />
           </span>
           <span className="text-[17px] font-semibold tracking-heading">Teamsheet</span>
@@ -47,8 +47,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, isBacken
               >
                 {tab.label}
                 <span
-                  className={`absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-ink transition-opacity duration-200 ${
-                    isActive ? 'opacity-100' : 'opacity-0'
+                  className={`absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-ink transition-all duration-300 ease-out ${
+                    isActive ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0'
                   }`}
                 />
               </button>
@@ -56,17 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange, isBacken
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 text-xs text-ink-3" role="status">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              isChecking ? 'bg-ink-4' : isBackendOnline ? 'bg-pos' : 'bg-neg'
-            }`}
-          />
-          <span className="sm:hidden">{isChecking ? 'Connecting' : isBackendOnline ? 'Online' : 'Offline'}</span>
-          <span className="hidden sm:inline">
-            {isChecking ? 'Connecting' : isBackendOnline ? 'Model online' : 'Model offline'}
-          </span>
-        </div>
+        <div className="ml-auto">{status}</div>
       </div>
 
       {/* Phone: tabs scroll on their own row */}

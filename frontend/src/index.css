@@ -94,6 +94,39 @@
   }
 }
 
+/* View change: content settles in from a slight blur rather than popping. */
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+.view-in { animation: view-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+.pop-in { animation: pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: top right; }
+
+/* Expanded detail opens in place under the row it belongs to. */
+@keyframes unfold {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); }
+  to   { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+.unfold { animation: unfold 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* Boot: the wordmark's lime ring draws, then the 1X2 strip fills, then the page takes over. */
+@keyframes ring-draw { from { stroke-dashoffset: 76; } to { stroke-dashoffset: 0; } }
+@keyframes strip-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; filter: blur(6px); } }
+.splash-ring { stroke-dasharray: 76; animation: ring-draw 700ms cubic-bezier(0.65, 0, 0.35, 1) 120ms both; }
+.splash-seg { transform-origin: left center; animation: strip-grow 620ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.splash-leave { animation: splash-out 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+.chart-tip {
+  @apply rounded-lg border border-line bg-paper px-3 py-2 text-xs text-ink-2;
+  box-shadow: 0 4px 16px -4px rgba(12, 13, 14, 0.12);
+}
+
 @keyframes shimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }

@@ -360,3 +360,23 @@ export function pairColours(a?: string, b?: string): { first: string; second: st
   }
   return { first, second };
 }
+
+/**
+ * Data colours for up to four clubs compared together, following pairColours:
+ * a club whose primary is too close to one already taken uses its secondary,
+ * then a neutral ink step, so no two series share a colour.
+ */
+export function seriesColours(codes: string[]): Record<string, string> {
+  const fallbacks = ['#3F4245', '#666A6E', '#A2A5A8'];
+  const taken: string[] = [];
+  const out: Record<string, string> = {};
+  for (const code of codes) {
+    const club = getClubBranding(code);
+    const candidates = [club.primaryColor, club.secondaryColor, ...fallbacks]
+      .filter((c) => colourDistance(c, '#FFFFFF') >= 60);
+    const colour = candidates.find((c) => taken.every((t) => colourDistance(c, t) >= 90)) ?? fallbacks[taken.length % 3];
+    taken.push(colour);
+    out[code] = colour;
+  }
+  return out;
+}

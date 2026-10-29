@@ -72,6 +72,7 @@ export interface FixtureMetadata {
   matchweek: number;
   venue: string;
   horizon: "pre_lineup" | "confirmed_lineup" | string;
+  kickoff_utc?: string | null;
 }
 
 export interface TacticalContext {
@@ -220,4 +221,5 @@ export interface ScheduledPredictionSlate {
   horizon: string;
   total_fixtures: number;
   predictions: PredictionResult[];
+  warning?: string;
 }

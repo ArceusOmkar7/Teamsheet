@@ -1,17 +1,40 @@
-import React, { useState, useEffect, useCallback, startTransition } from 'react';
+import React, { useState, useEffect, useCallback, startTransition, lazy, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import type { NavTab } from './components/Navbar';
 import { PredictorView } from './components/PredictorView';
 import { FixturesView } from './components/FixturesView';
 import { BenchmarksView } from './components/BenchmarksView';
+import { HomeView } from './components/HomeView';
+import { Splash } from './components/Splash';
 import type { Team, SystemOverview, PredictionResult, DataCoverage } from './types';
-import { DataStatus } from './components/DataStatus';
+import { StatusButton } from './components/DataStatus';
 import { fetchHealth, fetchTeams, fetchSystemOverview } from './api';
-import { DataExplorerView } from './components/DataExplorerView';
+import { readExplorerTab } from './components/explorer/tabs';
+import type { ExplorerTab } from './components/explorer/tabs';
+
+// The explorer carries the chart library; load it only when someone opens it.
+const ExplorerView = lazy(() => import('./components/explorer/ExplorerView'));
 import { ErrorNote, LoadingNote } from './components/ui';
 
+const VIEWS: NavTab[] = ['home', 'predict', 'fixtures', 'explorer', 'benchmarks'];
+const TITLES: Record<NavTab, string> = {
+  home: 'Teamsheet · Premier League match predictions',
+  predict: 'Predictor · Teamsheet',
+  fixtures: 'Fixtures · Teamsheet',
+  explorer: 'Data explorer · Teamsheet',
+  benchmarks: 'Benchmarks · Teamsheet',
+};
+
+function readView(): NavTab {
+  const p = new URLSearchParams(location.search);
+  const view = p.get('view') as NavTab | null;
+  if (view && VIEWS.includes(view)) return view;
+  return p.has('explorer') ? 'explorer' : 'home';
+}
+
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<NavTab>(new URLSearchParams(location.search).has('explorer') ? 'explorer' : 'predict');
+  const [activeTab, setActiveTab] = useState<NavTab>(readView);
+  const [explorerTab, setExplorerTab] = useState<ExplorerTab>(readExplorerTab);
   const [isBackendOnline, setIsBackendOnline] = useState<boolean>(false);
   const [teams, setTeams] = useState<Team[]>([]);
   const [systemOverview, setSystemOverview] = useState<SystemOverview | null>(null);
@@ -73,60 +96,92 @@ export const App: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [refreshCoverage]);
 
-  const handleTabChange = (tab: NavTab) => {
+  // Back and forward move between views like pages.
+  useEffect(() => {
+    const onPop = () => startTransition(() => { setActiveTab(readView()); setExplorerTab(readExplorerTab()); });
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    document.title = TITLES[activeTab];
+  }, [activeTab]);
+
+  const navigate = useCallback((tab: NavTab, sub?: ExplorerTab) => {
+    const u = new URL(location.href);
+    if (tab !== activeTab || sub) u.search = '';
+    if (tab !== 'home') u.searchParams.set('view', tab);
+    if (tab === 'explorer') u.searchParams.set('tab', sub ?? explorerTab);
+    if (u.href !== location.href) history.pushState(null, '', u);
     startTransition(() => {
       setActiveTab(tab);
+      if (sub) setExplorerTab(sub);
     });
+    window.scrollTo({ top: 0 });
+  }, [activeTab, explorerTab]);
+
+  const handleExplorerTab = (sub: ExplorerTab) => {
+    const u = new URL(location.href);
+    u.searchParams.set('tab', sub);
+    history.pushState(null, '', u);
+    startTransition(() => setExplorerTab(sub));
   };
 
   const handleSelectFixture = (pred: PredictionResult) => {
-    startTransition(() => {
-      setSelectedPrediction(pred);
-      setActiveTab('predict');
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setSelectedPrediction(pred);
+    navigate('predict');
   };
 
   return (
     <div className="flex min-h-screen flex-col">
+      <Splash ready={!initialLoading} />
       <Navbar
         activeTab={activeTab}
-        onTabChange={handleTabChange}
-        isBackendOnline={isBackendOnline}
-        isChecking={initialLoading}
+        onTabChange={(tab) => navigate(tab)}
+        status={
+          <StatusButton online={isBackendOnline} checking={initialLoading} coverage={dataQuality} error={coverageError}
+            refreshing={refreshingCoverage} onRefresh={refreshCoverage} onOpenSources={() => navigate('explorer', 'sources')} />
+        }
       />
 
       <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-10 sm:px-6 sm:pt-14">
-        <DataStatus coverage={dataQuality} error={coverageError} refreshing={refreshingCoverage} onRefresh={refreshCoverage} />
         {initError ? (
           <div className="mb-8">
             <ErrorNote message={initError} onRetry={initData} />
           </div>
         ) : null}
 
-        {initialLoading && teams.length === 0 ? (
-          <LoadingNote message="Connecting to the prediction service…" />
-        ) : activeTab === 'predict' ? (
-          <PredictorView teams={teams} initialPrediction={selectedPrediction} />
-        ) : activeTab === 'fixtures' ? (
-          <FixturesView
-            teams={teams}
-            seasons={systemOverview?.seasons ?? []}
-            onSelectFixtureForAnalysis={handleSelectFixture}
-          />
-        ) : activeTab === 'explorer' ? (
-          <DataExplorerView teams={teams} seasons={systemOverview?.seasons ?? []} />
-        ) : (
-          <BenchmarksView overview={systemOverview} />
-        )}
+        <div key={activeTab} className="view-in">
+          {initialLoading && teams.length === 0 ? (
+            <LoadingNote message="Connecting to the prediction service…" />
+          ) : activeTab === 'home' ? (
+            <HomeView overview={systemOverview} onNavigate={(tab) => navigate(tab)} onOpenPrediction={handleSelectFixture} />
+          ) : activeTab === 'predict' ? (
+            <PredictorView teams={teams} initialPrediction={selectedPrediction} />
+          ) : activeTab === 'fixtures' ? (
+            <FixturesView
+              teams={teams}
+              seasons={systemOverview?.seasons ?? []}
+              onSelectFixtureForAnalysis={handleSelectFixture}
+            />
+          ) : activeTab === 'explorer' ? (
+            <Suspense fallback={<LoadingNote message="Opening the data explorer…" />}>
+              <ExplorerView tab={explorerTab} onTab={handleExplorerTab} coverage={dataQuality} coverageError={coverageError}
+                refreshing={refreshingCoverage} onRefresh={refreshCoverage} />
+            </Suspense>
+          ) : (
+            <BenchmarksView overview={systemOverview} />
+          )}
+        </div>
       </main>
 
-      <footer className="mt-10 border-t border-line">
+      <footer className="mt-16 border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 py-6 text-xs text-ink-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span className="font-medium text-ink-2">Teamsheet</span>
           {systemOverview ? (
             <span className="num">
               {systemOverview.total_matches.toLocaleString()} Premier League matches · {systemOverview.seasons.length} seasons
+              {dataQuality?.latest_result_date ? ` · results to ${dataQuality.latest_result_date}` : ''}
             </span>
           ) : null}
         </div>
