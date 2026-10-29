@@ -24,15 +24,15 @@ from experiments.b2_context_checks import referee_covariate, rest_covariate, wea
 from experiments.b2_players import player_rating_covariate
 from experiments.b2_learners import LEARNERS, REDUNDANT_FEATURES, RESULT_ELO, gbdt_ensemble, learner
 from experiments.b2_markets import MARKETS_PATH
-from experiments.b2_fotmob import fotmob_elo_covariate
-from experiments.b2_match_stats import form_covariate, sot_elo_covariate
+from experiments.b2_fotmob import FIRST_SEASON as FM_FIRST_SEASON, fotmob_elo_covariate, fotmob_xg
+from experiments.b2_match_stats import form_covariate, match_stats, sot_elo_covariate
 from experiments.b2_tabnet import covariate_learner, tabnet
 from src.models.ah_market import implied_1x2
 from src.models.benchmark import LABELS, log_loss_per_match
 from src.models.devig import METHODS, devig
 from src.models.market_stack import LogLinearPool
 from src.models.phase_b_models import PROB_COLS, elo_features
-from src.models.ratings import odds_elo, pi_ratings, xg_elo
+from src.models.ratings import odds_elo, pi_ratings, target_elo, xg_elo, xg_expected_score
 from src.models.score_model import score_matrix_1x2
 from src.features.squad_value import SquadValues, validate_club_codes
 
@@ -382,3 +382,60 @@ FORECASTERS["odds_sot_fm_xgot_elo_poisson"] = score_matrix_lr(combined(_ODDS_ELO
                                                               min_train_season=FM_TRAIN_FROM)
 FORECASTERS["fm_xg_elo_poisson"] = score_matrix_lr(_FM_XG, inflate=True, min_train_season=FM_TRAIN_FROM)
 FORECASTERS["fm_xgot_elo_poisson"] = score_matrix_lr(_FM_XGOT, inflate=True, min_train_season=FM_TRAIN_FROM)
+
+# b2-18 combinations of the odds Elo, the shots-on-target Elo and the FotMob ratings (designed after b2-17's
+# results were seen; see the spec). All train from 2021/22 except the pools, which reuse two registered models.
+
+
+def composite_elo_covariate(k: float, home_advantage: float):
+    """One Elo whose per-match target is the equal-weight mean of the available expected scores: pre-closing
+    odds (p_home + p_draw/2), home share of shots on target, and FotMob xG- and xGOT-implied expected scores."""
+    def covariate(history: pd.DataFrame) -> pd.DataFrame:
+        part = history[history.season >= FM_FIRST_SEASON]
+        odds = b365_preclosing_probs(part)
+        parts = [(odds.p_home + 0.5 * odds.p_draw).rename("odds")]
+        sot = match_stats().reindex(part.match_id)
+        total = sot.home_sot + sot.away_sot
+        parts.append(pd.Series(np.where(total > 0, sot.home_sot / total.where(total > 0, 1), 0.5), index=sot.index, name="sot"))
+        values = fotmob_xg().reindex(part.match_id)
+        for kind in ["xg", "xgot"]:
+            ok = values[f"home_{kind}"].notna() & values[f"away_{kind}"].notna()
+            parts.append(pd.Series({m: xg_expected_score(h, a) for m, h, a in zip(
+                values.index[ok], values[f"home_{kind}"][ok], values[f"away_{kind}"][ok])}, name=kind, dtype=float))
+        target = pd.concat(parts, axis=1).mean(axis=1, skipna=True).dropna().to_dict()
+        return target_elo(part, target, k, home_advantage).rename(columns={"elo_diff": "composite_elo_diff"})
+    return covariate
+
+
+def rating_mean_covariate(*covariates):
+    """Equal-weight mean of rating differences, each divided by its standard deviation over the rows before the
+    latest season in the history (the target season), so no target-season value sets the scale."""
+    def covariate(history: pd.DataFrame) -> pd.DataFrame:
+        x = combined(*covariates)(history)
+        latest = history.season.max()
+        before = history.match_id[(history.season < latest) & (history.season >= FM_TRAIN_FROM)]
+        scaled = x / x.loc[x.index.intersection(before)].std()
+        return scaled.mean(axis=1, skipna=False).rename("rating_mean").to_frame()
+    return covariate
+
+
+def pool(a: str, b: str, geometric: bool):
+    """Equal-weight pool of two registered forecasters: arithmetic, or normalised geometric mean."""
+    def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
+        p, q = FORECASTERS[a](history, season), FORECASTERS[b](history, season)
+        p, q = p.loc[p.index.intersection(q.index)], q.loc[p.index.intersection(q.index)]
+        out = np.sqrt(p * q) if geometric else (p + q) / 2
+        return out.div(out.sum(axis=1), axis=0)
+    return forecast
+
+
+_FM_NPXG = fotmob_elo_covariate("npxg", k=40, home_advantage=0)  # b2-17 xG settings, not re-tuned
+FORECASTERS["composite_elo_poisson"] = score_matrix_lr(composite_elo_covariate(k=40, home_advantage=0), inflate=True,
+                                                       min_train_season=FM_TRAIN_FROM)
+FORECASTERS["rating_mean_poisson"] = score_matrix_lr(rating_mean_covariate(_ODDS_ELO, _SOT_ELO, _FM_XG), inflate=True,
+                                                     min_train_season=FM_TRAIN_FROM)
+FORECASTERS["odds_sot_fm_npxg_elo_poisson"] = score_matrix_lr(combined(_ODDS_ELO, _SOT_ELO, _FM_NPXG), inflate=True,
+                                                              min_train_season=FM_TRAIN_FROM)
+FORECASTERS["fm_npxg_elo_poisson"] = score_matrix_lr(_FM_NPXG, inflate=True, min_train_season=FM_TRAIN_FROM)
+FORECASTERS["pool_linear_production_fm_xg"] = pool("odds_elo_poisson_sot_elo", "fm_xg_elo_poisson", geometric=False)
+FORECASTERS["pool_geometric_production_fm_xg"] = pool("odds_elo_poisson_sot_elo", "fm_xg_elo_poisson", geometric=True)

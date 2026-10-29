@@ -15,7 +15,7 @@ Decisions:
   - Team xG is FotMob's own team figure, not the sum of shot xG (they differ in ~21% of matches).
   - xG and xGOT come from outside the harness history, so the leak probe cannot overwrite them;
     tests/test_b2_fotmob.py checks that changing later matches' values leaves earlier ratings unchanged.
-Run: python -m experiments.b2_fotmob --build   (writes the extract; refuses to overwrite it)
+Run: python -m experiments.b2_fotmob --build | --build-npxg   (writes an extract; refuses to overwrite it)
 """
 
 import sys
@@ -27,27 +27,30 @@ from src.data_collection.historical_backfill import OUT_DIR
 from src.models.ratings import target_elo, xg_expected_score
 
 FOTMOB_XG_PATH = OUT_DIR / "b2" / "fotmob_xg.csv"
+FOTMOB_NPXG_PATH = OUT_DIR / "b2" / "fotmob_npxg.csv"  # b2-18: non-penalty xG, frozen separately
 FIRST_SEASON, LAST_SEASON = "2020-2021", "2025-2026"
 KEYS = {"expected_goals": "xg", "expected_goals_on_target": "xgot"}
-_xg = None  # depends only on the frozen extract, never on harness outcomes
+NPXG_KEYS = {"expected_goals_non_penalty": "npxg"}
+_xg = None  # depends only on the frozen extracts, never on harness outcomes
 
 
-def build_extract(history: pd.DataFrame) -> pd.DataFrame:
-    """Home/away FotMob team xG and xGOT for every harness match from FIRST_SEASON to LAST_SEASON."""
+def build_extract(history: pd.DataFrame, keys: dict = KEYS) -> pd.DataFrame:
+    """Home/away FotMob team values (xG and xGOT by default) for every harness match from FIRST_SEASON to LAST_SEASON."""
     stats = pd.read_csv(RAW_FOTMOB_DIR / "fotmob_team_match_stats.csv")
-    stats = stats[stats.period.eq("All") & stats.group.eq("expected_goals") & stats.key.isin(list(KEYS))]
+    stats = stats[stats.period.eq("All") & stats.group.eq("expected_goals") & stats.key.isin(list(keys))]
     wide = stats.drop_duplicates(["match_id", "key"]).pivot(index="match_id", columns="key", values=["home", "away"])
-    wide.columns = [f"{side}_{KEYS[key]}" for side, key in wide.columns]
+    wide.columns = [f"{side}_{keys[key]}" for side, key in wide.columns]
     crosswalk = pd.read_csv(RAW_FOTMOB_DIR / "fotmob_match_crosswalk.csv").dropna(subset=["match_id"])
     out = crosswalk.set_index("fotmob_match_id").join(wide).set_index("match_id")
-    out = out[[f"{s}_{k}" for k in KEYS.values() for s in ("home", "away")]].apply(pd.to_numeric, errors="coerce")
+    out = out[[f"{s}_{k}" for k in keys.values() for s in ("home", "away")]].apply(pd.to_numeric, errors="coerce")
     wanted = history[(history.season >= FIRST_SEASON) & (history.season <= LAST_SEASON)].match_id
     missing = wanted[~wanted.isin(out.index)]
     if len(missing):
         raise ValueError(f"{len(missing)} harness matches have no FotMob match, e.g. {missing.tolist()[:3]}")
     out = out.loc[wanted]
-    if out[["home_xg", "away_xg"]].isna().any().any():
-        raise ValueError("FotMob team xG missing for a harness match")
+    first = list(keys.values())[0]
+    if out[[f"home_{first}", f"away_{first}"]].isna().any().any():
+        raise ValueError(f"FotMob team {first} missing for a harness match")
     return out
 
 
@@ -55,6 +58,8 @@ def fotmob_xg() -> pd.DataFrame:
     global _xg
     if _xg is None:
         _xg = pd.read_csv(FOTMOB_XG_PATH, index_col="match_id")
+        if FOTMOB_NPXG_PATH.exists():
+            _xg = _xg.join(pd.read_csv(FOTMOB_NPXG_PATH, index_col="match_id"))
     return _xg
 
 
@@ -70,11 +75,14 @@ def fotmob_elo_covariate(kind: str, k: float, home_advantage: float):
 
 
 if __name__ == "__main__":
-    if "--build" not in sys.argv:
+    targets = {"--build": (FOTMOB_XG_PATH, KEYS), "--build-npxg": (FOTMOB_NPXG_PATH, NPXG_KEYS)}
+    chosen = [flag for flag in targets if flag in sys.argv]
+    if not chosen:
         sys.exit(__doc__)
-    if FOTMOB_XG_PATH.exists():
-        sys.exit(f"{FOTMOB_XG_PATH} exists; it is frozen for b2-17. Delete it only to start a new experiment.")
-    extract = build_extract(pd.read_csv(OUT_DIR / "history.csv"))
-    FOTMOB_XG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    extract.to_csv(FOTMOB_XG_PATH)
-    print(f"{len(extract)} matches -> {FOTMOB_XG_PATH}; xGOT missing for {int(extract.home_xgot.isna().sum())} matches")
+    path, keys = targets[chosen[0]]
+    if path.exists():
+        sys.exit(f"{path} exists and is frozen for an experiment. Delete it only to start a new one.")
+    extract = build_extract(pd.read_csv(OUT_DIR / "history.csv"), keys)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    extract.to_csv(path)
+    print(f"{len(extract)} matches -> {path}; missing values: {extract.isna().sum().to_dict()}")

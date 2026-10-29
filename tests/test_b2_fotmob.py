@@ -63,3 +63,30 @@ def test_matches_without_a_value_never_move_the_rating(toy, monkeypatch):
     out = fm.fotmob_elo_covariate("xgot", 20, 0)(history)
     assert (out.fm_xgot_elo_diff == 0).all()  # same four clubs every season, so no promotion reset either
     assert (fm.fotmob_elo_covariate("xg", 20, 0)(history).fm_xg_elo_diff != 0).any()
+
+
+def test_b2_18_combinations_use_only_earlier_matches(toy, monkeypatch):
+    from experiments import b2_candidates as bc
+    from experiments import b2_match_stats as ms
+    history, xg = toy
+    rng = np.random.default_rng(1)
+    odds = rng.uniform(1.5, 5.0, size=(len(history), 3))
+    history[["B365H", "B365D", "B365A"]] = odds
+    stats = pd.DataFrame(rng.integers(0, 10, size=(len(history), 6)), columns=list(ms.COLUMNS.values()),
+                         index=history.match_id.rename("match_id")).astype(float)
+    monkeypatch.setattr(ms, "_stats", stats)
+    monkeypatch.setattr(bc, "FM_TRAIN_FROM", "2020-2021")
+    part = history[history.season >= fm.FIRST_SEASON]
+    cutoff = part.date.iloc[len(part) * 2 // 3]
+    earlier = part.match_id[part.date < cutoff]
+    later = part.date >= cutoff
+    xg_cov = fm.fotmob_elo_covariate("xg", 40, 0)
+    features = lambda h: pd.concat([bc.composite_elo_covariate(40, 0)(h),
+                                    bc.rating_mean_covariate(xg_cov, xg_cov)(h)], axis=1)
+    base = features(history).loc[earlier]
+    changed = xg.copy()
+    changed.loc[part.match_id[later].to_numpy()] = 9.0
+    monkeypatch.setattr(fm, "_xg", changed)
+    stats.loc[part.match_id[later].to_numpy()] = 30.0
+    history.loc[later.reindex(history.index, fill_value=False), ["home_goals", "away_goals", "B365H"]] = [9, 9, 1.01]
+    assert np.allclose(base.to_numpy(), features(history).loc[earlier].to_numpy())

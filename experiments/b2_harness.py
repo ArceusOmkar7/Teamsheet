@@ -32,7 +32,7 @@ import pandas as pd
 
 from experiments.b2_candidates import FORECASTERS
 from experiments.b2_match_stats import e0_files
-from experiments.b2_fotmob import FOTMOB_XG_PATH
+from experiments.b2_fotmob import FOTMOB_NPXG_PATH, FOTMOB_XG_PATH
 from experiments.run_phase_b import paired_week_bootstrap
 from src.data_collection.historical_backfill import OUT_DIR
 from src.data_collection.transfermarkt_fetcher import RAW_TM_DIR
@@ -56,7 +56,7 @@ DATA_FILES = {"history_sha256": OUT_DIR / "history.csv", "markets_sha256": OUT_D
               **{f"{name}_sha256": RAW_TM_DIR / f"{name}.csv" for name in
                  ["tm_club_seasons", "tm_squads", "tm_market_values", "tm_transfers"]},
               "match_features_sha256": PROCESSED_DIR / "match_features.csv",
-              "fotmob_xg_sha256": FOTMOB_XG_PATH,
+              "fotmob_xg_sha256": FOTMOB_XG_PATH, "fotmob_npxg_sha256": FOTMOB_NPXG_PATH,
               **{f"football_data_{path.stem}_sha256": path for path in e0_files()}}
 REQUIRED_SPEC_KEYS = {"id", "title", "registered_on", "hypothesis", "candidates", "references",
                       "development_seasons", "retrospective_season", "primary_metric", "decision_rule"}

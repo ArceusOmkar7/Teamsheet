@@ -1,0 +1,37 @@
+{
+  "target": "2021-2022",
+  "train_from": "2020-2021",
+  "grid": [
+    {
+      "k": 20,
+      "home_advantage": 0,
+      "log_loss": 0.9733129913802103
+    },
+    {
+      "k": 40,
+      "home_advantage": 0,
+      "log_loss": 0.9676059250444813
+    },
+    {
+      "k": 80,
+      "home_advantage": 0,
+      "log_loss": 0.9726873995755975
+    },
+    {
+      "k": 120,
+      "home_advantage": 0,
+      "log_loss": 0.9777845694065089
+    },
+    {
+      "k": 160,
+      "home_advantage": 0,
+      "log_loss": 0.9821923248016464
+    }
+  ],
+  "chosen": {
+    "k": 40,
+    "home_advantage": 0
+  },
+  "grid_widened": false,
+  "chosen_at_grid_edge": false
+}
