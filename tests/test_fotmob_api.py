@@ -39,8 +39,8 @@ def _tables(root):
     tables = {
         "matches": matches, "lineups": lineups, "shots": shots, "events": events, "player_match_stats": player_stats,
         "teams": pd.DataFrame({"team_id": [10, 20], "name": ["Ten", "Twenty"], "team_code": ["TEN", None]}),
-        "team_match_stats": pd.DataFrame({"match_id": [1], "period": ["All"], "group": ["top_stats"],
-                                          "key": ["expected_goals"], "title": ["xG"], "home": ["0.60"], "away": ["0.00"]}),
+        "team_match_stats": pd.DataFrame({"match_id": [1], "period": ["All"], "group": ["expected_goals"],
+                                          "key": ["expected_goals"], "title": ["xG"], "home": ["0.55"], "away": ["0.00"]}),
         "people": pd.DataFrame({"person_id": [100, 1, 3], "name": ["Striker", "Boss", "Interim"],
                                 "is_coach": [False, True, True], "birth_date": ["2000-01-01", None, None],
                                 "height_cm": [180, None, None], "preferred_foot": ["Left", None, None],
@@ -66,7 +66,7 @@ def client(tmp_path, monkeypatch):
 def test_match_centre_excludes_own_goals_and_labels_blocked_shots(client):
     m = client.get("/api/explorer/fotmob/matches/1").json()
     assert [s["outcome"] for s in m["shots"]] == ["Goal", "Blocked"]  # the own goal is not a shot
-    assert m["home"]["xg"] == 0.6 and m["away"]["xg"] is None
+    assert m["home"]["xg"] == 0.55 and m["away"]["xg"] == 0.0  # FotMob team xG, not the 0.6 shot sum
     assert m["home"]["coach"]["name"] == "Boss" and m["home"]["starters"][0]["layout_x"] == 0.8
     assert m["events"][0]["person_id"] == 100
     assert client.get("/api/explorer/fotmob/matches/9").status_code == 404

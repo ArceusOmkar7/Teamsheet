@@ -70,9 +70,13 @@ def load(version):
     shots["outcome"] = outcome(shots)
     shots = shots.merge(matches[["match_id", "season", "date", "home_team_id", "away_team_id"]], on="match_id")
     shots["against_team_id"] = np.where(shots.teamId.eq(shots.home_team_id), shots.away_team_id, shots.home_team_id)
-    xg = shots.groupby(["match_id", "teamId"]).expectedGoals.sum().round(2)
+    # Match xG is FotMob's own team figure. It is below the sum of its shots' xG in ~19% of matches (e.g. a rebound
+    # after a save in the same attack); FotMob does not publish the method, so shot sums are labelled separately.
+    stats = t["team_match_stats"]
+    team_xg = stats[stats.period.eq("All") & stats.group.eq("expected_goals") & stats.key.eq("expected_goals")]
+    team_xg = team_xg.drop_duplicates("match_id").set_index("match_id")
     for side in ("home", "away"):
-        matches[f"{side}_xg"] = [xg.get((m, team)) for m, team in zip(matches.match_id, matches[f"{side}_team_id"])]
+        matches[f"{side}_xg"] = pd.to_numeric(matches.match_id.map(team_xg[side]), errors="coerce")
     for name in ("lineups", "events"):
         t[name]["person_id"] = t[name].person_id.astype("Int64")  # coaches without an id stay missing
     lineups = t["lineups"].merge(matches[["match_id", "season", "date"]], on="match_id")
