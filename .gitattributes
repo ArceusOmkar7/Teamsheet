@@ -1,0 +1,7 @@
+# The frozen live-evaluation protocol (data/live_evaluation/protocol.json) hashes these files'
+# exact bytes. Pin each to the line ending it was frozen with so core.autocrlf cannot change
+# the hash (#0039).
+src/models/phase_b_models.py text eol=lf
+src/pipeline/live_evaluation.py text eol=lf
+src/data_collection/live_sources.py text eol=lf
+experiments/phase_b_results.json text eol=crlf
