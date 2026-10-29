@@ -45,6 +45,7 @@ Negative differences favour the first-named forecaster.
 | b2-13b | Do latent size 2/4/16, dropout or batch norm make the autoencoder code add? (2021/22-2024/25) | Best: latent 2 -0.0016 [-0.0046, +0.0017]; latent 4 +0.0005; latent 16 +0.0033; dropout, batch norm and both +0.0021 to +0.0022 (n = 1,520) | None added; autoencoder line closed. Every CI includes 0 |
 | b2-14 | Does TabNet (nine variants: 61 features, 61 plus odds Elo with one setting changed per variant, Elo alone) beat the odds-Elo score model? (2021/22-2024/25) | Best: Elo-only TabNet trained from 2007/08 +0.0053 [+0.0005, +0.0101]; best on the 62 features (5-seed mean) +0.0346 [+0.0224, +0.0476]; single-seed variants +0.089 to +0.108 (n = 1,520) | Not used; TabNet line closed. Every CI lies above 0. Single-seed TabNet is unstable on 304-1,140 rows: averaging 5 seeds gains -0.0545 [-0.0692, -0.0406]. Elo-only TabNet beats both GBDT ensembles (-0.0247 vs `gbdt_ensemble`) but not the odds-Elo logit (+0.0046 [-0.0007, +0.0100]) |
 | b2-15 | With the 14 redundant features removed (the 61 have rank 54; 47 kept), does TabNet on the 47 plus odds Elo, or on an autoencoder/PCA code of them, add to the odds-Elo score model? (2021/22-2024/25) | Score model plus latent-2 code -0.0013 [-0.0051, +0.0031]; latent-8 +0.0017 [-0.0036, +0.0070]; TabNet on code plus odds Elo +0.0129 to +0.0154 (AE), +0.0198 (PCA); TabNet on the 47 plus odds Elo +0.0359 [+0.0250, +0.0475] (n = 1,520) | None added; autoencoder-plus-TabNet line closed. Removing the redundant features changes nothing measurable: TabNet +0.0078 [-0.0006, +0.0161], autoencoder code in the score model +0.0003 (latent 8 and 2). A 2-8-d code helps TabNet a lot (-0.0205 to -0.0230 vs TabNet on the 47 directly) but still leaves it behind the score model on odds Elo alone |
+| b2-16 | Do Football-Data match statistics from 2005/06 (16 last-10-match form columns, or an Elo driven by shots-on-target share) add to the odds-Elo score model? | Shots-on-target Elo -0.0013 [-0.0025, -0.0001]; form +0.0023 [-0.0002, +0.0048] (n = 5,700) | Shots-on-target Elo meets the registered rule, so it is proposed to the user, not adopted. The gain is small: better in 12 of 15 seasons, and a post-hoc Bonferroni 97.5% interval for the two primaries reaches +0.0001. Retrospective 2025/26 -0.0016 [-0.0070, +0.0040]. Statistics alone trail the odds Elo (SoT Elo +0.0087, form +0.0214); with them TabNet moves -0.0013 [-0.0044, +0.0018] and stays behind the score model |
 
 ## What this says so far
 
@@ -68,6 +69,9 @@ Negative differences favour the first-named forecaster.
   alone is still clearly better on the development folds, so the remaining 58
   features (form, xG form, rest, weather, Expected XI scores) appear to add
   noise rather than information.
+- Shot data gives the first added input whose interval lies below zero: an Elo driven by
+  each match's shots-on-target share, as a second covariate in the score model,
+  gains about 0.001 (b2-16). Rolling form statistics from the same files do not.
 - Published claims that did not replicate here: proportional de-vigging as a
   practical handicap for log loss (Buchdahl measured betting yield), pi-ratings
   outperforming Elo, and an AH-based improvement for 1X2 log loss (Hegarty &
@@ -83,3 +87,6 @@ Negative differences favour the first-named forecaster.
   dcaribou CC0 snapshot plus scraping (user decision of 27 October 2026; the
   Transfermarkt terms forbid scraping and ML use). `src/features/squad_value.py`
   turns them into point-in-time squad values.
+- Football-Data E0 shots, shots on target and corners, 2005/06-2025/26 (existing
+  raw files, no new download): `experiments/b2_match_stats.py` turns them into
+  last-10-match form and a shots-on-target Elo (b2-16).
