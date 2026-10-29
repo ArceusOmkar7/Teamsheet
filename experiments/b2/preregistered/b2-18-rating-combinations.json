@@ -1,0 +1,41 @@
+{
+  "id": "b2-18-rating-combinations",
+  "title": "Do fixed combinations of the odds Elo, the shots-on-target Elo and the FotMob ratings beat the production score model?",
+  "registered_on": "2026-10-29",
+  "hypothesis": "User request (29 Oct 2026) after b2-17: combine the main Elo, FotMob xG and FotMob xGOT in a formula or weighted sum, and look for other strong signals. In b2-17 adding a FotMob rating as a third fitted covariate on the short 2021/22+ window added nothing, while the FotMob xG rating alone looked strong on development (0.9544) but not on the retrospective. Combinations with no fitted weights (one combined rating, an equal-weight average of standardised ratings, or an equal-weight average of two models' probabilities) spend no extra parameters, so they may keep each signal's information without the estimation noise. Non-penalty xG removes penalties, which FotMob values at a constant 0.788 xG each, from the xG rating. Any gain is expected to be small.",
+  "method": "experiments/b2_candidates.py (b2-18 block) and experiments/b2_fotmob.py. composite_elo_poisson: the production score model (Poisson GLMs for home and away goals with fitted diagonal inflation) trained from 2021/22 on one rating, a src/models/ratings.target_elo Elo from 2020/21 whose per-match target is the equal-weight mean of the available expected scores: de-vigged Bet365 pre-closing p_home + p_draw/2, the home share of shots on target (0.5 if none), and the FotMob xG- and xGOT-implied expected scores (the b2-17 definitions). Its k (40) was chosen before registration on 2021/22 only, home 0 fixed, by experiments/b2_tune_composite_elo.py (experiments/b2/results/b2-18-composite-elo-tuning.json; k 40 is inside the grid). rating_mean_poisson: the same score model on one covariate, the mean of odds_elo_diff, sot_elo_diff and fm_xg_elo_diff, each divided by its standard deviation over the training rows (2021/22 to the season before the target). odds_sot_fm_npxg_elo_poisson: the production covariates plus a FotMob non-penalty xG Elo (k 40, home 0, the b2-17 xG settings, not re-tuned; values frozen in data/phase_b/b2/fotmob_npxg.csv), trained from 2021/22; fm_npxg_elo_poisson the same rating alone. pool_linear_production_fm_xg and pool_geometric_production_fm_xg: the equal-weight arithmetic, and normalised geometric, mean of the production model odds_elo_poisson_sot_elo (trained from 2007/08) and fm_xg_elo_poisson (b2-17, trained from 2021/22). No weight is fitted anywhere except the score models' own coefficients. Causality of the FotMob values and shots on target, which the leak probe does not overwrite, is checked by tests/test_b2_fotmob.py. Before registration each forecaster was run once on 2022/23 for complete, normalised, bit-reproducible output (about 2-16 s per fit); no score was computed.",
+  "candidates": [
+    "composite_elo_poisson",
+    "rating_mean_poisson",
+    "odds_sot_fm_npxg_elo_poisson",
+    "pool_linear_production_fm_xg",
+    "pool_geometric_production_fm_xg",
+    "fm_npxg_elo_poisson"
+  ],
+  "references": [
+    "odds_sot_elo_poisson_from_2021",
+    "odds_elo_poisson_sot_elo",
+    "fm_xg_elo_poisson",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    ["composite_elo_poisson", "odds_sot_elo_poisson_from_2021"],
+    ["rating_mean_poisson", "odds_sot_elo_poisson_from_2021"],
+    ["odds_sot_fm_npxg_elo_poisson", "odds_sot_elo_poisson_from_2021"],
+    ["pool_linear_production_fm_xg", "odds_elo_poisson_sot_elo"],
+    ["pool_geometric_production_fm_xg", "odds_elo_poisson_sot_elo"]
+  ],
+  "development_seasons": ["2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "The b2-17 window: FotMob xG starts in 2020/21 (rating warm-up), 2021/22 is the tuning target and first training season. 3 folds, 1,140 matches.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary: the five pooled development log-loss differences above (the three 2021/22-trained combinations against the production covariates on the same window; the two pools against the production model itself). These combinations were designed after b2-17's development and retrospective results were seen, so neither stage is a clean holdout for them. No candidate changes production on this experiment alone: one whose CI lies entirely below zero, and whose point estimate against odds_elo_poisson_sot_elo is also below zero, becomes a candidate for a separate pre-registered prospective check on 2026/27 matches, agreed with the user, before any production change. If none qualifies, production is unchanged and the combination line is closed. Secondary (descriptive): fm_npxg_elo_poisson against fm_xg_elo_poisson (does removing penalties help the FotMob rating?); every candidate against b365_preclosing_proportional and fm_xg_elo_poisson. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Post-hoc relative to b2-17: the families tested were chosen after seeing that a FotMob xG rating alone did well on these development folds, which biases toward a false positive. Five primary comparisons, unadjusted (about a 12% chance, 1 - 0.975^5, that at least one CI lies below zero by luck). Three development folds (1,140 matches). The combined Elo's k comes from a single season whose logit trained on the warm-up season; its four target components get equal weight without tuning. The pools mix a model trained from 2007/08 with one trained from 2021/22.",
+  "leak_probe": true,
+  "extra_comparisons": [
+    ["fm_npxg_elo_poisson", "fm_xg_elo_poisson"],
+    ["composite_elo_poisson", "odds_elo_poisson_sot_elo"],
+    ["rating_mean_poisson", "odds_elo_poisson_sot_elo"]
+  ]
+}
