@@ -24,6 +24,7 @@ from experiments.b2_context_checks import referee_covariate, rest_covariate, wea
 from experiments.b2_players import player_rating_covariate
 from experiments.b2_learners import LEARNERS, REDUNDANT_FEATURES, RESULT_ELO, gbdt_ensemble, learner
 from experiments.b2_markets import MARKETS_PATH
+from experiments.b2_fotmob import fotmob_elo_covariate
 from experiments.b2_match_stats import form_covariate, sot_elo_covariate
 from experiments.b2_tabnet import covariate_learner, tabnet
 from src.models.ah_market import implied_1x2
@@ -366,3 +367,18 @@ FORECASTERS["sot_elo_poisson"] = score_matrix_lr(_SOT_ELO, inflate=True)
 FORECASTERS["tabnet_elo_5seeds"] = covariate_learner(_TABNET_5, combined(_ODDS_ELO, goal_elo_covariate), "2007-2008")
 FORECASTERS["tabnet_elo_stats_5seeds"] = covariate_learner(
     _TABNET_5, combined(_ODDS_ELO, goal_elo_covariate, _SOT_ELO, form_covariate), "2007-2008")
+
+# b2-17 FotMob team xG and xGOT as Elo ratings (experiments/b2_fotmob.py). FotMob shots start in 2020/21
+# (rating warm-up), settings chosen on 2021/22 by experiments/b2_tune_fotmob_elo.py (xG k 40, xGOT k 20,
+# home 0), so every model here trains from 2021/22, including the production-recipe reference.
+FM_TRAIN_FROM = "2021-2022"
+_FM_XG = fotmob_elo_covariate("xg", k=40, home_advantage=0)
+_FM_XGOT = fotmob_elo_covariate("xgot", k=20, home_advantage=0)
+FORECASTERS["odds_sot_elo_poisson_from_2021"] = score_matrix_lr(combined(_ODDS_ELO, _SOT_ELO), inflate=True,
+                                                                min_train_season=FM_TRAIN_FROM)
+FORECASTERS["odds_sot_fm_xg_elo_poisson"] = score_matrix_lr(combined(_ODDS_ELO, _SOT_ELO, _FM_XG), inflate=True,
+                                                            min_train_season=FM_TRAIN_FROM)
+FORECASTERS["odds_sot_fm_xgot_elo_poisson"] = score_matrix_lr(combined(_ODDS_ELO, _SOT_ELO, _FM_XGOT), inflate=True,
+                                                              min_train_season=FM_TRAIN_FROM)
+FORECASTERS["fm_xg_elo_poisson"] = score_matrix_lr(_FM_XG, inflate=True, min_train_season=FM_TRAIN_FROM)
+FORECASTERS["fm_xgot_elo_poisson"] = score_matrix_lr(_FM_XGOT, inflate=True, min_train_season=FM_TRAIN_FROM)
