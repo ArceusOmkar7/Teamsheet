@@ -1,0 +1,40 @@
+{
+  "id": "b2-16-match-stats",
+  "title": "Do Football-Data match statistics from 2005/06 (rolling form, or a shots-on-target Elo) add to the odds-Elo score model?",
+  "registered_on": "2026-10-29",
+  "hypothesis": "User request after b2-15: use the raw Football-Data match statistics, which are complete for every season from 2005/06 (shots, shots on target, corners), so features can train on about 8 times the 2020/21+ rows that the 61 production features allow. Shots on target carry information about team strength beyond goals (grade B, xG and shot-based ratings, docs/domain_knowledge.md section 2), but the strongest documented upgrades are better ratings rather than more rolling stats (grade A, Hubacek et al. 2019), and b2-02 to b2-05 found that no rating built from results or xG adds to the odds Elo, which already prices past matches. A gain is therefore uncertain and likely small. Both forms are tested: rolling form features and a rating driven by shots on target.",
+  "method": "experiments/b2_match_stats.py. Statistics: Football-Data E0 files 2005/06 to 2025/26 (data/phase_b/raw and data/raw/football_data, the later directory wins; the in-progress 2026/27 file is excluded). Goals come from the harness history. Form (16 columns): for each side, mean goals, shots, shots on target and corners, for and against, over the club's last 10 league matches dated strictly before the match day, from the current and previous season only; missing slots for a club not in the previous season take the previous season's per-match means of the relegated clubs. Shots-on-target Elo: src/models/ratings.target_elo moved toward each played match's home share of shots on target (0.5 if neither side has one), k 40 and home advantage 0, chosen before registration on 2008/09-2009/10 only by experiments/b2_tune_sot_elo.py (experiments/b2/results/b2-16-sot-elo-tuning.json; home 0 is the lower edge of the grid, as it was for the odds Elo). Candidates, all trained on 2007/08 to the previous season like the production model: odds_elo_poisson_form = the production score model (Poisson GLMs for home and away goals with fitted diagonal inflation) on odds_elo_diff plus the 16 form columns; odds_elo_poisson_sot_elo = the same on odds_elo_diff plus sot_elo_diff; form_poisson and sot_elo_poisson = the same on the form columns or sot_elo_diff alone; tabnet_elo_stats_5seeds = experiments/b2_tabnet.py TabNet (mean of seeds 0-4, b2-14 settings, CPU) on odds_elo_diff, the elo_lr goal-margin Elo, sot_elo_diff and the 16 form columns. Reference tabnet_elo_5seeds is the same TabNet on odds_elo_diff and the goal-margin Elo only (the b2-14 tabnet_elo inputs with 5 seeds). Nothing else is tuned. Causality of the statistics, which the harness leak probe does not overwrite, is checked by tests/test_b2_match_stats.py (changing later matches' statistics and goals leaves earlier features unchanged; a same-day leak injected into the code makes that test fail). Before registration each candidate was run once on 2010/11 to check valid, bit-reproducible output and once on 2024/25 for runtime (largest TabNet fit 271 s for 5 seeds on CPU; CUDA was 3.4 times slower per seed); no score was computed.",
+  "candidates": [
+    "odds_elo_poisson_form",
+    "odds_elo_poisson_sot_elo",
+    "form_poisson",
+    "sot_elo_poisson",
+    "tabnet_elo_stats_5seeds"
+  ],
+  "references": [
+    "odds_elo_poisson_diag",
+    "tabnet_elo_5seeds",
+    "odds_elo_lr",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    ["odds_elo_poisson_form", "odds_elo_poisson_diag"],
+    ["odds_elo_poisson_sot_elo", "odds_elo_poisson_diag"]
+  ],
+  "development_seasons": [
+    "2010-2011", "2011-2012", "2012-2013", "2013-2014", "2014-2015", "2015-2016", "2016-2017",
+    "2017-2018", "2018-2019", "2019-2020", "2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"
+  ],
+  "development_seasons_rationale": "The same 15 folds (5,700 matches) as b2-08, b2-10 and b2-11 for the production score model: training starts in 2007/08 after two warm-up seasons, and 2008/09-2009/10 were used to choose the shots-on-target Elo settings.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": [
+    "rps"
+  ],
+  "decision_rule": "Primary, per candidate: pooled development log-loss difference odds_elo_poisson_form minus odds_elo_poisson_diag, and odds_elo_poisson_sot_elo minus odds_elo_poisson_diag. If a CI lies entirely below zero, that candidate becomes the proposed production score model, to be agreed with the user as a separate step (live statistics pipeline, refit, benchmark rerun); if both do, the one with the lower pooled log loss. If neither does, production is unchanged. Secondary (descriptive, no production change): form_poisson and sot_elo_poisson minus odds_elo_poisson_diag (can the statistics alone match a rating built on odds?); tabnet_elo_stats_5seeds minus tabnet_elo_5seeds (do the statistics help TabNet with 2007/08+ training data?) and minus odds_elo_poisson_diag; every candidate minus odds_elo_lr and b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Two unadjusted primary comparisons (at most about a 5% chance, 1 - 0.975^2, that either CI lies below zero by luck). One window length (10 matches) and one promoted-club prior, fixed without tuning. The shots-on-target Elo settings come from two pre-development seasons on a flat loss surface (k 40 vs 80 differ by 0.0003). Football-Data statistics are not validated against a second source. 2019/20 includes matches played without crowds. Registered after b2-02 to b2-15 found that nothing tested adds to the odds Elo, and after inspecting the raw files' coverage (no outcomes were scored).",
+  "leak_probe": true,
+  "extra_comparisons": [
+    ["form_poisson", "sot_elo_poisson"]
+  ]
+}
