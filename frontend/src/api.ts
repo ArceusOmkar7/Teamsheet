@@ -104,41 +104,6 @@ export async function fetchFreezeFrames(): Promise<import('./types').FreezeFrame
 }
 
 
-export async function queryFeatures(params?: {
-  season?: string;
-  min_matchweek?: number;
-  max_matchweek?: number;
-  min_elo_diff?: number;
-  max_elo_diff?: number;
-  result?: string;
-  team?: string;
-  limit?: number;
-}): Promise<import('./types').FeatureQueryResult> {
-  const query = new URLSearchParams();
-  if (params?.season) query.set('season', params.season);
-  if (params?.min_matchweek !== undefined) query.set('min_matchweek', String(params.min_matchweek));
-  if (params?.max_matchweek !== undefined) query.set('max_matchweek', String(params.max_matchweek));
-  if (params?.min_elo_diff !== undefined) query.set('min_elo_diff', String(params.min_elo_diff));
-  if (params?.max_elo_diff !== undefined) query.set('max_elo_diff', String(params.max_elo_diff));
-  if (params?.result) query.set('result', params.result);
-  if (params?.team) query.set('team', params.team);
-  if (params?.limit) query.set('limit', String(params.limit));
-
-  const res = await fetch(`${API_BASE}/data/features/query?${query.toString()}`);
-  if (!res.ok) {
-    throw new Error(`Failed to query features: ${res.statusText}`);
-  }
-  return res.json();
-}
-
-export async function fetchTeamTacticalProfile(teamCode: string): Promise<import('./types').TacticalProfile> {
-  const res = await fetch(`${API_BASE}/data/teams/tactical-profile?team_code=${encodeURIComponent(teamCode)}`);
-  if (!res.ok) {
-    throw new Error(`Failed to load tactical profile for ${teamCode}: ${res.statusText}`);
-  }
-  return res.json();
-}
-
 export async function fetchUpcomingPredictions(horizon?: string): Promise<import('./types').ScheduledPredictionSlate> {
   const url = horizon ? `${API_BASE}/predictions/upcoming?horizon=${encodeURIComponent(horizon)}` : `${API_BASE}/predictions/upcoming`;
   const res = await fetch(url);
