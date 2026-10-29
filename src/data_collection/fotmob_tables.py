@@ -1,0 +1,226 @@
+"""
+src/data_collection/fotmob_tables.py
+====================================
+Parses the FotMob page cache (written by fotmob_fetcher) into flat tables and crosswalks. No network.
+
+Inputs:  data/raw/fotmob/matches/*.json.gz, players/*.json.gz, fotmob_matches.csv; Football-Data E0
+         season files; data/processed/matches.csv and player_crosswalk.csv.
+Outputs (data/raw/fotmob/):
+  fotmob_lineups.csv            match_id, team_id, side, person_id, name, role (starter|sub|coach), position ids,
+                                shirt, formation, rating, sub_in/sub_out minute, market_value, age
+  fotmob_player_match_stats.csv match_id, team_id, person_id, opta_id, name, is_goalkeeper + one column per stat
+                                key (fractions add <key>_total)
+  fotmob_shots.csv              one row per shot with minute, location, xG, xGOT, outcome, situation
+  fotmob_team_match_stats.csv   match_id, period, key, title, home, away (values as FotMob shows them)
+  fotmob_people.csv             person_id, name, is_coach, birth_date, height_cm, preferred foot, country, position
+  fotmob_market_values.csv      person_id, date, value, lower/upper bound, currency, team_id, source
+  fotmob_career.csv             person_id, kind (senior|youth|national team|coach), team_id, team, start/end,
+                                appearances, goals
+  fotmob_match_crosswalk.csv    fotmob_match_id, date, fd_home_team, fd_away_team, match_id (ours, 2020/21+)
+  fotmob_player_crosswalk.csv   person_id, opta_id, fpl_id, understat_id
+
+Design decisions:
+  - Match-page 'unavailable' lists are never parsed: historically they were updated after kickoff or
+    replaced by later lists (docs/fotmob_source_assessment.md), so they are not pre-match data.
+  - Player pages describe the player as of the fetch date. Career and market-value rows are dated and
+    usable as of their dates; undated profile fields (contract end, current club, current value) are not
+    written.
+  - Teams are joined to Football-Data and our matches by FotMob team id (names change across seasons):
+    each Football-Data / processed team name maps to the FotMob home team it co-occurs with most on the
+    same date. An unmapped name or a duplicate key raises.
+  - Players link to FPL through optaId == FPL 'code' (verified 40/40 on 29 Oct 2026), then to Understat
+    through the existing player_crosswalk.csv.
+
+Run: python -m src.data_collection.fotmob_tables
+"""
+
+import gzip
+import json
+import logging
+from collections import Counter
+from pathlib import Path
+from typing import Dict, Iterator, List, Tuple
+
+import pandas as pd
+
+from src.data_collection.fotmob_fetcher import RAW_FOTMOB_DIR
+from src.utils.config import BASE_DIR, PROCESSED_DIR, RAW_FOOTBALL_DATA_DIR
+
+logger = logging.getLogger(__name__)
+
+E0_DIRS = [BASE_DIR / "data/phase_b/raw", RAW_FOOTBALL_DATA_DIR]
+SHOT_FIELDS = ["id", "teamId", "playerId", "min", "minAdded", "period", "x", "y", "expectedGoals",
+               "expectedGoalsOnTarget", "eventType", "shotType", "situation", "isOnTarget", "isBlocked",
+               "isOwnGoal", "isFromInsideBox", "isSavedOffLine", "keeperId"]
+
+
+def _load(path: Path) -> Dict:
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def parse_lineups(match_id: int, props: Dict) -> List[Dict]:
+    lineup = (props.get("content") or {}).get("lineup") or {}
+    rows = []
+    for side, key in (("home", "homeTeam"), ("away", "awayTeam")):
+        team = lineup.get(key) or {}
+        base = {"match_id": match_id, "team_id": team.get("id"), "side": side, "formation": team.get("formation")}
+        coach = team.get("coach") or {}
+        if coach.get("id"):
+            rows.append({**base, "person_id": coach["id"], "name": coach.get("name"), "role": "coach"})
+        for role, group in (("starter", "starters"), ("sub", "subs")):
+            for p in team.get(group) or []:
+                perf = p.get("performance") or {}
+                events = {e.get("type"): e.get("time") for e in perf.get("substitutionEvents") or []}
+                rows.append({**base, "person_id": p.get("id"), "name": p.get("name"), "role": role,
+                             "position_id": p.get("positionId"), "usual_position_id": p.get("usualPlayingPositionId"),
+                             "shirt": p.get("shirtNumber"), "rating": perf.get("rating"),
+                             "sub_in_minute": events.get("subIn"), "sub_out_minute": events.get("subOut"),
+                             "market_value": p.get("marketValue"), "age": p.get("age")})
+    return rows
+
+
+def parse_player_stats(match_id: int, props: Dict) -> List[Dict]:
+    rows = []
+    for p in ((props.get("content") or {}).get("playerStats") or {}).values():
+        row = {"match_id": match_id, "team_id": p.get("teamId"), "person_id": p.get("id"),
+               "opta_id": p.get("optaId"), "name": p.get("name"), "is_goalkeeper": p.get("isGoalkeeper")}
+        for group in p.get("stats") or []:
+            for item in (group.get("stats") or {}).values():
+                key, stat = item.get("key"), item.get("stat") or {}
+                if not key or stat.get("type") == "boolean":
+                    continue
+                row[key] = stat.get("value")
+                if "total" in stat:
+                    row[f"{key}_total"] = stat["total"]
+        rows.append(row)
+    return rows
+
+
+def parse_shots(match_id: int, props: Dict) -> List[Dict]:
+    shots = ((props.get("content") or {}).get("shotmap") or {}).get("shots") or []
+    return [{"match_id": match_id, **{f: s.get(f) for f in SHOT_FIELDS}} for s in shots]
+
+
+def parse_team_stats(match_id: int, props: Dict) -> List[Dict]:
+    periods = (((props.get("content") or {}).get("stats") or {}).get("Periods")) or {}
+    rows = []
+    for period, data in periods.items():
+        for group in data.get("stats") or []:
+            for item in group.get("stats") or []:
+                values = item.get("stats") or [None, None]
+                if item.get("type") == "title" or values[0] is None:
+                    continue
+                rows.append({"match_id": match_id, "period": period, "group": group.get("key"),
+                             "key": item.get("key"), "title": item.get("title"), "home": values[0], "away": values[1]})
+    return rows
+
+
+def parse_person(props: Dict) -> Tuple[Dict, List[Dict], List[Dict]]:
+    d = props["data"]
+    info = {x.get("title"): (x.get("value") or {}) for x in d.get("playerInformation") or []}
+    person = {"person_id": d["id"], "name": d.get("name"), "is_coach": d.get("isCoach"),
+              "birth_date": ((d.get("birthDate") or {}).get("utcTime") or "")[:10] or None,
+              "height_cm": info.get("Height", {}).get("numberValue"),
+              "preferred_foot": info.get("Preferred foot", {}).get("fallback"),
+              "country": info.get("Country", {}).get("fallback"),
+              "primary_position": ((d.get("positionDescription") or {}).get("primaryPosition") or {}).get("key")}
+    values = [{"person_id": d["id"], "date": v.get("date", "")[:10], "value": v.get("value"),
+               "lower_bound": v.get("lowerBound"), "upper_bound": v.get("upperBound"), "currency": v.get("currency"),
+               "team_id": v.get("teamId"), "source": v.get("source")}
+              for v in (d.get("marketValues") or {}).get("values") or []]
+    career = []
+    for kind, item in (((d.get("careerHistory") or {}).get("careerItems")) or {}).items():
+        for e in item.get("teamEntries") or []:
+            career.append({"person_id": d["id"], "kind": kind, "team_id": e.get("teamId"), "team": e.get("team"),
+                           "start_date": (e.get("startDate") or "")[:10] or None,
+                           "end_date": (e.get("endDate") or "")[:10] or None,
+                           "appearances": e.get("appearances"), "goals": e.get("goals")})
+    return person, values, career
+
+
+def _team_name_map(names_by_date: pd.DataFrame, fotmob: pd.DataFrame, name_col: str) -> Dict[str, int]:
+    """Maps each team name to the FotMob home team id it co-occurs with most on the same date."""
+    home_by_date = fotmob.groupby("date").home_team_id.apply(list).to_dict()
+    pairs = Counter((r[name_col], team_id) for r in names_by_date.to_dict("records")
+                    for team_id in home_by_date.get(r["date"], []))
+    mapping: Dict[str, int] = {}
+    for (name, team_id), _ in pairs.most_common():
+        mapping.setdefault(name, team_id)
+    missing = set(names_by_date[name_col]) - set(mapping)
+    if missing:
+        raise ValueError(f"team names without a FotMob id: {sorted(missing)}")
+    return mapping
+
+
+def build_match_crosswalk(fotmob: pd.DataFrame, football_data: pd.DataFrame, ours: pd.DataFrame) -> pd.DataFrame:
+    fotmob = fotmob.assign(date=pd.to_datetime(fotmob.kickoff_utc).dt.strftime("%Y-%m-%d"))
+    football_data = football_data[football_data.date >= fotmob.date.min()]  # E0 files start in 2005/06
+    fd_map = _team_name_map(football_data, fotmob, "HomeTeam")
+    fd = football_data.assign(home_team_id=football_data.HomeTeam.map(fd_map),
+                              away_team_id=football_data.AwayTeam.map(fd_map))
+    our_map = _team_name_map(ours, fotmob, "home_team_id")
+    ours = ours.assign(fm_home=ours.home_team_id.map(our_map), fm_away=ours.away_team_id.map(our_map))
+    keys = ["date", "home_team_id", "away_team_id"]
+    out = fotmob[["match_id"] + keys].rename(columns={"match_id": "fotmob_match_id"})
+    out = out.merge(fd[keys + ["HomeTeam", "AwayTeam"]].rename(
+        columns={"HomeTeam": "fd_home_team", "AwayTeam": "fd_away_team"}), on=keys, how="left", validate="1:1")
+    out = out.merge(ours[["date", "fm_home", "fm_away", "match_id"]].rename(
+        columns={"fm_home": "home_team_id", "fm_away": "away_team_id"}), on=keys, how="left", validate="1:1")
+    return out
+
+
+def build_player_crosswalk(stats: pd.DataFrame, fpl_crosswalk: pd.DataFrame) -> pd.DataFrame:
+    people = stats[["person_id", "opta_id"]].dropna().drop_duplicates()
+    people = people.assign(opta_id=people.opta_id.astype(int))
+    if people.person_id.duplicated().any():
+        raise ValueError("a FotMob person has more than one optaId")
+    fpl = fpl_crosswalk[["fpl_id", "fpl_code", "understat_id"]].drop_duplicates("fpl_code")
+    return people.merge(fpl, left_on="opta_id", right_on="fpl_code", how="left").drop(columns="fpl_code")
+
+
+def _matches(out_dir: Path) -> Iterator[Tuple[int, Dict]]:
+    for match_id in pd.read_csv(out_dir / "fotmob_matches.csv").match_id:
+        yield int(match_id), _load(out_dir / "matches" / f"{match_id}.json.gz")
+
+
+def _football_data() -> pd.DataFrame:
+    files = {}
+    for folder in E0_DIRS:
+        files.update({p.name: p for p in folder.glob("E0_*.csv")})
+    frames = [pd.read_csv(p, usecols=["Date", "HomeTeam", "AwayTeam"], encoding="latin-1") for p in files.values()]
+    fd = pd.concat(frames, ignore_index=True).dropna()
+    return fd.assign(date=pd.to_datetime(fd.Date, dayfirst=True, format="mixed").dt.strftime("%Y-%m-%d"))
+
+
+def build_all(out_dir: Path = RAW_FOTMOB_DIR) -> Dict[str, pd.DataFrame]:
+    rows: Dict[str, List[Dict]] = {"lineups": [], "player_match_stats": [], "shots": [], "team_match_stats": []}
+    for match_id, props in _matches(out_dir):
+        rows["lineups"] += parse_lineups(match_id, props)
+        rows["player_match_stats"] += parse_player_stats(match_id, props)
+        rows["shots"] += parse_shots(match_id, props)
+        rows["team_match_stats"] += parse_team_stats(match_id, props)
+    people, values, career = [], [], []
+    for path in sorted((out_dir / "players").glob("*.json.gz")):
+        person, person_values, person_career = parse_person(_load(path))
+        people.append(person)
+        values += person_values
+        career += person_career
+    frames = {name: pd.DataFrame(r) for name, r in rows.items()}
+    frames.update({"people": pd.DataFrame(people), "market_values": pd.DataFrame(values),
+                   "career": pd.DataFrame(career)})
+
+    fotmob = pd.read_csv(out_dir / "fotmob_matches.csv")
+    ours = pd.read_csv(PROCESSED_DIR / "matches.csv", usecols=["match_id", "date", "home_team_id", "away_team_id"])
+    frames["match_crosswalk"] = build_match_crosswalk(fotmob, _football_data(), ours)
+    frames["player_crosswalk"] = build_player_crosswalk(frames["player_match_stats"],
+                                                        pd.read_csv(PROCESSED_DIR / "player_crosswalk.csv"))
+    for name, frame in frames.items():
+        frame.to_csv(out_dir / f"fotmob_{name}.csv", index=False)
+        logger.info("fotmob_%s.csv: %d rows", name, len(frame))
+    return frames
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    build_all()
