@@ -100,6 +100,8 @@ kick-offs, or those first forecasts are lost: the ledger is first-forecast-only.
 
 ## Running it
 
+- Everything: `python run.py` refreshes all data, then serves both (see README for the flags).
+  It disables the API's startup ingestion, because it has just run it.
 - API: `.venv\Scripts\uvicorn.exe src.api.main:app --reload` (port 8000). Startup runs
   the ingestion delta check; set `TEAMSHEET_SKIP_STARTUP_INGESTION=1` to skip it.
 - Frontend: `cd frontend; npm run dev` (port 5173, proxies `/api`).

@@ -6,6 +6,13 @@ weather for 74 Nottingham Forest / West Brom home matches was corrected, see not
 
 ## Steps
 
+`python run.py --ingest-only` runs steps 1–3 plus Transfermarkt, FotMob and the fixture
+cards in one go. It skips step 2 when the file already exists and never runs the
+optional step 4. A first run from an empty `data/` should take about 1.5 hours. That
+estimate adds up the step timings measured separately (Understat ~40 min, FotMob
+~29 min, Transfermarkt ~17 min) and has not been run end to end. With caches in
+place it took 8.5 min on 29 Oct 2026. The individual commands:
+
 ```bash
 # 1. Results, odds, weather, FPL snapshot, Understat schedule + player logs, crosswalk, schema, features
 python -m src.data_collection.update_pipeline
