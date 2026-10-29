@@ -125,3 +125,5 @@ def test_cached_prediction_served_when_fixture_is_in_snapshot_slate(prediction_s
     # ARS-CHE is scheduled in the snapshot; the hypothetical MCI-LIV card is not served.
     assert [(p["fixture"]["home_team_code"], p["fixture"]["away_team_code"]) for p in payload["predictions"]] == [("ARS", "CHE")]
     assert payload["total_fixtures"] == 1
+    # The served card carries the snapshot's sourced kickoff, not its generation date.
+    assert payload["predictions"][0]["fixture"]["kickoff_utc"] == (now + fixture_pipeline.pd.Timedelta(hours=100)).isoformat()

@@ -48,19 +48,26 @@ PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
 UPCOMING_JSON = PREDICTIONS_DIR / "upcoming_predictions.json"
 SNAPSHOTS_DIR = LIVE_DIR / "snapshots"
 
-def get_snapshot_fixture_slate(snapshots_dir: Path = SNAPSHOTS_DIR, limit: int = 10,
-                               now: Optional[pd.Timestamp] = None) -> List[tuple]:
-    """Next unplayed FPL fixtures from the newest complete live snapshot (dirs without a manifest are skipped)."""
+def get_snapshot_schedule(snapshots_dir: Path = SNAPSHOTS_DIR, limit: int = 10,
+                          now: Optional[pd.Timestamp] = None) -> pd.DataFrame:
+    """Next unplayed FPL fixtures (home_team_id, away_team_id, kickoff_utc) from the newest complete live snapshot."""
+    empty = pd.DataFrame(columns=["home_team_id", "away_team_id", "kickoff_utc"])
     manifests = sorted(Path(snapshots_dir).glob("*/manifest.json"))
     if not manifests:
-        return []
+        return empty
     try:
         _, fixtures, _, _ = load_snapshot(manifests[-1].parent)
     except Exception as e:
         logger.warning("Latest live snapshot %s failed validation: %s", manifests[-1].parent.name, e)
-        return []
+        return empty
     now = now if now is not None else pd.Timestamp.now(tz="UTC")
-    upcoming = fixtures[~fixtures.fpl_finished & (fixtures.kickoff_utc > now)].sort_values("kickoff_utc").head(limit)
+    return fixtures[~fixtures.fpl_finished & (fixtures.kickoff_utc > now)].sort_values("kickoff_utc").head(limit)
+
+
+def get_snapshot_fixture_slate(snapshots_dir: Path = SNAPSHOTS_DIR, limit: int = 10,
+                               now: Optional[pd.Timestamp] = None) -> List[tuple]:
+    """Next unplayed FPL fixtures from the newest complete live snapshot (dirs without a manifest are skipped)."""
+    upcoming = get_snapshot_schedule(snapshots_dir, limit, now)
     return list(zip(upcoming.home_team_id, upcoming.away_team_id))
 
 
@@ -192,10 +199,15 @@ def get_latest_scheduled_predictions(horizon: Optional[str] = None) -> Dict[str,
     if not verified:
         return {"run_id": None, "horizon": horizon, "total_fixtures": 0, "predictions": [],
                 "warning": "No source-verified upcoming fixtures in the processed schedule or latest live snapshot."}
+    # Sourced FPL kickoff times; the card's own date is when it was generated, not the kickoff.
+    schedule = get_snapshot_schedule(SNAPSHOTS_DIR)
+    kickoffs = {(h, a): k.isoformat() for h, a, k in zip(schedule.home_team_id, schedule.away_team_id, schedule.kickoff_utc)}
     def filter_verified(payload):
         payload = dict(payload)
         payload["predictions"] = [p for p in payload.get("predictions", [])
                                   if (p["fixture"]["home_team_code"], p["fixture"]["away_team_code"]) in verified]
+        for p in payload["predictions"]:
+            p["fixture"]["kickoff_utc"] = kickoffs.get((p["fixture"]["home_team_code"], p["fixture"]["away_team_code"]))
         payload["total_fixtures"] = len(payload["predictions"])
         return payload
     if UPCOMING_JSON.exists():
