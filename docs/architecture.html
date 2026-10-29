@@ -512,10 +512,10 @@
     <div class="hero-stats">
       <div class="hero-stat"><span class="num">7,980</span><span class="label">Past matches with odds, 2005/06 to 2025/26</span></div>
       <div class="hero-stat"><span class="num">69,125</span><span class="label">Player match records since 2020/21</span></div>
-      <div class="hero-stat"><span class="num">1.0217</span><span class="label">Our 2025/26 log loss</span></div>
+      <div class="hero-stat"><span class="num">1.0201</span><span class="label">Our 2025/26 log loss</span></div>
       <div class="hero-stat"><span class="num">1.0185</span><span class="label">Bet365's log loss, same matches</span></div>
-      <div class="hero-stat"><span class="num">48.7%</span><span class="label">Our 2025/26 accuracy</span></div>
-      <div class="hero-stat"><span class="num">228</span><span class="label">Automated tests passing</span></div>
+      <div class="hero-stat"><span class="num">49.7%</span><span class="label">Our 2025/26 accuracy</span></div>
+      <div class="hero-stat"><span class="num">237</span><span class="label">Automated tests passing</span></div>
     </div>
   </div>
 </section>
@@ -555,18 +555,21 @@
       <p>
         We built and compared several kinds of model: gradient-boosted trees and a neural network on 61 engineered
         features, tabular foundation models (TabPFN, TabM), and simple rating models. The best one turned out to be
-        the simplest. It uses a single input, an Elo rating that moves toward the bookmakers' pre-match odds of each
-        club's past games, and turns that rating gap into expected goals with two Poisson regressions.
+        the simplest. Its main input is an Elo rating that moves toward the bookmakers' pre-match odds of each
+        club's past games. Since 29 October 2026 a second Elo rating, driven by each past match's share of shots on
+        target, sits beside it. Two Poisson regressions turn the two rating gaps into expected goals.
       </p>
       <p>
-        On the 2025/26 season, which no model saw during development, it scored a log loss of 1.0217 against
-        1.0185 for Bet365's pre-closing odds. The gap is too small to tell apart over one season. The previous
-        production model, a 61-feature tree ensemble, scored 1.0402.
+        On the 2025/26 season, which no model saw during development, it scored a log loss of 1.0201 against
+        1.0185 for Bet365's pre-closing odds. The gap is too small to tell apart over one season. The same model
+        without the shots-on-target rating scored 1.0217, and the previous production model, a 61-feature tree
+        ensemble, scored 1.0402.
       </p>
       <div class="callout">
-        Public data (results, xG, form, rest, weather, squad values, line-ups) did not beat the market in any of our
-        tests. The odds appear to contain that information already, and our best model works by learning from past
-        odds.
+        Public data (results, xG, form, rest, weather, squad values, line-ups, shots) did not beat the market in any
+        of our tests. The odds appear to contain most of that information already, and our best model works by
+        learning from past odds. A rating built from shots on target is the only input that added a little on top of
+        the odds rating (0.0013 log loss over 15 seasons).
       </div>
     </section>
 
@@ -612,10 +615,10 @@
 
           <g font-size="11" fill="#fff">
             <rect x="236" y="40" width="198" height="78" rx="5" fill="#183424" stroke="#e5a93c"/>
-            <text x="248" y="60" font-weight="600" fill="#e5a93c">Odds-Elo rating gap</text>
-            <text x="248" y="78" fill="rgba(255,255,255,0.75)">one number per match,</text>
-            <text x="248" y="94" fill="rgba(255,255,255,0.75)">built from past matches'</text>
-            <text x="248" y="110" fill="rgba(255,255,255,0.75)">pre-match odds</text>
+            <text x="248" y="60" font-weight="600" fill="#e5a93c">Two Elo rating gaps</text>
+            <text x="248" y="78" fill="rgba(255,255,255,0.75)">built from past matches':</text>
+            <text x="248" y="94" fill="rgba(255,255,255,0.75)">pre-match odds, and</text>
+            <text x="248" y="110" fill="rgba(255,255,255,0.75)">shots-on-target share</text>
 
             <rect x="236" y="128" width="198" height="94" rx="5" fill="#13281c" stroke="#234a33"/>
             <text x="248" y="148" font-weight="600">61 match features</text>
@@ -634,8 +637,8 @@
             <rect x="472" y="40" width="206" height="78" rx="5" fill="#183424" stroke="#e5a93c"/>
             <text x="484" y="60" font-weight="600" fill="#e5a93c">Poisson score model</text>
             <text x="484" y="78" fill="rgba(255,255,255,0.75)">production · 2 GLMs</text>
-            <text x="484" y="94" fill="rgba(255,255,255,0.75)">Elo k = 120, draw share</text>
-            <text x="484" y="110" fill="rgba(255,255,255,0.75)">d = 0.087</text>
+            <text x="484" y="94" fill="rgba(255,255,255,0.75)">Elo k = 120 and 40,</text>
+            <text x="484" y="110" fill="rgba(255,255,255,0.75)">draw share d = 0.089</text>
 
             <rect x="472" y="128" width="206" height="94" rx="5" fill="#13281c" stroke="#234a33"/>
             <text x="484" y="148" font-weight="600">Tree ensemble (previous)</text>
@@ -652,8 +655,8 @@
 
           <g font-size="11" fill="#fff">
             <rect x="716" y="40" width="192" height="78" rx="5" fill="#183424" stroke="#e5a93c"/>
-            <text x="728" y="60" font-weight="600" fill="#e5a93c">Log loss 1.0217</text>
-            <text x="728" y="78" fill="rgba(255,255,255,0.75)">accuracy 48.7%</text>
+            <text x="728" y="60" font-weight="600" fill="#e5a93c">Log loss 1.0201</text>
+            <text x="728" y="78" fill="rgba(255,255,255,0.75)">accuracy 49.7%</text>
             <text x="728" y="94" fill="rgba(255,255,255,0.75)">Bet365: 1.0185, 49.0%</text>
             <text x="728" y="110" fill="rgba(255,255,255,0.75)">(lower log loss is better)</text>
 
@@ -735,11 +738,16 @@
         would only have a weather forecast.
       </p>
 
-      <h3>Production model: one feature</h3>
+      <h3>Production model: two features</h3>
       <p>
         The rating gap between the two clubs' odds-derived Elo ratings. After each match, each club's rating moves
         toward what the bookmakers expected before that match (the de-vigged chance of a home win plus half the chance
-        of a draw), not toward the actual result. Section 06 shows the exact update.
+        of a draw), not toward the actual result. Section 05 shows the exact update.
+      </p>
+      <p>
+        The rating gap between the two clubs' shots-on-target Elo ratings. After each match, each club's rating moves
+        toward the home side's share of the match's shots on target (half if neither side had one), from
+        Football-Data's shot counts, which are complete for every season since 2005/06.
       </p>
 
       <h3>Previous model: 61 features</h3>
@@ -765,11 +773,12 @@
 
       <h3>Features built for experiments</h3>
       <p>
-        Each was tested against the production model in a pre-registered experiment (section 08) and none was kept:
-        pi-ratings, an xG-based Elo, squad market value, match importance (how much a result changes a club's chances of
-        the title, top four or relegation, from 2,000 simulations of the rest of the season), a behind-closed-doors flag
-        for 2020/21, league rest days, a referee home-bias score, kick-off weather, and fitted player ratings for the
-        starting eleven.
+        Each was tested against the production model in a pre-registered experiment (section 07). Only the
+        shots-on-target Elo was kept. The rest were not: pi-ratings, an xG-based Elo, squad market value, match
+        importance (how much a result changes a club's chances of the title, top four or relegation, from 2,000
+        simulations of the rest of the season), a behind-closed-doors flag for 2020/21, league rest days, a referee
+        home-bias score, kick-off weather, fitted player ratings for the starting eleven, autoencoder and PCA codes of
+        the 61 features, and last-ten-match averages of goals, shots, shots on target and corners.
       </p>
     </section>
 
@@ -781,7 +790,8 @@
         <table>
           <thead><tr><th>Model</th><th>Inputs</th><th>Hyperparameters</th><th>Status</th></tr></thead>
           <tbody>
-            <tr class="highlight"><td>Poisson score model</td><td>Odds-Elo rating gap</td><td>Elo k = 120, no home term; two Poisson GLMs (scikit-learn, no penalty); draw share d fitted by likelihood, bounded −0.5 to 1 (fitted 0.087); trained on 2007/08 to 2025/26</td><td><span class="tag tag-ensemble">Production</span></td></tr>
+            <tr class="highlight"><td>Poisson score model</td><td>Odds-Elo and shots-on-target-Elo rating gaps</td><td>Odds Elo k = 120, shots-on-target Elo k = 40, no home term in either; two Poisson GLMs (scikit-learn, no penalty); draw share d fitted by likelihood, bounded −0.5 to 1 (fitted 0.089); trained on 2007/08 to 2025/26</td><td><span class="tag tag-ensemble">Production</span></td></tr>
+            <tr><td>Poisson score model, odds Elo only</td><td>Odds-Elo rating gap</td><td>As above without the shots-on-target Elo (fitted d = 0.087)</td><td><span class="tag tag-ml">Previous production (28 to 29 Oct)</span></td></tr>
             <tr><td>CatBoost</td><td>61 features</td><td>150 iterations, learning rate 0.03, depth 4, L2 5.0, multiclass loss</td><td><span class="tag tag-ml">Previous ensemble</span></td></tr>
             <tr><td>XGBoost</td><td>61 features</td><td>100 trees, learning rate 0.0317, max depth 2, column sample 0.59, row sample 0.77, L1 2.890, L2 4.621</td><td><span class="tag tag-ml">Previous ensemble</span></td></tr>
             <tr><td>LightGBM</td><td>61 features</td><td>100 trees, learning rate 0.0408, 8 leaves, max depth 2, column sample 0.68, row sample 0.72, L1 3.938, L2 5.379, min child samples 23</td><td><span class="tag tag-ml">Previous ensemble</span></td></tr>
@@ -798,30 +808,37 @@
 
       <h3 id="production">The production model in detail</h3>
       <p>
-        Step 1 keeps an Elo rating for every club. After each match day the ratings move toward the bookmakers'
-        pre-match expectation, with k = 120. Between seasons each rating moves 15% back toward 1500, and promoted clubs
-        start at 1420. The odds of the match being forecast are never used.
+        Step 1 keeps two Elo ratings for every club. After each match day the odds ratings move toward the
+        bookmakers' pre-match expectation, with k = 120, and the shots ratings move toward the home side's share of
+        shots on target, with k = 40. Between seasons each rating moves 15% back toward 1500, and promoted clubs
+        start at 1420. The odds of the match being forecast are never used, and a match only moves the ratings
+        after it has been played.
       </p>
       <div class="code-block"><span class="c"># P from Bet365 pre-closing odds with the margin removed</span>
 expected_market = P(home win) + P(draw) / 2
 expected_elo    = 1 / (1 + 10^(−(R_home − R_away) / 400))
 R_home += 120 × (expected_market − expected_elo)
-R_away −= 120 × (expected_market − expected_elo)</div>
+R_away −= 120 × (expected_market − expected_elo)
+<span class="c"># shots-on-target Elo: same update, its own ratings S, k = 40</span>
+sot_share = home shots on target / (home + away shots on target)   <span class="c"># 0.5 if neither side has one</span>
+S_home += 40 × (sot_share − expected_elo(S_home − S_away))</div>
       <p>
-        Step 2 turns the rating gap into expected goals with two Poisson regressions, one for each side. Level ratings
-        give 1.51 home goals and 1.14 away goals.
+        Step 2 turns the two rating gaps into expected goals with two Poisson regressions, one for each side. Level
+        ratings on both give 1.50 home goals and 1.14 away goals.
       </p>
-      <div class="code-block"><span class="c"># z = standardised rating gap</span>
-home goals ~ Poisson(exp(0.391 + 0.312 · z))
-away goals ~ Poisson(exp(0.147 − 0.321 · z))</div>
+      <div class="code-block"><span class="c"># z_odds, z_sot = standardised rating gaps</span>
+home goals ~ Poisson(exp(0.390 + 0.232 · z_odds + 0.087 · z_sot))
+away goals ~ Poisson(exp(0.147 − 0.245 · z_odds − 0.083 · z_sot))</div>
       <p>
-        Step 3 builds the grid of scorelines from 0-0 to 10-10, makes each draw score 8.7% more likely (then rescales the grid to sum to 1), and reads off home win,
+        Step 3 builds the grid of scorelines from 0-0 to 10-10, makes each draw score 8.9% more likely (then rescales the grid to sum to 1), and reads off home win,
         draw, away win, expected goal difference and over 2.5 goals from the same grid. At level ratings this gives
-        44.7% home win, 27.2% draw and 28.0% away win.
+        44.5% home win, 27.3% draw and 28.2% away win.
       </p>
       <p>
         The model is refitted once per season and saved in <code>models/score_model.json</code>. A test checks that
-        the production code reproduces the evaluated experiment's forecasts exactly.
+        the production code reproduces the evaluated experiment's forecasts exactly. Shots on target come from the
+        Football-Data season files, and for the current season from the daily download; a match without both counts
+        does not move the shots ratings.
       </p>
     </section>
 
@@ -836,13 +853,14 @@ away goals ~ Poisson(exp(0.147 − 0.321 · z))</div>
       </p>
 
       <h3>Development seasons 2021/22 to 2024/25 (1,520 matches)</h3>
-      <p>Each season is forecast by models trained only on earlier seasons. These seasons decided which model went into production.</p>
+      <p>Each season is forecast by models trained only on earlier seasons. These seasons decided the switch from the ensemble to the score model; the shots-on-target Elo was decided on 2010/11 to 2024/25 (below).</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Model</th><th>Log loss ↓</th><th>Accuracy</th><th>Average draw forecast</th></tr></thead>
           <tbody>
             <tr class="benchmark"><td>Bet365 pre-closing odds</td><td>0.9458</td><td>56.9%</td><td>23.5%</td></tr>
-            <tr class="highlight"><td>Poisson score model (production)</td><td>0.9550</td><td>55.5%</td><td>24.3%</td></tr>
+            <tr class="highlight"><td>Poisson score model (production)</td><td>0.9537</td><td>55.2%</td><td>24.4%</td></tr>
+            <tr><td>Poisson score model, odds Elo only</td><td>0.9550</td><td>55.5%</td><td>24.3%</td></tr>
             <tr><td>TabPFN v2</td><td>0.9745</td><td>55.3%</td><td>20.1%</td></tr>
             <tr><td>TabPFN v3.5</td><td>0.9749</td><td>54.8%</td><td>21.9%</td></tr>
             <tr><td>Tree ensemble with odds Elo instead of result Elo</td><td>0.9783</td><td>55.4%</td><td>22.2%</td></tr>
@@ -851,7 +869,8 @@ away goals ~ Poisson(exp(0.147 − 0.321 · z))</div>
           </tbody>
         </table>
       </div>
-      <p>23.0% of these matches were draws. The score model beat the previous ensemble by 0.0234 log loss (95% interval 0.0119 to 0.0358), while their accuracies differ by 0.1 points.</p>
+      <p>23.0% of these matches were draws. The odds-Elo score model beat the previous ensemble by 0.0234 log loss (95% interval 0.0119 to 0.0358), while their accuracies differ by 0.1 points.</p>
+      <p>Over the 15 seasons 2010/11 to 2024/25 (5,700 matches), adding the shots-on-target Elo improved log loss from 0.9677 to 0.9663, a difference of 0.0013 (95% interval 0.0001 to 0.0025); it was better in 12 of the 15 seasons. Allowing for the two ideas tested together, the interval reaches zero (−0.0001 to 0.0027), so the gain is small and uncertain. Bet365 pre-closing scored 0.9603.</p>
 
       <h3>Holdout season 2025/26 (380 matches)</h3>
       <p>This season was only reported, never used for a choice.</p>
@@ -862,7 +881,8 @@ away goals ~ Poisson(exp(0.147 − 0.321 · z))</div>
             <tr class="benchmark"><td>Pinnacle closing odds (210 matches with prices)</td><td>0.9875</td><td>51.4%</td></tr>
             <tr class="benchmark"><td>Bet365 closing odds</td><td>1.0131</td><td>49.7%</td></tr>
             <tr class="benchmark"><td>Bet365 pre-closing odds</td><td>1.0185</td><td>49.0%</td></tr>
-            <tr class="highlight"><td>Poisson score model (production)</td><td>1.0217</td><td>48.7%</td></tr>
+            <tr class="highlight"><td>Poisson score model (production)</td><td>1.0201</td><td>49.7%</td></tr>
+            <tr><td>Poisson score model, odds Elo only</td><td>1.0217</td><td>48.7%</td></tr>
             <tr><td>Logistic regression on result Elo</td><td>1.0322</td><td>47.4%</td></tr>
             <tr><td>TabPFN v3.5</td><td>1.0399</td><td>48.7%</td></tr>
             <tr><td>Tree ensemble (previous production)</td><td>1.0402</td><td>49.2%</td></tr>
@@ -872,8 +892,8 @@ away goals ~ Poisson(exp(0.147 − 0.321 · z))</div>
         </table>
       </div>
       <p>
-        Against Bet365 pre-closing the difference is +0.0032 (95% interval −0.0084 to +0.0142), so one season cannot
-        separate them. 2025/26 had 27.4% draws, more than any model forecast on average (at most 25.1%).
+        Against Bet365 pre-closing the difference is +0.0016 (95% interval −0.0099 to +0.0124), and against the
+        odds-Elo-only model −0.0016 (−0.0062 to +0.0028), so one season cannot separate any of them. 2025/26 had 27.4% draws, more than any model forecast on average (at most 25.1%).
       </p>
 
       <h3>Player projections, 2025/26</h3>
@@ -919,6 +939,11 @@ away goals ~ Poisson(exp(0.147 − 0.321 · z))</div>
             <tr><td>Does a referee home-bias score help?</td><td>+0.0004 [−0.0003, +0.0010]</td><td>No</td></tr>
             <tr><td>Does kick-off weather help? (2021/22 on)</td><td>+0.0041 [+0.0005, +0.0083]</td><td>No, it hurts</td></tr>
             <tr><td>Do fitted player ratings for the starting eleven help? (2022/23 on)</td><td>Confirmed XI +0.0012 [−0.0019, +0.0040]; expected XI +0.0013 [−0.0033, +0.0055]</td><td>No</td></tr>
+            <tr><td>Does an autoencoder code of the 61 features help? (2021/22 on)</td><td>+0.0014 [−0.0052, +0.0085]; best variant (2-number code) −0.0016 [−0.0046, +0.0017]</td><td>No</td></tr>
+            <tr><td>Does TabNet beat the score model? (2021/22 on)</td><td>Best variant (Elo only) +0.0053 [+0.0005, +0.0101]; on the 61 features plus odds Elo +0.0346 or worse</td><td>No</td></tr>
+            <tr><td>With 14 redundant features removed, does TabNet or an autoencoder code help? (2021/22 on)</td><td>Best −0.0013 [−0.0051, +0.0031]; TabNet +0.0129 or worse</td><td>No</td></tr>
+            <tr><td>Do last-ten-match averages of goals, shots, shots on target and corners help?</td><td>+0.0023 [−0.0002, +0.0048]</td><td>No</td></tr>
+            <tr class="highlight"><td>Does a shots-on-target Elo help?</td><td>−0.0013 [−0.0025, −0.0001]</td><td>Yes, added on 29 Oct (small; the interval reaches zero once adjusted for two comparisons)</td></tr>
           </tbody>
         </table>
       </div>
@@ -930,7 +955,7 @@ away goals ~ Poisson(exp(0.147 − 0.321 · z))</div>
       <h2>What we can and cannot claim</h2>
       <p>
         The model is about as good as the bookmaker's pre-closing odds on one unseen season, and slightly worse over
-        longer periods (by 0.0073 log loss over 2010/11 to 2024/25). It does not beat the market, and because its
+        longer periods (by 0.0060 log loss over 2010/11 to 2024/25, 95% interval 0.0029 to 0.0090). It does not beat the market, and because its
         rating is built from past odds, it depends on the market.
       </p>
       <p>

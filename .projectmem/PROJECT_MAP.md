@@ -89,7 +89,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
     - `src/models/evaluate.py` — evaluation orchestrator computing comprehensive performance metrics
     - `src/models/benchmark.py` — canonical holdout benchmark (markets, Elo LR, Poisson, RPS, paired bootstrap) -> docs/benchmark_2025_2026.md
     - `src/models/poisson_baseline.py` — time-decayed Poisson team-strength baseline (xi=0.004)
-    - `src/models/score_model.py` — PRODUCTION match model since 2026-10-28: odds-Elo Poisson score matrix (ScoreModel, OddsEloBook), persisted in models/score_model.json; `--fit` refits at a season boundary
+    - `src/models/score_model.py` — PRODUCTION match model since 2026-10-28: Poisson score matrix on odds_elo_diff and (since 2026-10-29, b2-16) sot_elo_diff (ScoreModel, OddsEloBook, covariate_frame), persisted in models/score_model.json; `--fit` refits at a season boundary
     - `src/models/ensemble.py` — previous production ProductionEnsemble (CatBoost/XGBoost/LightGBM/MatchOrdinalNet blend + temperature); now a benchmark comparison row only
     - `experiments/run_phase5d.py` — trains and persists the production ensemble; temperature fit on non-holdout folds
     - `src/models/run_phase4.py` — runner script executing Phase 4 baseline and ML benchmarks
@@ -142,7 +142,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - `tests/test_feature_leakage.py` asserts temporal integrity and absence of future lookahead in all feature tables
 - `src/preprocessing/player_crosswalk.py` reads FPL raw + Understat raw + Reep keys, writes player_crosswalk.csv and squad_membership.csv
 - `src/models/predict_fixture.py` reads squad_membership.csv (open spells) for current squads and uses `src/features/expected_xi.py` for the XI
-- `src/models/predict_fixture.py` calls `src/models/score_model.py` for 1X2, expected goal difference and over 2.5; score_model reads data/phase_b/history.csv + data/raw/football_data/combined_football_data.csv
+- `src/models/predict_fixture.py` calls `src/models/score_model.py` for 1X2, expected goal difference and over 2.5; score_model reads data/phase_b/history.csv + data/raw/football_data/combined_football_data.csv + every E0_*.csv (phase_b/raw + raw/football_data) for shots on target
 - `experiments/b2_harness.py` scores forecasters from `experiments/b2_candidates.py` (and `experiments/b2_learners.py` for b2-06/07) against specs in `experiments/b2/preregistered/`
 - `src/features/match_features.py` uses `src/features/expected_xi.py` for the T-24h pool
 - `src/models/benchmark.py` reads match_features.csv, matches.csv, combined_football_data.csv and the ProductionEnsemble

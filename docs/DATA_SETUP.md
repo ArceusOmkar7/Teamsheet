@@ -14,7 +14,8 @@ python -m src.data_collection.update_pipeline
 python scripts/extract_real_statsbomb_360.py
 
 # 3. Verified 2005/06-2025/26 results, odds and xG (data/phase_b/history.csv). The production
-#    match model reads it for its odds-Elo ratings, so the API needs it.
+#    match model reads it for its odds-Elo ratings, and the E0 season files this step caches in
+#    data/phase_b/raw for its shots-on-target ratings, so the API needs both.
 python -m src.data_collection.historical_backfill
 
 # 4. (Optional) refit the production score model at a season boundary, retrain the previous
