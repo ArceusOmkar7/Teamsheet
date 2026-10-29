@@ -25,6 +25,7 @@ from experiments.b2_players import player_rating_covariate
 from experiments.b2_learners import LEARNERS, REDUNDANT_FEATURES, RESULT_ELO, gbdt_ensemble, learner
 from experiments.b2_markets import MARKETS_PATH
 from experiments.b2_fotmob import FIRST_SEASON as FM_FIRST_SEASON, fotmob_elo_covariate, fotmob_xg
+from experiments.b2_fotmob_context import congestion_covariate, manager_covariate, xi_rating_covariate
 from experiments.b2_match_stats import form_covariate, match_stats, sot_elo_covariate
 from experiments.b2_tabnet import covariate_learner, tabnet
 from src.models.ah_market import implied_1x2
@@ -487,3 +488,19 @@ def bagged_score_matrix_lr(covariate, bags: int = 50, seed: int = 0, min_train_s
 FORECASTERS["committee_linear"] = pool_many(COMMITTEE, geometric=False)
 FORECASTERS["committee_geometric"] = pool_many(COMMITTEE, geometric=True)
 FORECASTERS["bagged_production_50"] = bagged_score_matrix_lr(combined(_ODDS_ELO, _SOT_ELO))
+
+
+# b2-20 FotMob context (experiments/b2_fotmob_context.py): congestion across all competitions, manager tenure
+# and an expected-XI rating, each added to the production covariates; all trained from 2017/18 (warm-up 2016/17).
+CONTEXT_TRAIN_FROM = "2017-2018"
+_PRODUCTION = combined(_ODDS_ELO, _SOT_ELO)
+FORECASTERS["odds_sot_elo_poisson_from_2017"] = score_matrix_lr(_PRODUCTION, inflate=True, min_train_season=CONTEXT_TRAIN_FROM)
+FORECASTERS["odds_sot_congestion_poisson"] = score_matrix_lr(combined(_PRODUCTION, congestion_covariate), inflate=True,
+                                                             min_train_season=CONTEXT_TRAIN_FROM)
+FORECASTERS["odds_sot_manager_poisson"] = score_matrix_lr(combined(_PRODUCTION, manager_covariate), inflate=True,
+                                                          min_train_season=CONTEXT_TRAIN_FROM)
+FORECASTERS["odds_sot_xi_rating_poisson"] = score_matrix_lr(combined(_PRODUCTION, xi_rating_covariate), inflate=True,
+                                                            min_train_season=CONTEXT_TRAIN_FROM)
+FORECASTERS["odds_sot_all_context_poisson"] = score_matrix_lr(
+    combined(_PRODUCTION, congestion_covariate, manager_covariate, xi_rating_covariate), inflate=True,
+    min_train_season=CONTEXT_TRAIN_FROM)
