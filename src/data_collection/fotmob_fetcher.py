@@ -39,7 +39,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Callable, Dict, Iterable, List, Optional
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 import pandas as pd
 import requests
@@ -70,6 +70,10 @@ class IngestionError(RuntimeError):
 
 class BlockedError(IngestionError):
     """Raised on a 403: possible bot check, stop and ask the user."""
+
+
+class MissingPageError(IngestionError):
+    """Raised on a 404 under a fresh buildId: FotMob has no page for this id (a source gap)."""
 
 
 def season_label(season: int) -> str:
@@ -142,7 +146,7 @@ class FotmobClient:
             if fresh == build_id:
                 break
             build_id = fresh
-        raise IngestionError(f"404 for {route}")
+        raise MissingPageError(f"404 for {route}")
 
 
 def _read_cache(path: Path) -> Optional[Dict]:
@@ -198,11 +202,13 @@ def _validate_player(player_id: str):
 
 def fetch_pages(client: FotmobClient, kind: str, ids: Iterable[str], route: Callable[[str], str],
                 validate: Callable[[str], Callable[[Dict], None]], out_dir: Path, workers: int,
-                refresh: bool = False) -> List[Dict]:
-    """Parallel cached fetch of one page per id; a block stops every worker, other failures are collected."""
+                refresh: bool = False) -> Tuple[List[Dict], List[Dict]]:
+    """Parallel cached fetch of one page per id; a block stops every worker. Returns (failures, missing):
+    missing are ids FotMob has no page for, failures are everything else that went wrong."""
     todo = sorted({str(i) for i in ids if refresh or not (out_dir / kind / f"{i}.json.gz").exists()})
     blocked, lock = threading.Event(), threading.Lock()
     failures: List[Dict] = []
+    missing: List[Dict] = []
     done = [0]
 
     def run(page_id: str) -> None:
@@ -215,6 +221,9 @@ def fetch_pages(client: FotmobClient, kind: str, ids: Iterable[str], route: Call
         except BlockedError:
             blocked.set()
             raise
+        except MissingPageError as exc:
+            with lock:
+                missing.append({"kind": kind, "id": page_id, "error": str(exc)})
         except (IngestionError, KeyError, TypeError) as exc:
             with lock:
                 failures.append({"kind": kind, "id": page_id, "error": str(exc)})
@@ -229,7 +238,7 @@ def fetch_pages(client: FotmobClient, kind: str, ids: Iterable[str], route: Call
         errors = [f.exception() for f in futures if f.exception() is not None]
     if errors:
         raise errors[0]
-    return failures
+    return failures, missing
 
 
 def parse_match(props: Dict, season: int) -> Dict:
@@ -267,15 +276,19 @@ def fetch_all(first_season: int = FIRST_SEASON, last_season: int = LAST_SEASON, 
     team_ids = set()
     for season in range(first_season, last_season + 1):
         fixtures = fetch_fixtures(client, season, out_dir, refresh=season == last_season)
-        season_finished = [m["id"] for m in fixtures if m["status"].get("finished")]
+        # Abandoned matches are marked finished and cancelled (e.g. Bournemouth v Luton, 16 Dec 2023).
+        season_finished = [m["id"] for m in fixtures
+                           if m["status"].get("finished") and not m["status"].get("cancelled")]
         finished.update({str(i): season for i in season_finished})
         if season == last_season:
             team_ids = {m["home"]["id"] for m in fixtures} | {m["away"]["id"] for m in fixtures}
         logger.info("Season %s: %d fixtures, %d finished", season_label(season), len(fixtures), len(season_finished))
 
-    failures = fetch_pages(client, "matches", finished, lambda i: f"match/{i}", _validate_match, out_dir, workers)
-    failures += fetch_pages(client, "teams", team_ids, lambda i: f"teams/{i}/overview/team", _validate_team,
-                            out_dir, workers, refresh=True)
+    failures, missing = fetch_pages(client, "matches", finished, lambda i: f"match/{i}", _validate_match,
+                                    out_dir, workers)
+    team_failures, team_missing = fetch_pages(client, "teams", team_ids, lambda i: f"teams/{i}/overview/team",
+                                              _validate_team, out_dir, workers, refresh=True)
+    failures, missing = failures + team_failures, missing + team_missing
 
     rows, people = [], set()
     for match_id, season in finished.items():
@@ -284,12 +297,18 @@ def fetch_all(first_season: int = FIRST_SEASON, last_season: int = LAST_SEASON, 
             rows.append(parse_match(props, season))
             people |= _lineup_people(props)
     if players:
-        failures += fetch_pages(client, "players", people, lambda i: f"players/{i}/player", _validate_player,
-                                out_dir, workers)
+        player_failures, player_missing = fetch_pages(client, "players", people, lambda i: f"players/{i}/player",
+                                                      _validate_player, out_dir, workers)
+        failures, missing = failures + player_failures, missing + player_missing
 
     matches = pd.DataFrame(rows).sort_values("kickoff_utc")
     out_dir.mkdir(parents=True, exist_ok=True)
     matches.to_csv(out_dir / "fotmob_matches.csv", index=False)
+    # Source gaps (e.g. 111 of 380 2010/11 matches 404 on FotMob) are reported, not fatal.
+    pd.DataFrame(missing, columns=["kind", "id", "error"]).to_csv(out_dir / "fotmob_missing.csv", index=False)
+    if missing:
+        logger.warning("%d pages missing on FotMob; see %s", len(missing), out_dir / "fotmob_missing.csv")
+    (out_dir / "fotmob_failures.csv").unlink(missing_ok=True)  # drop a previous run's report
     if failures:
         pd.DataFrame(failures).to_csv(out_dir / "fotmob_failures.csv", index=False)
         raise IngestionError(f"{len(failures)} pages failed; see {out_dir / 'fotmob_failures.csv'}")

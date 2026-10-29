@@ -72,7 +72,7 @@ def test_page_props_refreshes_a_stale_build_id_once():
 
 def test_page_props_reports_a_real_404_under_a_fresh_build_id():
     client = _client(FakeSite({}))
-    with pytest.raises(fm.IngestionError, match="404 for match/9"):
+    with pytest.raises(fm.MissingPageError, match="404 for match/9"):
         client.page_props("match/9")
 
 
@@ -87,16 +87,17 @@ def test_page_props_retries_transient_errors_and_stops_on_403():
 
 def test_fetch_pages_rejects_a_page_for_another_match(tmp_path):
     site = FakeSite({"match/5": _match(6), "match/7": _match(7, finished=False)})
-    failures = fm.fetch_pages(_client(site), "matches", ["5", "7"], lambda i: f"match/{i}", fm._validate_match,
-                              tmp_path, workers=2)
+    failures, missing = fm.fetch_pages(_client(site), "matches", ["5", "7", "8"], lambda i: f"match/{i}",
+                                       fm._validate_match, tmp_path, workers=2)
     assert sorted(f["id"] for f in failures) == ["5", "7"]
+    assert [m["id"] for m in missing] == ["8"]
     assert not (tmp_path / "matches").exists()
 
 
 def test_fetch_pages_caches_and_skips_cached_ids(tmp_path):
     site = FakeSite({"match/5": _match(5)})
     client = _client(site)
-    assert fm.fetch_pages(client, "matches", ["5"], lambda i: f"match/{i}", fm._validate_match, tmp_path, 2) == []
+    assert fm.fetch_pages(client, "matches", ["5"], lambda i: f"match/{i}", fm._validate_match, tmp_path, 2) == ([], [])
     n_calls = len(site.calls)
     fm.fetch_pages(client, "matches", ["5"], lambda i: f"match/{i}", fm._validate_match, tmp_path, 2)
     assert len(site.calls) == n_calls
@@ -109,6 +110,21 @@ def test_a_block_on_any_worker_stops_the_run(tmp_path):
     with pytest.raises(fm.BlockedError):
         fm.fetch_pages(_client(site), "matches", ["5", "6"], lambda i: f"match/{i}", fm._validate_match,
                        tmp_path, workers=1)
+
+
+def test_fetch_all_skips_abandoned_matches_and_reports_missing_pages(tmp_path):
+    def fixture(i, **status):
+        return {"id": str(i), "home": {"id": "1"}, "away": {"id": "2"}, "status": {"finished": True, **status}}
+    route = "leagues/47/fixtures/premier-league"
+    fixtures = {"details": {"selectedSeason": "2023/2024"},
+                "fixtures": {"allMatches": [fixture(5), fixture(6, cancelled=True), fixture(7)]}}
+    site = FakeSite({route: fixtures, "match/5": _match(5), "match/6": _match(6),
+                     "teams/1/overview/team": {"fallback": {"team-1": {}}},
+                     "teams/2/overview/team": {"fallback": {"team-2": {}}}})
+    matches = fm.fetch_all(2023, 2023, client=_client(site), out_dir=tmp_path, workers=2)
+    assert matches.match_id.tolist() == [5]
+    assert not any(url.endswith("/match/6.json") for url in site.calls)
+    assert (tmp_path / "fotmob_missing.csv").read_text().splitlines()[1].startswith("matches,7,")
 
 
 def test_fetch_fixtures_rejects_the_wrong_season(tmp_path):
