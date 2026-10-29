@@ -23,10 +23,13 @@ Design decisions:
   - Finished matches and completed seasons are cached forever; the last season's fixture list and the
     team pages are refetched every run because they change. Delete a cache file to refetch it.
   - Historical 'unavailable' lists on match pages are not pre-match data (updated after kickoff or
-    replaced by later lists), so nothing here treats them as such.
+    replaced by later lists), so nothing here treats them as such. --snapshot instead saves the pages of
+    upcoming, not-yet-started matches with our own fetch time (snapshots/{match_id}/{fetched_at}.json.gz)
+    and appends their unavailable players to fotmob_unavailable_snapshots.csv: forward-only injury data.
 
 Run: python -m src.data_collection.fotmob_fetcher [first_season] [last_season] [--players]
      e.g. python -m src.data_collection.fotmob_fetcher 2010 2026   (2010 = 2010/11)
+     python -m src.data_collection.fotmob_fetcher --snapshot [days_ahead]   (default 3)
 """
 
 import gzip
@@ -38,6 +41,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
@@ -317,9 +321,61 @@ def fetch_all(first_season: int = FIRST_SEASON, last_season: int = LAST_SEASON, 
     return matches
 
 
+def parse_unavailable(props: Dict, fetched_at: str) -> List[Dict]:
+    general = props["general"]
+    lineup = (props.get("content") or {}).get("lineup") or {}
+    rows = []
+    for side, key in (("home", "homeTeam"), ("away", "awayTeam")):
+        team = lineup.get(key) or {}
+        for p in team.get("unavailable") or []:
+            u = p.get("unavailability") or {}
+            rows.append({"match_id": int(general["matchId"]), "kickoff_utc": general["matchTimeUTCDate"],
+                         "fetched_at_utc": fetched_at, "side": side, "team_id": team.get("id"),
+                         "person_id": p.get("id"), "name": p.get("name"), "type": u.get("type"),
+                         "injury_id": u.get("injuryId"), "expected_return": u.get("expectedReturn"),
+                         "expected_return_date": u.get("expectedReturnDate")})
+    return rows
+
+
+def snapshot_upcoming(days_ahead: float = 3, client: Optional[FotmobClient] = None,
+                      out_dir: Path = RAW_FOTMOB_DIR,
+                      clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> pd.DataFrame:
+    """Saves pages of league matches kicking off within days_ahead and appends their unavailable players."""
+    client = client or FotmobClient()
+    now = clock()
+    fixtures = fetch_fixtures(client, LAST_SEASON, out_dir, refresh=True)
+    upcoming = [m for m in fixtures if not m["status"].get("started") and not m["status"].get("cancelled")
+                and now < datetime.fromisoformat(m["status"]["utcTime"].replace("Z", "+00:00"))
+                <= now + timedelta(days=days_ahead)]
+    rows = []
+    for m in upcoming:  # at most a matchweek or two, so sequential
+        fetched = clock()
+        props = client.page_props(f"match/{m['id']}")
+        general = props.get("general") or {}
+        if str(general.get("matchId")) != m["id"]:
+            raise IngestionError(f"match {m['id']}: page has match {general.get('matchId')}")
+        if general.get("started"):
+            logger.warning("match %s started before its snapshot; skipped", m["id"])
+            continue
+        stamp = fetched.strftime("%Y%m%dT%H%M%SZ")
+        _write_cache(out_dir / "snapshots" / m["id"] / f"{stamp}.json.gz", props)
+        rows += parse_unavailable(props, fetched.isoformat())
+    frame = pd.DataFrame(rows, columns=["match_id", "kickoff_utc", "fetched_at_utc", "side", "team_id",
+                                        "person_id", "name", "type", "injury_id", "expected_return",
+                                        "expected_return_date"])
+    path = out_dir / "fotmob_unavailable_snapshots.csv"
+    frame.to_csv(path, mode="a", header=not path.exists(), index=False)
+    logger.info("Snapshot: %d upcoming matches, %d unavailable players appended to %s",
+                len(upcoming), len(frame), path)
+    return frame
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    first = int(args[0]) if args else FIRST_SEASON
-    last = int(args[1]) if len(args) > 1 else LAST_SEASON
-    fetch_all(first, last, players="--players" in sys.argv)
+    if "--snapshot" in sys.argv:
+        snapshot_upcoming(float(args[0]) if args else 3)
+    else:
+        first = int(args[0]) if args else FIRST_SEASON
+        last = int(args[1]) if len(args) > 1 else LAST_SEASON
+        fetch_all(first, last, players="--players" in sys.argv)

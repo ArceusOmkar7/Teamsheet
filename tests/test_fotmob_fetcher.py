@@ -1,5 +1,6 @@
 """Tests for the FotMob fetcher: buildId refresh, wrong-match guard, cache reuse, retries, stop-on-block."""
 
+import pandas as pd
 import pytest
 
 from src.data_collection import fotmob_fetcher as fm
@@ -139,3 +140,33 @@ def test_fetch_fixtures_rejects_the_wrong_season(tmp_path):
     site = FakeSite({route: {"details": {"selectedSeason": "2026/2027"}, "fixtures": {"allMatches": []}}})
     with pytest.raises(fm.IngestionError, match="returned season '2026/2027'"):
         fm.fetch_fixtures(_client(site), 2010, tmp_path, refresh=False)
+
+
+def test_snapshot_saves_only_upcoming_unstarted_matches_with_fetch_time(tmp_path):
+    from datetime import datetime, timezone
+    now = datetime(2026, 10, 29, 12, 0, tzinfo=timezone.utc)
+
+    def fixture(i, when, **status):
+        return {"id": str(i), "home": {"id": "1"}, "away": {"id": "2"}, "status": {"utcTime": when, **status}}
+    route = "leagues/47/fixtures/premier-league"
+    fixtures = {"details": {"selectedSeason": "2026/2027"}, "fixtures": {"allMatches": [
+        fixture(1, "2026-10-25T14:00:00Z", started=True, finished=True),  # played
+        fixture(2, "2026-10-31T15:00:00Z", started=False),                 # in window
+        fixture(3, "2026-11-08T15:00:00Z", started=False),                 # beyond 3 days
+        fixture(4, "2026-10-30T19:00:00Z", started=False)]}}               # page says started: skipped
+    upcoming = _match(2, finished=False)
+    upcoming["general"].update({"started": False, "matchTimeUTCDate": "2026-10-31T15:00:00.000Z"})
+    upcoming["content"]["lineup"]["homeTeam"]["unavailable"] = [
+        {"id": 7, "name": "Hurt", "unavailability": {"type": "injury", "injuryId": 42,
+                                                    "expectedReturn": "Mid November 2026"}}]
+    live = _match(4, finished=False)
+    live["general"]["started"] = True
+    site = FakeSite({route: fixtures, "match/2": upcoming, "match/4": live})
+    frame = fm.snapshot_upcoming(3, client=_client(site), out_dir=tmp_path, clock=lambda: now)
+    assert frame[["match_id", "person_id", "type", "expected_return"]].values.tolist() == [
+        [2, 7, "injury", "Mid November 2026"]]
+    assert frame.fetched_at_utc.iloc[0] == "2026-10-29T12:00:00+00:00"
+    assert [p.name for p in (tmp_path / "snapshots").rglob("*.json.gz")] == ["20261029T120000Z.json.gz"]
+    assert not any(url.endswith(("/match/1.json", "/match/3.json")) for url in site.calls)
+    fm.snapshot_upcoming(3, client=_client(site), out_dir=tmp_path, clock=lambda: now)
+    assert len(pd.read_csv(tmp_path / "fotmob_unavailable_snapshots.csv")) == 2  # appended, one header
