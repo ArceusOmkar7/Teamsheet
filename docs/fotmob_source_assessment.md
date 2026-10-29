@@ -1,9 +1,9 @@
 # FotMob source assessment (29 October 2026)
 
-Exploration only. No ingestion code and no FotMob data in `data/`. Every
-number below comes from pages fetched on 29 October 2026, which were mostly
-**one sampled finished match per season**. Per-season coverage rates are
-therefore unverified until a full pilot counts them.
+Every number below comes from pages fetched on 29 October 2026. The coverage
+counts come from the full fetch of every finished EPL match from 2010/11 on
+(see Pilot). The field-level details come from sampled pages and are marked as
+samples where that matters.
 
 ## Terms and access
 
@@ -17,8 +17,10 @@ therefore unverified until a full pilot counts them.
   of data, is forbidden". robots.txt does not grant scraping rights.
 - User decision (29 Oct, projectmem): scrape anyway for educational use, with the
   user accepting responsibility (same basis as Transfermarkt). Constraints: public
-  page HTML only, never `/api/*`, slow rate, cached raw files in gitignored
-  `data/raw/fotmob/`, and an isolated pilot before any merge.
+  page data only, never `/api/*`, cached raw files in gitignored `data/raw/fotmob/`,
+  and an isolated pilot before any merge. The user also required a full fetch in
+  under 30 minutes, so the rate limit is 8 parallel workers rather than a
+  per-request delay (decision logged 29 Oct).
 - `data.fotmob.com` (season stat JSON linked from league pages) is a private
   S3 bucket: `robots.txt` returns 403. `pub.fotmob.com` (player match history,
   older fixtures) has `Disallow: /`. Neither is needed.
@@ -36,20 +38,35 @@ therefore unverified until a full pilot counts them.
   and the server renders the latest meeting of that team pair. For example,
   `#840061` (WBA v Man Utd, 1 Jan 2011) rendered the 14 Feb 2021 game instead.
 
-## Coverage by season (one sampled match each)
+## Coverage by season
 
-| Seasons | `coverageLevel` | What the sampled match had |
+Counts of `coverageLevel` come from the full fetch of every finished match
+(29 Oct). The field descriptions come from one sampled match per tier.
+
+| Seasons | `coverageLevel` counts | What a match at that level has |
 |---|---|---|
-| 2010/11, 2012/13, 2014/15 | `lower` | Lineups, attendance, referee (missing in 2012/13), 4 team stats |
-| 2016/17 – 2019/20 | `ratings` | Plus player ratings, 31 team stats, per-player stats; no shots or xG |
-| 2020/21 – 2024/25 | `xG` | Plus shotmap (per-shot xG, xGOT, location, situation), xG split open/set/non-penalty, 37 stats; momentum from 2022/23 |
-| 2025/26 – 2026/27 | `xG` | Plus physical metrics (distance, running, sprints) and weather |
+| 2010/11 | 269 `lower` (111 missing) | Lineups, coaches, attendance, referee, 4 team stats |
+| 2011/12 – 2015/16 | 375–379 `lower`, 1–5 `ratings` | Same |
+| 2016/17 – 2019/20 | 319–380 `ratings` (2017/18: 61 `lower`; 2018/19–2019/20: 1–4 `xG`) | Plus player ratings and 31 team stats; no shots or xG |
+| 2020/21 – 2025/26 | all `xG` | Plus shotmap (per-shot xG, xGOT, location, situation), xG split open/set/non-penalty, 37 stats, per-player stats; momentum from 2022/23 |
+| 2025/26 – 2026/27 | all `xG` | Plus physical metrics (distance, running, sprints) and weather |
 
-Fixture lists show 380 matches per season, except 2023/24, which shows 381.
-That extra match is unexplained and needs a check before any merge. Player
-market values appear on lineups only in some sampled seasons (2022/23,
-2024/25+). Match pages' `teamForm` includes cup and European games, for example
-Young Boys before Man Utd on 3 Jan 2022.
+- **Missing:** 111 of 380 2010/11 matches (12 Jan to 22 May 2011) return 404 on
+  both the page and the data route. They're listed in
+  `data/raw/fotmob/fotmob_missing.csv`.
+- **The 381st match in 2023/24** is Bournemouth v Luton on 16 Dec 2023,
+  abandoned at 1-1 and replayed on 13 Mar 2024. FotMob marks it `finished` and
+  `cancelled`, and the fetcher skips cancelled fixtures.
+- **Coaches** are missing on 170 2011/12 matches (13 Aug 2011 to 4 Mar 2012) and
+  on 1 match in 2010/11. Every other season is complete.
+- **Check against Football-Data:** all 6,049 parsed matches join the E0 season
+  files on date plus home and away team, with 0 score mismatches. Join on
+  FotMob team id, because its team names change across seasons
+  ("Wolverhampton" in 2011/12).
+- Player market values appear on line-ups only in some sampled seasons
+  (2022/23, 2024/25+).
+- Match pages' `teamForm` includes cup and European games, for example Young
+  Boys before Man Utd on 3 Jan 2022.
 
 ## Injuries and line-ups: forward collection only
 
@@ -126,14 +143,23 @@ Young Boys before Man Utd on 3 Jan 2022.
   second player source next to Understat.
 - Dated SciSports player values, a second valuation series beside the
   Transfermarkt values used in b2-04.
-## Suggested pilot (not started)
+## Pilot
 
-1. A fetcher that caches `/match/{id}`, season fixture, player and team pages
-   under `data/raw/fotmob/`, with a delay between requests and resume support.
-   17 seasons × 380 ≈ 6,460 EPL matches; the 4 s delay alone is about 7.2 hours.
-2. A crosswalk from FotMob team and match ids to our matches, by date and teams,
-   and from players to FPL by Opta id, with every unmatched row reported.
-3. A full per-season coverage count to replace the samples above.
-4. A daily pre-kickoff snapshot of upcoming match pages for injuries.
+1. **Done:** `src/data_collection/fotmob_fetcher.py` (tests in
+   `tests/test_fotmob_fetcher.py`). It reads the Next.js page-data route
+   `/_next/data/{buildId}/{route}.json`, which carries the same JSON the page
+   embeds: 36 KB gzipped against 1.2 MB of HTML per match. robots.txt only
+   blocks `/api/*`. It runs 8 parallel workers, and a cache lets it resume.
+   - The full fetch for 2010/11 to 2026/27 took **15 min 7 s** for 6,161
+     match pages, with one HTTP 500 retried and no 429 or 403.
+   - A cached re-run takes 46 s. The raw cache is 290 MB.
+   - Output: `fotmob_matches.csv`, one row per match with teams, score,
+     coverage level and both coaches.
+   - Player and coach pages run with `--players`; that hasn't been run yet.
+2. **Next:** a crosswalk from FotMob match ids to our matches. The date-plus-team
+   join above already works. Players link to FPL by Opta id. Every unmatched
+   row gets reported.
+3. **Done:** the full per-season coverage count (above).
+4. **Next:** a daily pre-kickoff snapshot of upcoming match pages for injuries.
 5. Any feature test is pre-registered under the b2 harness. The frozen live
    protocol stays untouched.
