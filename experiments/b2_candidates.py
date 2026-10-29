@@ -439,3 +439,51 @@ FORECASTERS["odds_sot_fm_npxg_elo_poisson"] = score_matrix_lr(combined(_ODDS_ELO
 FORECASTERS["fm_npxg_elo_poisson"] = score_matrix_lr(_FM_NPXG, inflate=True, min_train_season=FM_TRAIN_FROM)
 FORECASTERS["pool_linear_production_fm_xg"] = pool("odds_elo_poisson_sot_elo", "fm_xg_elo_poisson", geometric=False)
 FORECASTERS["pool_geometric_production_fm_xg"] = pool("odds_elo_poisson_sot_elo", "fm_xg_elo_poisson", geometric=True)
+
+
+# b2-19 committees and bagging ("random forest" style averaging, user request after b2-18). Equal weights only.
+COMMITTEE = ["odds_elo_poisson_sot_elo", "odds_sot_fm_xg_elo_poisson", "odds_sot_fm_xgot_elo_poisson",
+             "fm_xg_elo_poisson", "fm_xgot_elo_poisson", "composite_elo_poisson", "rating_mean_poisson"]
+
+
+def pool_many(names: list, geometric: bool):
+    """Equal-weight pool of registered forecasters (arithmetic, or normalised geometric mean)."""
+    def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
+        parts = [FORECASTERS[n](history, season) for n in names]
+        common = parts[0].index
+        for p in parts[1:]:
+            common = common.intersection(p.index)
+        stack = np.stack([p.loc[common].to_numpy() for p in parts])
+        out = np.exp(np.log(stack).mean(axis=0)) if geometric else stack.mean(axis=0)
+        return pd.DataFrame(out / out.sum(axis=1, keepdims=True), index=common, columns=PROB_COLS)
+    return forecast
+
+
+def bagged_score_matrix_lr(covariate, bags: int = 50, seed: int = 0, min_train_season="2007-2008"):
+    """The score model (Poisson GLMs + fitted diagonal inflation) refit on `bags` bootstrap resamples of the
+    training matches (drawn with replacement, fixed seed); the target forecasts are averaged."""
+    def forecast(history: pd.DataFrame, season: str) -> pd.DataFrame:
+        x = covariate(history)
+        observed = history.set_index("match_id")
+        train = observed[(observed.season < season) & (observed.season >= min_train_season)]
+        target = observed[observed.season == season]
+        rng = np.random.default_rng(seed)
+        total = np.zeros((len(target), 3))
+        for _ in range(bags):
+            rows = train.index[rng.integers(0, len(train), len(train))]
+            rates = {}
+            for side in ["home_goals", "away_goals"]:
+                model = make_pipeline(StandardScaler(), PoissonRegressor(alpha=0.0, max_iter=1000))
+                model.fit(x.loc[rows], train.loc[rows, side])
+                rates[side] = (model.predict(x.loc[rows]), model.predict(x.loc[target.index]))
+            y = train.loc[rows].result_label.map(LABELS).to_numpy()
+            nll = lambda d: log_loss_per_match(score_matrix_1x2(rates["home_goals"][0], rates["away_goals"][0], d), y).mean()
+            inflation = minimize_scalar(nll, bounds=(-0.5, 1.0), method="bounded").x
+            total += score_matrix_1x2(rates["home_goals"][1], rates["away_goals"][1], inflation)
+        return pd.DataFrame(total / bags, index=target.index, columns=PROB_COLS)
+    return forecast
+
+
+FORECASTERS["committee_linear"] = pool_many(COMMITTEE, geometric=False)
+FORECASTERS["committee_geometric"] = pool_many(COMMITTEE, geometric=True)
+FORECASTERS["bagged_production_50"] = bagged_score_matrix_lr(combined(_ODDS_ELO, _SOT_ELO))
