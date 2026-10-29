@@ -1,0 +1,61 @@
+{
+  "id": "b2-14-tabnet",
+  "title": "Does TabNet, on the 61 features, the 61 plus odds Elo, or Elo alone, beat the same inputs' learners or the odds-Elo score model?",
+  "registered_on": "2026-10-29",
+  "hypothesis": "User request: try TabNet (Arik & Pfister, AAAI 2021; dreamquark-ai pytorch-tabnet) in several configurations, on the 61 production features with and without the odds Elo, and on Elo alone. TabNet's sequential sparse attention selects a few features per decision step, which might keep the odds-Elo signal while ignoring the noisy 61 features that make every other learner on them trail the one-covariate odds Elo (b2-06, b2-07). TabNet was listed as Phase 5C-1 but never run (experiments/run_phase5c.py has no TabNet code). Prior evidence on small tabular data (grade B: TabNet usually trails GBDTs and TabM) makes a win unlikely.",
+  "method": "experiments/b2_tabnet.py, pytorch-tabnet 4.1.0 TabNetClassifier, CPU, inputs standardized on the fit rows, early stopping on the chronologically last 20% of training rows (log loss, patience 20, at most 200 epochs, best epoch kept), batch 128, ghost batch 32, drop_last off, seed 0. Library defaults otherwise: n_d = n_a = 8, n_steps 3, gamma 1.3, lambda_sparse 1e-3, Adam lr 2e-2, sparsemax masks. Candidates: tabnet = defaults on the 61 features (b2-06 setup); tabnet_odds_elo = defaults on the 61 plus odds_elo_diff (k 120, home 0; the b2-07 'plus' inputs); five variants of tabnet_odds_elo changing one thing each: _wide (n_d = n_a = 32, 5 steps, gamma 1.5), _sparse (lambda_sparse 1e-2), _entmax (entmax masks), _pretrain (TabNetPretrainer, masking ratio 0.8, on the same fit rows only, then fine-tuned), _5seeds (mean probability of seeds 0-4); tabnet_elo_from_2020 = defaults on Elo alone (odds_elo_diff plus the elo_lr goal-margin Elo, k 20, home 90, both computed over the whole visible history) trained on 2020/21+, and tabnet_elo the same trained on 2007/08+. The 61-feature variants are refit before each season on 2020/21+ (b2-06 folds). Nothing is tuned; every setting was fixed before any score was computed. Before registration each candidate was run once on 2021/22 to check valid, bit-reproducible output (two runs identical) and runtime (4-19 s per fit); no score on any development season was computed. The library prints its early-stopping validation loss, which is on 2020/21 training rows, not on a development season.",
+  "candidates": [
+    "tabnet",
+    "tabnet_odds_elo",
+    "tabnet_odds_elo_wide",
+    "tabnet_odds_elo_sparse",
+    "tabnet_odds_elo_entmax",
+    "tabnet_odds_elo_pretrain",
+    "tabnet_odds_elo_5seeds",
+    "tabnet_elo_from_2020",
+    "tabnet_elo"
+  ],
+  "references": [
+    "gbdt_ensemble",
+    "gbdt_odds_elo_plus",
+    "odds_elo_lr_from_2020",
+    "odds_elo_lr",
+    "odds_elo_poisson_diag",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    ["tabnet", "odds_elo_poisson_diag"],
+    ["tabnet_odds_elo", "odds_elo_poisson_diag"],
+    ["tabnet_odds_elo_wide", "odds_elo_poisson_diag"],
+    ["tabnet_odds_elo_sparse", "odds_elo_poisson_diag"],
+    ["tabnet_odds_elo_entmax", "odds_elo_poisson_diag"],
+    ["tabnet_odds_elo_pretrain", "odds_elo_poisson_diag"],
+    ["tabnet_odds_elo_5seeds", "odds_elo_poisson_diag"],
+    ["tabnet_elo_from_2020", "odds_elo_poisson_diag"],
+    ["tabnet_elo", "odds_elo_poisson_diag"]
+  ],
+  "development_seasons": [
+    "2021-2022",
+    "2022-2023",
+    "2023-2024",
+    "2024-2025"
+  ],
+  "development_seasons_rationale": "The 61 features start in 2020/21, so 2021/22 is the first forecastable season (1,520 matches), the same folds as b2-06, b2-07 and b2-13.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": [
+    "rps"
+  ],
+  "decision_rule": "Primary, per candidate: pooled development log-loss difference candidate minus odds_elo_poisson_diag (the production score model). With nine candidates, an unadjusted 95% CI entirely below zero is exploratory: it does not change production and triggers a separate pre-registered confirmatory test of that one candidate on data not used here. If no candidate's CI lies entirely below zero, production is unchanged and the TabNet line is closed. Secondary, learner swap on the same inputs (descriptive, no production change): tabnet minus gbdt_ensemble; each tabnet_odds_elo variant minus gbdt_odds_elo_plus; tabnet_elo_from_2020 minus odds_elo_lr_from_2020; tabnet_elo minus odds_elo_lr. Also descriptive: each variant minus tabnet_odds_elo (does the one changed setting help?), tabnet_odds_elo minus tabnet (does the odds Elo help TabNet?), tabnet_elo minus tabnet_elo_from_2020 (longer history), every candidate minus b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Nine unadjusted comparisons on the same 1,520 matches: if no candidate truly helps, the chance that at least one CI lies entirely below zero by luck is at most about one in five (1 - 0.975^9), less because the variants are correlated. One value per setting, not a search. Fold 1 fits the 61-feature variants on 304 rows (76 for early stopping), small for TabNet. The Elo-only candidates get the goal-margin Elo as well as the odds Elo, so they have one more input than odds_elo_lr. gbdt_ensemble's parameters were tuned on folds that include these seasons. TabPFN v2/v3.5 are not rerun here; their b2-06/b2-06b results are on the same folds. Registered after b2-06, b2-07 and b2-13 showed that learners on the 61 features trail the odds Elo.",
+  "leak_probe": true,
+  "extra_comparisons": [
+    ["tabnet_odds_elo", "tabnet"],
+    ["tabnet_odds_elo_wide", "tabnet_odds_elo"],
+    ["tabnet_odds_elo_sparse", "tabnet_odds_elo"],
+    ["tabnet_odds_elo_entmax", "tabnet_odds_elo"],
+    ["tabnet_odds_elo_pretrain", "tabnet_odds_elo"],
+    ["tabnet_odds_elo_5seeds", "tabnet_odds_elo"],
+    ["tabnet_elo", "tabnet_elo_from_2020"]
+  ]
+}
