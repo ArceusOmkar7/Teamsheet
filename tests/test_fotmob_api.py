@@ -104,3 +104,13 @@ def test_team_page_defaults_to_the_latest_season(client):
     t = client.get("/api/explorer/fotmob/teams/10").json()
     assert t["season"] == 2021 and t["seasons"] == [2021]
     assert client.get("/api/explorer/fotmob/teams/10", params={"season": 2001}).status_code == 404
+
+
+def test_coach_spells_key_on_id_across_spelling_variants():
+    rows = pd.DataFrame({"match_id": [1, 2, 3], "team_id": [10, 10, 10], "side": ["home", "away", "home"],
+                         "person_id": [7, 7, None], "name": ["José Mourinho", "Jose Mourinho", "Jose Mourinho"],
+                         "date": ["2021-08-14", "2021-08-21", "2021-08-28"]})
+    matches = pd.DataFrame({"match_id": [1, 2, 3], "home_score": [1, 0, 2], "away_score": [0, 0, 1],
+                            "kickoff_utc": ["2021-08-14T14:00", "2021-08-21T14:00", "2021-08-28T14:00"]})
+    spells = fotmob.coach_spells(rows, matches)
+    assert len(spells) == 1 and spells.matches.iloc[0] == 3 and spells.wins.iloc[0] == 2

@@ -10,6 +10,7 @@ Run: uvicorn src.api.main:app
 """
 from functools import lru_cache
 import json
+import unicodedata
 
 import numpy as np
 import pandas as pd
@@ -198,16 +199,27 @@ def people(q: str = Query("", max_length=60), limit: int = Query(20, ge=1, le=50
     return {"rows": rows[:limit]}
 
 
+def _normalise_name(name):
+    if not isinstance(name, str):
+        return ""
+    return "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c)).lower().strip()
+
+
 def coach_spells(coach_rows: pd.DataFrame, matches: pd.DataFrame) -> pd.DataFrame:
     """Consecutive league matches with the same coach for one team, with W/D/L. Built over every team's full coach
     history, then filtered by callers, so an interim coach's match ends the spell it interrupts. Coaches are keyed
-    by name because early seasons give some coaches a name but no id."""
+    by FotMob coach id, because names vary in spelling (Jose/José Mourinho, Pep/Josep Guardiola); a name-only row
+    (some early seasons) takes the id seen with the same accent-stripped name, else that name."""
     rows = coach_rows.merge(matches[["match_id", "home_score", "away_score", "kickoff_utc"]], on="match_id")
     rows = rows.sort_values(["team_id", "kickoff_utc"])
     goals_for = np.where(rows.side.eq("home"), rows.home_score, rows.away_score)
     goals_against = np.where(rows.side.eq("home"), rows.away_score, rows.home_score)
     rows = rows.assign(points=np.select([goals_for > goals_against, goals_for == goals_against], [3, 1], 0))
-    rows["spell"] = (rows.name.ne(rows.groupby("team_id").name.shift())
+    norm = rows.name.map(_normalise_name)
+    ids = dict(zip(norm[rows.person_id.notna()], rows.person_id[rows.person_id.notna()]))
+    rows["key"] = [f"id:{int(i)}" if pd.notna(i) else (f"id:{int(ids[n])}" if n in ids else f"name:{n}")
+                   for n, i in zip(norm, rows.person_id)]
+    rows["spell"] = (rows.key.ne(rows.groupby("team_id").key.shift())
                      | rows.team_id.ne(rows.team_id.shift())).cumsum()
     out = rows.groupby("spell").agg(person_id=("person_id", "max"), name=("name", "first"), team_id=("team_id", "first"),
                                     first_match=("date", "min"), last_match=("date", "max"), matches=("match_id", "size"),
