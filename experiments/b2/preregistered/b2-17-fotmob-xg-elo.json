@@ -1,0 +1,35 @@
+{
+  "id": "b2-17-fotmob-xg-elo",
+  "title": "Do FotMob xG or xG-on-target ratings add to the production score model?",
+  "registered_on": "2026-10-29",
+  "hypothesis": "User request (29 Oct 2026): train with the richer FotMob data, FotMob xG and xGOT ratings first. xG predicts future performance better than results (grade B, docs/domain_knowledge.md section 2), but b2-05 found an Understat xG Elo adds nothing to the odds Elo (-0.0006 [-0.0026, +0.0014]), while b2-16 found a shots-on-target Elo adds a little (-0.0013 [-0.0025, -0.0001]) and became production. xG on target (xGOT) prices where a shot was placed, which neither xG nor shot counts carry, so it is the more plausible addition. A gain is uncertain and likely small, and the short window makes it hard to detect.",
+  "method": "experiments/b2_fotmob.py. Inputs: FotMob's own team xG and xGOT per match (team statistics, period All), frozen in data/phase_b/b2/fotmob_xg.csv for every harness match of 2020/21-2025/26 (2,280; xGOT missing for 12) and hashed by the harness. Ratings: src/models/ratings.target_elo moved toward each played match's xG-implied expected score (P(H) + P(D)/2, independent Poisson goals with the FotMob values as rates), starting level in 2020/21 (warm-up); a match missing either side's value does not update. Settings chosen before registration on 2021/22 only (logit trained on 2020/21) by experiments/b2_tune_fotmob_elo.py: xG k 40, xGOT k 20, home 0 for both (experiments/b2/results/b2-17-fotmob-elo-tuning.json; the xGOT k grid was widened down to 5 because k 20 sat at its lower edge, and 20 stayed best; home 0 is the lower edge, as for the odds and shots-on-target Elos). Candidates, all the production score model (Poisson GLMs for home and away goals with fitted diagonal inflation) trained from 2021/22 to the previous season: odds_sot_fm_xg_elo_poisson on odds_elo_diff + sot_elo_diff + fm_xg_elo_diff; odds_sot_fm_xgot_elo_poisson on odds_elo_diff + sot_elo_diff + fm_xgot_elo_diff; fm_xg_elo_poisson and fm_xgot_elo_poisson on the FotMob rating alone. Primary reference odds_sot_elo_poisson_from_2021 is the production covariates (odds_elo_diff + sot_elo_diff) trained on the same 2021/22+ window, so the comparison isolates the FotMob rating. Nothing else is tuned. Causality of the FotMob values, which the leak probe does not overwrite, is checked by tests/test_b2_fotmob.py. Before registration each forecaster was run once on 2022/23 to check complete, normalised, bit-reproducible output (about 16 s per fit); no score was computed.",
+  "candidates": [
+    "odds_sot_fm_xg_elo_poisson",
+    "odds_sot_fm_xgot_elo_poisson",
+    "fm_xg_elo_poisson",
+    "fm_xgot_elo_poisson"
+  ],
+  "references": [
+    "odds_sot_elo_poisson_from_2021",
+    "odds_elo_poisson_sot_elo",
+    "b365_preclosing_proportional"
+  ],
+  "primary_comparison": [
+    ["odds_sot_fm_xg_elo_poisson", "odds_sot_elo_poisson_from_2021"],
+    ["odds_sot_fm_xgot_elo_poisson", "odds_sot_elo_poisson_from_2021"]
+  ],
+  "development_seasons": ["2022-2023", "2023-2024", "2024-2025"],
+  "development_seasons_rationale": "FotMob xG starts in 2020/21 (rating warm-up) and 2021/22 was the tuning target and the first training season, so development starts in 2022/23: 3 folds, 1,140 matches.",
+  "retrospective_season": "2025-2026",
+  "primary_metric": "log_loss",
+  "secondary_metrics": ["rps"],
+  "decision_rule": "Primary, per candidate: pooled development log-loss difference odds_sot_fm_xg_elo_poisson minus odds_sot_elo_poisson_from_2021, and odds_sot_fm_xgot_elo_poisson minus odds_sot_elo_poisson_from_2021. A candidate is proposed for production (a separate step agreed with the user: live FotMob ratings, refit, benchmark rerun) only if its CI lies entirely below zero and its point estimate against odds_elo_poisson_sot_elo (the production model, trained from 2007/08) is also below zero, since adopting it would shorten production's training window. If both qualify, the one with the lower pooled log loss. Otherwise production is unchanged. Secondary (descriptive): fm_xg_elo_poisson and fm_xgot_elo_poisson minus odds_sot_elo_poisson_from_2021 and against each other; every candidate minus odds_elo_poisson_sot_elo and b365_preclosing_proportional. The 2025/26 retrospective is descriptive only.",
+  "limitations": "Three development folds (1,140 matches), so CIs are wide and a small effect may go undetected. Settings chosen on a single season whose logit trained on the rating's warm-up season. Two unadjusted primary comparisons (at most about a 5% chance, 1 - 0.975^2, that either CI lies below zero by luck). FotMob does not publish its xG model, and its team xG differs from the sum of shot xG in about 21% of matches. 2020/21, the warm-up, was played without crowds. Registered after b2-02 to b2-16 found little that adds to the odds Elo, and after the FotMob explorer work inspected match xG values (no outcomes were scored against forecasts).",
+  "leak_probe": true,
+  "extra_comparisons": [
+    ["fm_xg_elo_poisson", "fm_xgot_elo_poisson"],
+    ["fm_xg_elo_poisson", "odds_sot_elo_poisson_from_2021"],
+    ["fm_xgot_elo_poisson", "odds_sot_elo_poisson_from_2021"]
+  ]
+}
