@@ -1,6 +1,6 @@
 /** Explorer tab identity, kept apart from the explorer so the shell can route without loading charts. */
-export type ExplorerTab = 'clubs' | 'players' | 'matches' | 'lab' | 'sources';
-export const EXPLORER_TABS: ExplorerTab[] = ['clubs', 'players', 'matches', 'lab', 'sources'];
+export type ExplorerTab = 'clubs' | 'players' | 'matches' | 'match' | 'shots' | 'profiles' | 'lab' | 'sources';
+export const EXPLORER_TABS: ExplorerTab[] = ['clubs', 'players', 'matches', 'match', 'shots', 'profiles', 'lab', 'sources'];
 // Older shared links used ?explorer=<mode>.
 const LEGACY: Record<string, ExplorerTab> = { teams: 'clubs', league: 'clubs', players: 'players', matches: 'matches', advanced: 'lab', coverage: 'sources', demo: 'sources' };
 

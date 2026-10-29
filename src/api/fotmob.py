@@ -261,12 +261,15 @@ def person(person_id: int):
 
 
 @router.get("/teams/{team_id}")
-def team(team_id: int, season: int = Query(...)):
+def team(team_id: int, season: int | None = None):
+    """A club's season; without a season, its latest Premier League season."""
     d = data()
     if team_id not in d["teams"].index:
         raise HTTPException(404, "No FotMob team with that id")
     m = d["matches"]
-    games = m[m.season.eq(season) & (m.home_team_id.eq(team_id) | m.away_team_id.eq(team_id))]
+    played = m[m.home_team_id.eq(team_id) | m.away_team_id.eq(team_id)]
+    season = int(played.season.max()) if season is None else season
+    games = played[played.season.eq(season)]
     if games.empty:
         raise HTTPException(404, "That team has no league matches in that season")
     home = games.home_team_id.eq(team_id)
@@ -287,7 +290,7 @@ def team(team_id: int, season: int = Query(...)):
     squad["rating"] = squad.rating.round(2)
     spells = records(d["coach_spells"][d["coach_spells"].team_id.eq(team_id)])
     return {"team": team_ref(d, team_id), "season": season, "season_label": season_label(season),
-            "seasons": sorted({int(s) for s in m[m.home_team_id.eq(team_id) | m.away_team_id.eq(team_id)].season}, reverse=True),
+            "seasons": sorted({int(s) for s in played.season}, reverse=True),
             "matches": [{**r, "opponent": team_ref(d, r["opponent_id"])} for r in records(
                 games[["match_id", "date", "venue", "opponent_id", "goals_for", "goals_against", "xg_for", "xg_against", "coach"]])],
             "shots_for": records(shots_for[SHOT_COLS]), "shots_against": records(shots_against[SHOT_COLS]),

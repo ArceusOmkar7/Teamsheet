@@ -98,3 +98,9 @@ def test_people_search_and_player_profile(client):
     p = client.get("/api/explorer/fotmob/people/100").json()
     assert p["seasons"][0]["goals"] == 2 and p["seasons"][0]["xg"] == 0.9 and p["seasons"][0]["rating"] == 7.5
     assert len(p["shots"]) == 3
+
+
+def test_team_page_defaults_to_the_latest_season(client):
+    t = client.get("/api/explorer/fotmob/teams/10").json()
+    assert t["season"] == 2021 and t["seasons"] == [2021]
+    assert client.get("/api/explorer/fotmob/teams/10", params={"season": 2001}).status_code == 404
