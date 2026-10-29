@@ -108,3 +108,26 @@ def test_player_crosswalk_links_opta_id_to_fpl_code():
     assert out.loc[100, "fpl_id"] == "FPL_1" and out.loc[100, "understat_id"] == "UND_7"
     assert pd.isna(out.loc[200, "fpl_id"])
     assert 0 not in out.index and 300 not in out.index  # placeholder id and ambiguous person
+
+
+def test_parse_events_keeps_goals_and_cards_not_shootouts():
+    props = {"content": {"matchFacts": {"events": {"events": [
+        {"type": "Goal", "time": 45, "overloadTime": 1, "isHome": True, "player": {"id": 5, "name": "A"},
+         "homeScore": 1, "awayScore": 0, "ownGoal": None},
+        {"type": "Card", "time": 65, "isHome": False, "playerId": 6, "nameStr": "B", "card": "Yellow", "player": {}},
+        {"type": "Substitution", "time": 70},
+        {"type": "Goal", "time": 120, "isPenaltyShootoutEvent": True, "player": {"id": 7}}]}}}}
+    rows = ft.parse_events(9, props)
+    assert [(r["type"], r["person_id"], r["side"]) for r in rows] == [("goal", 5, "home"), ("card", 6, "away")]
+    assert rows[0]["added"] == 1 and rows[1]["card"] == "Yellow" and rows[1]["name"] == "B"
+
+
+def test_build_teams_maps_fotmob_ids_to_codes_and_latest_names():
+    fotmob = pd.DataFrame({"kickoff_utc": ["2011-08-13", "2021-08-14"], "home_team_id": [8602, 8602],
+                           "home_team": ["Wolverhampton", "Wolverhampton Wanderers"],
+                           "away_team_id": [9825, 9825], "away_team": ["Arsenal", "Arsenal"]})
+    cw = pd.DataFrame({"home_team_id": [8602, 8602], "fd_home_team": ["Wolves", "Wolves"],
+                       "away_team_id": [9825, 9825], "fd_away_team": ["Arsenal", "Arsenal"]})
+    out = ft.build_teams(fotmob, cw).set_index("team_id")
+    assert out.loc[8602, "name"] == "Wolverhampton Wanderers" and out.loc[8602, "team_code"] == "WOL"
+    assert out.loc[9825, "team_code"] == "ARS"
