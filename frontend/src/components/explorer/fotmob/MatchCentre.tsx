@@ -6,6 +6,7 @@ import { useQuery, useParam, shortDate, qs } from '../data';
 import { ChartFrame, Segmented, Empty, ValueTable, Tip, AXIS, GRID, LegendKey } from '../charts';
 import { Field } from '../controls';
 import { KitStrip, ErrorNote, LoadingNote } from '../../ui';
+import { PersonPhoto } from '../../Identity';
 import { pairColours, inkOn } from '../../../utils/teamUtils';
 import { Pitch, fullPt, ShotLayer, ShotDetail, ShotLegend } from './Pitch';
 import type { FmOptions, MatchDetail, MatchRow, LineupPlayer, TeamStat } from './types';
@@ -94,7 +95,10 @@ function Header({ m, home, away, open }: { m: MatchDetail; home: string; away: s
         className={`inline-flex max-w-full items-center gap-2.5 text-left hover:underline ${right ? 'flex-row-reverse' : ''}`}>
         <KitStrip club={s.code ?? undefined} /><span className="truncate text-lg font-semibold tracking-heading text-ink sm:text-xl">{s.name}</span>
       </button>
-      <p className="mt-1 text-xs text-ink-3">{s.coach ? `Coach ${s.coach.name}` : 'Coach not recorded'}{s.formation ? ` · ${s.formation}` : ''}</p>
+      <div className={`mt-2 flex items-center gap-2 ${right ? 'flex-row-reverse' : ''}`}>
+        <PersonPhoto id={s.coach?.person_id ? `FM_${s.coach.person_id}` : null} className="h-8 w-8" />
+        <p className="text-xs text-ink-3">{s.coach ? `Manager ${s.coach.name}` : 'Manager not recorded'}{s.formation ? ` · ${s.formation}` : ''}</p>
+      </div>
       <span className="mt-2 block h-1 w-10 rounded-full" style={{ backgroundColor: c, marginLeft: right ? 'auto' : undefined }} />
     </div>
   );
@@ -271,7 +275,7 @@ function Lineups({ m, home, away, open }: { m: MatchDetail; home: string; away: 
               {s.subs.map((p) => (
                 <li key={`${p.person_id}-${p.name}`}>
                   <button type="button" onClick={() => setSelected(p.person_id)} className={`flex w-full items-center justify-between gap-3 py-2 text-left text-sm hover:bg-wash/60 ${p.sub_in_minute == null ? 'text-ink-3' : 'text-ink'}`}>
-                    <span className="truncate"><span className="num mr-2 inline-block w-5 text-ink-3">{p.shirt}</span>{p.name}</span>
+                    <span className="flex min-w-0 items-center gap-2"><PersonPhoto id={p.person_id ? `FM_${p.person_id}` : null} className="h-7 w-7" /><span className="truncate"><span className="num mr-2 inline-block w-5 text-ink-3">{p.shirt}</span>{p.name}</span></span>
                     <span className="num shrink-0 text-xs text-ink-3">{p.sub_in_minute != null ? `on ${p.sub_in_minute}′` : 'unused'}{p.rating ? ` · ${p.rating.toFixed(1)}` : ''}</span>
                   </button>
                 </li>
@@ -294,7 +298,7 @@ function PlayerCard({ p, colour, team, open }: { p: LineupPlayer; colour: string
   return (
     <div className="unfold mt-4 max-w-md rounded-xl bg-paper p-4 ring-1 ring-line">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-medium text-ink">{p.name}</p>
+        <span className="flex items-center gap-3"><PersonPhoto id={p.person_id ? `FM_${p.person_id}` : null} /><span className="font-medium text-ink">{p.name}</span></span>
         <span className="h-3 w-3 rounded-full" style={{ backgroundColor: colour }} aria-hidden="true" />
       </div>
       <dl className="mt-3 divide-y divide-line border-t border-line">

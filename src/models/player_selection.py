@@ -394,6 +394,8 @@ class SelectionProjector:
             if not frame.empty:
                 frame["name"] = frame.person_id.map({pid: p["name"] for pid, p in members.items()})
                 frame["role_group"] = frame.person_id.map({pid: position_role(p) for pid, p in members.items()})
+                frame["position_options"] = frame.person_id.map({pid: p.get("positionIdsDesc", "") for pid, p in members.items()})
+                frame["position_options_as_of"] = context["roster_as_of"]
                 for feature, role in [("is_gk", "GK"), ("is_mid", "CM"), ("is_forward", "ST")]:
                     frame[feature] = frame.role_group.eq(role).astype(int)
                 frame["is_def"] = frame.role_group.isin(["CB", "FB_WB"]).astype(int)

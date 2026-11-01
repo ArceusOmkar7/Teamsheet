@@ -1,18 +1,19 @@
 import React from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { getClubBranding } from '../utils/teamUtils';
+import { ClubBadge } from './Identity';
 
-/** A club's identity everywhere in the app: its two kit colours as a strip. */
+/** Source-linked badge, with the club's kit colours when the image is unavailable. */
 export const KitStrip: React.FC<{ club?: string; className?: string }> = ({ club, className = '' }) => {
   const b = getClubBranding(club);
   return (
-    <span
+    <ClubBadge club={club} className={className} fallback={<span
       aria-hidden="true"
-      className={`inline-flex h-3.5 w-2.5 shrink-0 overflow-hidden rounded-[3px] ring-1 ring-inset ring-black/10 ${className}`}
+      className="inline-flex h-3.5 w-2.5 shrink-0 overflow-hidden rounded-[3px] ring-1 ring-inset ring-black/10"
     >
       <span className="h-full w-1/2" style={{ backgroundColor: b.primaryColor }} />
       <span className="h-full w-1/2" style={{ backgroundColor: b.secondaryColor }} />
-    </span>
+    </span>} />
   );
 };
 

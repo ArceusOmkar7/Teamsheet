@@ -1,0 +1,37 @@
+{
+  "note": "Formation-constrained selection of XI only; learned weights, per-player probabilities and conditional projections unchanged.",
+  "artifact_sha256": "43c340c743c83c2756fee1fe344066e09599f0da53dd23bb6b146a67c8cde08b",
+  "layout_code_sha256": "7881d2bc0cb9b7f23a49c36f7aa669757ac4e65ba51ab510062402ad855cc7f0",
+  "evaluation": {
+    "2024": {
+      "team_matches": 757,
+      "team_matches_including_empty_pools": 760,
+      "positioned": 757,
+      "fallback": 0,
+      "broad_xi_recall": 0.798727032544734,
+      "formation_xi_recall": 0.7975261198510868,
+      "broad_recall_including_empty_pools": 0.7955741626794258,
+      "formation_recall_including_empty_pools": 0.794377990430622,
+      "recall_delta_95ci": [
+        -0.00299043062200957,
+        0.0005980861244019137
+      ]
+    },
+    "2025": {
+      "team_matches": 757,
+      "team_matches_including_empty_pools": 760,
+      "positioned": 757,
+      "fallback": 0,
+      "broad_xi_recall": 0.8011288579320284,
+      "formation_xi_recall": 0.8016092230094872,
+      "broad_recall_including_empty_pools": 0.7979665071770335,
+      "formation_recall_including_empty_pools": 0.7984449760765551,
+      "recall_delta_95ci": [
+        -0.0016746411483253589,
+        0.002631578947368421
+      ]
+    }
+  },
+  "live_layout_code_sha256": "9df1420c94fac494e57c9474e28b1f55ac16ff6e0b2cdb24ed3ffd43c5a61f81",
+  "live_position_note": "Fresh already-known FotMob roster position listings supplement prior starts for live forecasts only. Historical samples contain no roster position fields; the reported retrospective comparison uses prior starts only."
+}

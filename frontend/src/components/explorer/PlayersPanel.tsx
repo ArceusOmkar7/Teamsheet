@@ -9,7 +9,8 @@ import type { Options, QueryResult, Row } from './data';
 import { useQuery, useParam, qs, num, signed, seasonLabel, shortDate, STATS, PLAYER_STATS, ROLE_LABELS } from './data';
 import { ChartFrame, Tip, ValueTable, Segmented, LegendKey, Empty, AXIS, GRID, ANIM } from './charts';
 import { FilterBar, Field } from './controls';
-import { KitStrip, ErrorNote } from '../ui';
+import { ErrorNote } from '../ui';
+import { PersonPhoto } from '../Identity';
 import { getClubBranding, inkOn } from '../../utils/teamUtils';
 
 const PAGE = 25;
@@ -122,7 +123,7 @@ export function PlayersPanel({ options }: { options: Options | null }) {
                     <td className="num py-2.5 text-left text-ink-3">{offset + i + 1}</td>
                     <td className="py-2.5 text-left">
                       <button type="button" aria-expanded={isOpen} className="flex items-center gap-2.5 text-left">
-                        <KitStrip club={String(r.club ?? '')} />
+                        <PersonPhoto id={String(r.entity)} className="h-8 w-8" />
                         <span><span className="font-medium text-ink">{r.label}</span><span className="block text-xs text-ink-3">{name(r.club)} · {ROLE_LABELS[String(r.role)] ?? r.role ?? 'Role unknown'}</span></span>
                       </button>
                     </td>

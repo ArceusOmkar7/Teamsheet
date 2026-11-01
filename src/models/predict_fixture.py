@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 import torch
 from src.features.expected_xi import select_expected_xi
+from src.models.lineup_layout import position_lineup
 
 from src.utils.config import PROCESSED_DIR, MODELS_DIR
 from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
@@ -440,7 +441,7 @@ class FixturePredictor:
         }
 
     def _predict_team_players(self, team_code: str, match_id: str, as_of=None, opponent_code=None, eligibility_context=None) -> List[Dict[str, Any]]:
-        """Select the XI by starting probability; projections include nonappearance."""
+        """Select compatible formation slots by starting probability; include nonappearance."""
         if getattr(self, "player_projection_warning", None) or self.player_projector is None:
             return []
         cutoff = pd.Timestamp(as_of or pd.Timestamp.today()).strftime("%Y-%m-%d")
@@ -451,10 +452,20 @@ class FixturePredictor:
             eligibility_context.update(frame.attrs.get("eligibility", {}))
         if frame.empty:
             return []
-        top, _ = select_expected_xi(frame, sort_by=["p_start", "p_appear"])
+        ranked = frame.sort_values(["p_start", "p_appear", "player_id"], ascending=[False, False, True], kind="mergesort")
+        top, layout = position_lineup(ranked, self.player_projector.events, self.player_projector.teams.get(team_code), cutoff, choose=True)
+        if layout["status"] != "positioned":
+            top, _ = select_expected_xi(frame, sort_by=["p_start", "p_appear"])
+            top, layout = position_lineup(top, self.player_projector.events, self.player_projector.teams.get(team_code), cutoff)
+        if eligibility_context is not None:
+            eligibility_context["layout"] = layout
         return [{"player_id": r.player_id,
                  "name": r.name,
                  "role": r.role_group, "expected_minutes": int(round(r.pred_mins)),
+                 "position": r.position, "position_as_of": r.position_as_of,
+                 "lineup_position": r.lineup_position,
+                 "pitch_x": float(r.pitch_x) if pd.notna(r.pitch_x) else None,
+                 "pitch_y": float(r.pitch_y) if pd.notna(r.pitch_y) else None,
                  "starting_probability_pct": round(float(r.p_start) * 100, 1),
                  "appearance_probability_pct": round(float(r.p_appear) * 100, 1),
                  "projected_fantasy_score": round(float(r.pred_perf), 1) if pd.notna(r.pred_perf) else None,

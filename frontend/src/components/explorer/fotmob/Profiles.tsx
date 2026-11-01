@@ -7,6 +7,7 @@ import { useQuery, useParam, shortDate, euros } from '../data';
 import { ChartFrame, Empty, ValueTable, Tip, AXIS, GRID, LegendKey, Segmented } from '../charts';
 import { Field } from '../controls';
 import { KitStrip, ErrorNote, LoadingNote } from '../../ui';
+import { PersonPhoto } from '../../Identity';
 import { getClubBranding } from '../../../utils/teamUtils';
 import { Pitch, halfPt, ShotLayer, ShotDetail, ShotLegend } from './Pitch';
 import { Summary } from './ShotsPanel';
@@ -58,7 +59,7 @@ export function Profiles({ options, open }: { options: FmOptions; open: Open }) 
             <li key={h.person_id}>
               <button type="button" className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-wash/60"
                 onClick={() => { setPerson(String(h.person_id)); setTeam(''); setTyped(''); }}>
-                <span className="font-medium text-ink">{h.name}</span>
+                <span className="flex items-center gap-3"><PersonPhoto id={`FM_${h.person_id}`} className="h-8 w-8" /><span className="font-medium text-ink">{h.name}</span></span>
                 <span className="text-xs text-ink-3">{h.is_coach ? 'Coach' : `${position(h.position)} · ${h.appearances} matches`}{h.last_match ? ` · last ${shortDate(h.last_match)}` : ''}</span>
               </button>
             </li>
@@ -93,7 +94,7 @@ function PersonView({ id, open }: { id: string; open: Open }) {
     <div className="view-in space-y-12">
       <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
-          <h2 className="text-[2rem] font-semibold leading-[1.1] tracking-display text-ink sm:text-[2.5rem]">{p.name}</h2>
+          <div className="flex items-center gap-4"><PersonPhoto id={`FM_${id}`} className="h-20 w-20" /><h2 className="text-[2rem] font-semibold leading-[1.1] tracking-display text-ink sm:text-[2.5rem]">{p.name}</h2></div>
           <p className="mt-2 text-[15px] text-ink-3">{p.is_coach ? 'Coach' : position(p.position)}{p.country ? ` · ${p.country}` : ''}</p>
         </div>
         <ProofRows rows={[
@@ -341,7 +342,7 @@ function TeamView({ id, season, setSeason, open }: { id: string; season: string;
             <tbody>
               {t.squad.map((p) => (
                 <tr key={p.person_id} className="border-b border-line/70 text-right">
-                  <td className="py-2.5 text-left"><button type="button" className="text-ink hover:underline" onClick={() => open('profiles', { person: p.person_id })}>{p.name}</button></td>
+                  <td className="py-2.5 text-left"><button type="button" className="inline-flex items-center gap-2 text-ink hover:underline" onClick={() => open('profiles', { person: p.person_id })}><PersonPhoto id={`FM_${p.person_id}`} className="h-7 w-7" />{p.name}</button></td>
                   <td className="num py-2.5">{p.appearances}</td><td className="num py-2.5">{Math.round(p.minutes).toLocaleString()}</td>
                   <td className="num py-2.5">{p.goals ?? '–'}</td><td className="num py-2.5">{p.assists ?? '–'}</td>
                   <td className="num py-2.5">{p.xg != null ? p.xg.toFixed(1) : '–'}</td><td className="num py-2.5">{p.rating != null ? p.rating.toFixed(2) : '–'}</td>

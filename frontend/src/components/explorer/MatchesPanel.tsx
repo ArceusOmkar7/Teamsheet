@@ -6,6 +6,7 @@ import { useQuery, useParam, qs, num, pct, shortDate } from './data';
 import { Segmented, Empty } from './charts';
 import { FilterBar, Field } from './controls';
 import { KitStrip, ErrorNote } from '../ui';
+import { Managers } from '../Identity';
 import { getClubBranding, pairColours } from '../../utils/teamUtils';
 
 const PAGE = 30;
@@ -142,6 +143,7 @@ function MatchSheet({ m, name }: { m: Row; name: (c: unknown) => string }) {
   ].filter(([, v]) => v != null && v !== '') as [string, React.ReactNode][];
   return (
     <div className="grid gap-8 px-1 lg:grid-cols-2">
+      <div className="lg:col-span-2"><Managers home={String(m.home_team_id)} away={String(m.away_team_id)} date={String(m.date)} /></div>
       <div>
         <h4 className="text-sm font-medium text-ink">Match statistics</h4>
         {stats.length ? (

@@ -29,6 +29,11 @@ export interface PlayerProjection {
   player_id: string | number;
   name: string;
   role: string;
+  position?: string | null;
+  position_as_of?: string | null;
+  lineup_position?: string | null;
+  pitch_x?: number | null;
+  pitch_y?: number | null;
   expected_minutes: number;
   starting_probability_pct?: number | null;
   appearance_probability_pct?: number | null;
@@ -127,6 +132,7 @@ export interface PredictionResult {
     forecast_date: string;
     historical: boolean;
     roster_as_of?: string | null;
+    layout?: { status: string; formation: string | null; source_date: string | null; source_match_id: number | null; note: string };
     availability_as_of?: string | null;
     excluded: { person_id: number; name: string; reason: string }[];
     notes: string[];

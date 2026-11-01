@@ -4,6 +4,7 @@ import { inkOn, pairColours } from '../utils/teamUtils';
 import { CircleHelp, TriangleAlert, X } from 'lucide-react';
 import { KitStrip, Section, SectionTitle } from './ui';
 import { fmtSigned } from '../utils/format';
+import { Managers, PersonPhoto } from './Identity';
 
 interface PredictionCardProps {
   prediction: PredictionResult;
@@ -29,34 +30,12 @@ const PitchMarkings = React.memo(() => (
 ));
 PitchMarkings.displayName = 'PitchMarkings';
 
-// Lays players out by their listed role; positions are a diagram, not tracking data.
-type Line = 'gk' | 'def' | 'mid' | 'fwd';
-const lineOf = (role: string): Line => {
-  const r = (role || '').toUpperCase();
-  if (r.includes('GK')) return 'gk';
-  if (r.includes('CB') || r.includes('FB') || r.includes('WB') || r.includes('DEF')) return 'def';
-  if (r.includes('DM') || r.includes('CM') || r.includes('AM') || r.includes('MID')) return 'mid';
-  return 'fwd';
-};
-const LINE_X: Record<Line, number> = { gk: 5, def: 17, mid: 31, fwd: 43 };
-
-/** Spread each line's players evenly down the pitch, so nobody stacks on a teammate. */
-function layoutSide(players: PlayerProjection[], isHome: boolean) {
-  const byLine = new Map<Line, number[]>();
-  players.forEach((p, i) => {
-    const l = lineOf(p.role);
-    byLine.set(l, [...(byLine.get(l) ?? []), i]);
-  });
-  const pos: { x: number; y: number }[] = [];
-  byLine.forEach((idxs, l) => {
-    idxs.forEach((pi, k) => {
-      const y = (100 * (k + 1)) / (idxs.length + 1);
-      const x = LINE_X[l];
-      pos[pi] = { x: isHome ? x : 100 - x, y };
-    });
-  });
-  return pos;
-}
+// FotMob coordinates are relative to a team's own half. Rotate the away side 180°.
+const hasLayout = (players: PlayerProjection[]) => players.length === 11 && players.every((p) =>
+  p.pitch_x != null && p.pitch_y != null && p.lineup_position &&
+  Number.isFinite(p.pitch_x) && Number.isFinite(p.pitch_y) &&
+  p.pitch_x >= 0 && p.pitch_x <= 1 && p.pitch_y >= 0 && p.pitch_y <= 1);
+const playerPosition = (player: PlayerProjection) => player.lineup_position ?? player.position ?? player.role;
 
 interface PitchProps {
   homePlayers: PlayerProjection[];
@@ -69,9 +48,10 @@ interface PitchProps {
 
 const Pitch = React.memo<PitchProps>(({ homePlayers, awayPlayers, homeColor, awayColor, selected, onSelect }) => {
   const renderSide = (players: PlayerProjection[], isHome: boolean, color: string) => {
-    const layout = layoutSide(players, isHome);
+    if (!hasLayout(players)) return <p className="absolute top-1/2 w-2/5 -translate-y-1/2 text-center text-xs text-ink-3" style={{ left: isHome ? '5%' : '55%' }}>Formation layout unavailable</p>;
     return players.map((player, idx) => {
-      const pos = layout[idx];
+      const x = player.pitch_x! * 50;
+      const y = player.pitch_y! * 100;
       const isSelected = selected?.name === player.name;
       const dimmed = selected !== null && !isSelected;
       return (
@@ -80,11 +60,11 @@ const Pitch = React.memo<PitchProps>(({ homePlayers, awayPlayers, homeColor, awa
           type="button"
           onClick={() => onSelect(isSelected ? null : player)}
           aria-pressed={isSelected}
-          aria-label={`${player.name}, ${roleLabel(player.role)}`}
+          aria-label={`${player.name}, ${roleLabel(playerPosition(player))}`}
           className={`group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-opacity duration-200 ${
             dimmed ? 'opacity-30 hover:opacity-80' : 'opacity-100'
           }`}
-          style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+          style={{ left: `${isHome ? x : 100 - x}%`, top: `${isHome ? y : 100 - y}%` }}
         >
           <span
             className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-semibold ring-2 transition-transform duration-200 ease-out group-hover:scale-110 sm:h-8 sm:w-8 ${
@@ -92,10 +72,11 @@ const Pitch = React.memo<PitchProps>(({ homePlayers, awayPlayers, homeColor, awa
             }`}
             style={{ backgroundColor: color, color: inkOn(color) }}
           >
-            {player.role.slice(0, 2)}
+            <PersonPhoto id={player.player_id} className="h-full w-full" />
           </span>
-          <span className="mt-1 hidden whitespace-nowrap text-[11px] font-medium text-ink-2 sm:block">
-            {player.name.split(' ').pop()}
+          <span className="mt-1 text-[9px] font-medium text-ink-2 sm:text-[10px]">{player.lineup_position}</span>
+          <span className="hidden whitespace-nowrap text-[11px] font-medium text-ink-2 sm:block">
+            {player.name.split(' ').slice(player.name.includes('van ') ? -2 : -1).join(' ')}
           </span>
         </button>
       );
@@ -115,6 +96,8 @@ Pitch.displayName = 'Pitch';
 const ROLE_LABELS: Record<string, string> = {
   GK: 'Goalkeeper', CB: 'Centre-back', FB_WB: 'Full-back', DM: 'Defensive mid', CM: 'Central mid',
   AM_WING: 'Attacking mid / winger', ST_CF: 'Striker',
+  RB: 'Right-back', LB: 'Left-back', RWB: 'Right wing-back', LWB: 'Left wing-back',
+  AM: 'Attacking mid', RW: 'Right winger', LW: 'Left winger', RM: 'Right mid', LM: 'Left mid', ST: 'Striker',
 };
 const roleLabel = (r: string) => ROLE_LABELS[r] ?? r.replace(/_/g, ' ');
 
@@ -149,7 +132,7 @@ function MetricHeading({ label, explanation }: { label: string; explanation: str
 }
 
 const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, selected, onSelect }) => (
-  <div>
+  <div className="min-w-0">
     <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-ink">
       <KitStrip club={teamCode} />
       {teamName}
@@ -157,6 +140,7 @@ const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, s
     {players.length === 0 ? (
       <p className="border-t border-line py-4 text-sm text-ink-3">No player projections returned for this side.</p>
     ) : (
+      <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-line text-left">
@@ -188,18 +172,18 @@ const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, s
                 <td className="py-2.5 pr-2">
                   <button
                     type="button"
-                    className={`text-left ${isSelected ? 'font-medium text-ink' : 'text-ink'}`}
+                    className={`inline-flex items-center gap-2 text-left ${isSelected ? 'font-medium text-ink' : 'text-ink'}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       onSelect(isSelected ? null : p);
                     }}
                   >
-                    {p.name}
+                    <PersonPhoto id={p.player_id} className="h-7 w-7" />{p.name}
                   </button>
                   {p.history_as_of ? <div className="mt-1 text-xs text-ink-3">History through {p.history_as_of}</div> : null}
                   {p.starting_probability_pct != null ? <div className="mt-1 text-xs text-ink-3">Starts {playerValue(p.starting_probability_pct, 0, '%')} · Appears {playerValue(p.appearance_probability_pct, 0, '%')}</div> : null}
                 </td>
-                <td className="py-2.5 text-ink-3">{roleLabel(p.role)}</td>
+                <td className="py-2.5 text-ink-3" title={p.position_as_of ? `Position recorded ${p.position_as_of}` : undefined}>{roleLabel(playerPosition(p))}</td>
                 <td className="num py-2.5 text-right text-ink-2">{p.expected_minutes}</td>
                 <td className="num py-2.5 text-right font-medium text-ink">{playerValue(p.projected_impact_score ?? p.projected_fantasy_score)}</td>
                 <td className="num py-2.5 text-right text-ink-2">{playerValue(p.goal_involvement_pct, 0, '%')}</td>
@@ -208,6 +192,7 @@ const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, s
           })}
         </tbody>
       </table>
+      </div>
     )}
   </div>
 ));
@@ -289,6 +274,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
         </p>
       ) : null}
 
+      <div className="mb-8"><Managers home={fixture.home_team_code} away={fixture.away_team_code} date={fixture.date} /></div>
       {/* Claim | proof */}
       <div className="grid grid-cols-1 gap-12 pb-12 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-7">
@@ -427,7 +413,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
       <Section className="pb-4">
         <SectionTitle title="Player impact">
           {hasPlayerProjections
-            ? "Up to eleven players per side, ranked by starting probability with position constraints. Positions follow past roles. The pitch does not show a predicted formation or confirmed line-up."
+            ? "Starting probabilities select eleven players within compatible positions in a recent FotMob formation. The shape is based on past lineups; it is not a confirmed or independently predicted formation."
             : 'Player projections unavailable'}
         </SectionTitle>
 
@@ -469,14 +455,25 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
 
         {hasPlayerProjections ? (
           <>
-        <Pitch
+        <div className="mb-4 grid gap-4 sm:grid-cols-2">
+          {(['home', 'away'] as const).map((side) => {
+            const layout = prediction.player_eligibility?.[side]?.layout;
+            return <div key={side}>
+              <h3 className="text-sm font-medium text-ink">{side === 'home' ? homeName : awayName}{layout?.formation ? ` · ${layout.formation}` : ''}</h3>
+              <p className="mt-1 text-xs text-ink-3">{layout?.status === 'positioned'
+                ? `Layout based on the formation recorded ${layout.source_date}. Positions use prior lineups and verified squad listings.`
+                : layout?.note ?? 'No sourced formation layout in this forecast. Refresh predictions to load position evidence.'}</p>
+            </div>;
+          })}
+        </div>
+        {hasLayout(homePlayers) || hasLayout(awayPlayers) ? <Pitch
           homePlayers={homePlayers}
           awayPlayers={awayPlayers}
           homeColor={homeColor}
           awayColor={awayColor}
           selected={selected}
           onSelect={handleSelect}
-        />
+        /> : null}
 
         {/* Selected player expands in place */}
         <div
@@ -488,10 +485,11 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
           <div className="overflow-hidden">
             {selected ? (
               <div className="mt-4 flex flex-wrap items-center gap-x-10 gap-y-3 rounded-xl border border-line bg-paper px-5 py-4">
+                <PersonPhoto id={selected.player_id} className="h-14 w-14" />
                 <div className="min-w-[160px]">
                   <div className="font-medium text-ink">{selected.name}</div>
                   <div className="text-sm text-ink-3">
-                    {roleLabel(selected.role)} · {selectedSide}
+                    {roleLabel(playerPosition(selected))} · {selectedSide}
                   </div>
                 </div>
                 {[

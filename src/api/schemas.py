@@ -39,6 +39,11 @@ class PlayerProjection(BaseModel):
     player_id: Any
     name: str
     role: str
+    position: Optional[str] = None
+    position_as_of: Optional[str] = None
+    lineup_position: Optional[str] = None
+    pitch_x: Optional[float] = Field(None, ge=0, le=1)
+    pitch_y: Optional[float] = Field(None, ge=0, le=1)
     expected_minutes: int
     starting_probability_pct: Optional[float] = None
     appearance_probability_pct: Optional[float] = None
