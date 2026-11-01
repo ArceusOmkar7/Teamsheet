@@ -71,7 +71,8 @@ export type TeamPage = {
 };
 export type ShotColumns = {
   season: number; matched: number; truncated: boolean; summary: ShotSummary;
-  columns: { x: number[]; y: number[]; xg: (number | null)[]; outcome: Outcome[]; situation: string[]; shot_type: string[];
+  columns: { x: number[]; y: number[]; xg: (number | null)[]; goal_crossed_y: (number | null)[]; goal_crossed_z: (number | null)[];
+    outcome: Outcome[]; situation: string[]; shot_type: string[];
     player_id: (number | null)[]; player: (string | null)[]; team_id: number[]; match_id: number[]; minute: number[] };
 };
 

@@ -87,6 +87,7 @@ def test_team_page_splits_shots_for_and_against(client):
 def test_shot_explorer_filters_and_returns_columns(client):
     r = client.get("/api/explorer/fotmob/shots", params={"season": 2021, "situation": "Penalty"}).json()
     assert r["matched"] == 1 and r["columns"]["xg"] == [0.3] and r["columns"]["minute"] == [5]
+    assert r["columns"]["goal_crossed_y"] == [34.0] and r["columns"]["goal_crossed_z"] == [1.0]
     against = client.get("/api/explorer/fotmob/shots", params={"season": 2021, "team": 20, "against": True}).json()
     assert against["matched"] == 3
 

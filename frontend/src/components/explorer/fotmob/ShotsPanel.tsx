@@ -21,7 +21,7 @@ function toShots(c: ShotColumns['columns'], season: number): Shot[] {
     match_id: c.match_id[i], date: '', season, teamId: c.team_id[i], playerId: c.player_id[i], playerName: c.player[i],
     min: c.minute[i], minAdded: null, period: '', x, y: c.y[i], expectedGoals: c.xg[i], expectedGoalsOnTarget: null,
     outcome: c.outcome[i], shotType: c.shot_type[i], situation: c.situation[i], isFromInsideBox: false,
-    goalCrossedY: null, goalCrossedZ: null,
+    goalCrossedY: c.goal_crossed_y[i], goalCrossedZ: c.goal_crossed_z[i],
   }));
 }
 

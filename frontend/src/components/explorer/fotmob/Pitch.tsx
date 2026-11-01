@@ -63,6 +63,21 @@ export function Pitch({ full = false, children, label, className = '' }: { full?
 
 export const shotRadius = (xg: number | null) => 0.45 + 1.5 * Math.sqrt(Math.max(0, xg ?? 0));
 
+/** Straight top-down projection from the selected shot to its recorded goal-line crossing. */
+function ShotTrajectory({ shot, pt, colour, flip }: { shot: Shot; pt: Pt; colour: string; flip: boolean }) {
+  if (shot.goalCrossedY == null) return null;
+  const [x1, y1] = pt(flip ? 105 - shot.x : shot.x, flip ? 68 - shot.y : shot.y);
+  const [x2, y2] = pt(flip ? 0 : 105, flip ? 68 - shot.goalCrossedY : shot.goalCrossedY);
+  return (
+    <g aria-hidden="true">
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={colour} strokeWidth={0.35}
+        strokeDasharray="1 0.7" strokeLinecap="round" opacity={0.8} />
+      <circle cx={x2} cy={y2} r={0.55} fill="#FFFFFF" stroke={colour} strokeWidth={0.28} />
+      <circle cx={x2} cy={y2} r={0.16} fill={colour} />
+    </g>
+  );
+}
+
 /** Shots as discs sized by xG: a goal is filled, anything else is a ring. Selecting one recedes the rest. */
 export function ShotLayer({ shots, pt, colour, mirror, selected, onSelect }: {
   shots: Shot[]; pt: Pt; colour: (s: Shot) => string; mirror?: (s: Shot) => boolean;
@@ -70,8 +85,10 @@ export function ShotLayer({ shots, pt, colour, mirror, selected, onSelect }: {
 }) {
   // Goals are drawn last so a miss never hides one.
   const order = shots.map((_, i) => i).sort((a, b) => Number(shots[a].outcome === 'Goal') - Number(shots[b].outcome === 'Goal'));
+  const activeShot = selected == null ? null : shots[selected];
   return (
     <g>
+      {activeShot ? <ShotTrajectory shot={activeShot} pt={pt} colour={colour(activeShot)} flip={mirror?.(activeShot) ?? false} /> : null}
       {order.map((i) => {
         const s = shots[i];
         const flip = mirror?.(s) ?? false;
@@ -167,6 +184,7 @@ export function ShotDetail({ shot, colour, team, onOpenPlayer, onOpenMatch }: {
       <dl className="mt-3 divide-y divide-line border-t border-line">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2 text-sm"><dt className="text-ink-3">{k}</dt><dd className="num font-medium text-ink">{v}</dd></div>)}
       </dl>
+      {shot.goalCrossedY != null ? <p className="mt-3 text-xs leading-relaxed text-ink-3">The dashed line is a straight top-down projection to the recorded goal-line crossing. The goal view shows its height.</p> : null}
       {shot.goalCrossedY != null ? <div className="mt-3"><p className="mb-1.5 text-xs text-ink-3">Where it crossed the goal line</p><GoalMouth shot={shot} colour={colour} /></div> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         {onOpenPlayer && shot.playerId ? <button type="button" className="btn-secondary py-1.5 text-xs" onClick={() => onOpenPlayer(shot.playerId!)}>Player profile</button> : null}

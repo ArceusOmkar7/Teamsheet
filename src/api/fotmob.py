@@ -327,7 +327,8 @@ def shot_explorer(season: int = Query(...), team: int | None = None, against: bo
         s = s[s.outcome.eq(outcome_filter)]
     # Columnar and rounded: a full season is ~10k shots, so row objects would be several MB.
     top = s.head(SHOT_LIMIT)
-    columns = {"x": top.x.round(1), "y": top.y.round(1), "xg": top.expectedGoals.round(3), "outcome": top.outcome,
+    columns = {"x": top.x.round(1), "y": top.y.round(1), "xg": top.expectedGoals.round(3),
+               "goal_crossed_y": top.goalCrossedY.round(2), "goal_crossed_z": top.goalCrossedZ.round(2), "outcome": top.outcome,
                "situation": top.situation, "shot_type": top.shotType, "player_id": top.playerId,
                "player": top.playerName, "team_id": top.teamId, "match_id": top.match_id, "minute": top["min"]}
     return {"season": season, "matched": int(len(s)), "truncated": bool(len(s) > SHOT_LIMIT),
