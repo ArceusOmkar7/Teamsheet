@@ -42,7 +42,8 @@ def test_predict_by_match_id(predictor):
     
     for p in players["home_players"] + players["away_players"]:
         assert 0 <= p["expected_minutes"] <= 90
-        assert 0.0 <= p["goal_involvement_pct"] <= 100.0
+        assert p["goal_involvement_pct"] is None or 0.0 <= p["goal_involvement_pct"] <= 100.0
+        assert 0 <= p["starting_probability_pct"] <= p["appearance_probability_pct"] <= 100
 
 def test_predict_fixture_custom_teams(predictor):
     """Verifies prediction for arbitrary team names (e.g. Manchester City vs Liverpool)."""

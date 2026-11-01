@@ -60,11 +60,13 @@ def test_squad_spells_split_on_transfer_and_open_spell_from_snapshot():
 
 
 @pytest.mark.skipif(not (PROCESSED_DIR / "squad_membership.csv").exists(), reason="crosswalk not built")
-def test_predicted_squads_only_contain_current_club_players():
+def test_live_predicted_squads_use_verified_rosters_and_exclude_absences():
     from src.models.predict_fixture import FixturePredictor
     p = FixturePredictor()
-    open_spells = p.squads_df[p.squads_df["to_date"].isna()]
-    current = dict(zip(open_spells["player_id"], open_spells["team_id"]))
-    for team in sorted(set(open_spells["team_id"])):
+    projector = p.player_projector
+    for team, fotmob_team in projector.teams.items():
+        members, blocked, _ = projector.eligibility.resolve(
+            int(fotmob_team), pd.Timestamp.today().strftime("%Y-%m-%d"), pd.Timestamp.now(tz="UTC"), True)
         for player in p._predict_team_players(team, "__future_fixture__"):
-            assert current.get(player["player_id"]) == team, (team, player["name"])
+            pid = int(player["player_id"].removeprefix("FM_"))
+            assert pid in members and pid not in blocked, (team, player["name"])

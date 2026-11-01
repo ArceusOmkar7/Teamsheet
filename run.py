@@ -11,7 +11,7 @@ Steps (each a subprocess with the project's .venv Python, logged to data/logs/ru
   4. transfermarkt_fetcher  squad values for the explorer (cached; first run ~17 min)
   5. fotmob_fetcher         matches, teams, players and coaches 2010/11+ (cached; first run ~30 min)
   6. fotmob_tables          FotMob tables and crosswalks
-  7. fotmob --snapshot      pre-kickoff injury snapshot of the next 3 days (forward-only injury data)
+  7. fotmob --snapshot      pre-kickoff injury/suspension snapshots of the next 10 days
   8. fixture_pipeline       upcoming fixture cards
 
 Design decisions:
@@ -61,9 +61,10 @@ INGEST_STEPS = [
     ("FotMob matches, teams, players, coaches",
      ["-m", "src.data_collection.fotmob_fetcher", "2010", "2026", "--players"], {0}, set()),
     ("FotMob tables and crosswalks", ["-m", "src.data_collection.fotmob_tables"], {0}, set()),
-    ("FotMob injury snapshot (next 3 days)", ["-m", "src.data_collection.fotmob_fetcher", "--snapshot", "3"],
+    ("FotMob injury/suspension snapshot (next 10 days)", ["-m", "src.data_collection.fotmob_fetcher", "--snapshot", "10"],
      {0}, set()),
-    ("Upcoming fixture predictions", ["-m", "src.pipeline.fixture_pipeline"], {0}, set()),
+    ("Upcoming fixture predictions (24h)", ["-m", "src.pipeline.fixture_pipeline"], {0}, set()),
+    ("Upcoming fixture predictions (1h)", ["-m", "src.pipeline.fixture_pipeline", "--horizon", "confirmed_lineup"], {0}, set()),
 ]
 
 

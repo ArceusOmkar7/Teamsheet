@@ -133,6 +133,12 @@ def test_fetch_all_skips_abandoned_matches_and_reports_missing_pages(tmp_path):
     assert matches.match_id.tolist() == [5]
     assert not any(url.endswith("/match/6.json") for url in site.calls)
     assert (tmp_path / "fotmob_missing.csv").read_text().splitlines()[1].startswith("matches,7,")
+    captures = list((tmp_path / "roster_snapshots").glob("*/*.json.gz"))
+    assert len(captures) == 2
+    for capture in captures:
+        payload = fm._read_cache(capture)
+        assert payload["team_id"] == int(capture.parent.name)
+        assert pd.Timestamp(payload["fetched_at_utc"]) == pd.Timestamp(capture.name.removesuffix(".json.gz"))
 
 
 def test_fetch_fixtures_rejects_the_wrong_season(tmp_path):

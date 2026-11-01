@@ -224,6 +224,11 @@ def fetch_pages(client: FotmobClient, kind: str, ids: Iterable[str], route: Call
             props = client.page_props(route(page_id))
             validate(page_id)(props)
             _write_cache(out_dir / kind / f"{page_id}.json.gz", props)
+            if kind == "teams":
+                fetched = datetime.now(timezone.utc)
+                stamp = fetched.strftime("%Y%m%dT%H%M%S.%fZ")
+                _write_cache(out_dir / "roster_snapshots" / page_id / f"{stamp}.json.gz",
+                             {"team_id": int(page_id), "fetched_at_utc": fetched.isoformat(), "page": props})
         except BlockedError:
             blocked.set()
             raise
@@ -370,10 +375,24 @@ def snapshot_upcoming(days_ahead: float = 3, client: Optional[FotmobClient] = No
     return frame
 
 
+def snapshot_squads(client: Optional[FotmobClient] = None, out_dir: Path = RAW_FOTMOB_DIR):
+    """Refresh only current league clubs and record immutable roster/health captures."""
+    client = client or FotmobClient()
+    fixtures = fetch_fixtures(client, LAST_SEASON, out_dir, refresh=True)
+    teams = {m[side]["id"] for m in fixtures for side in ["home", "away"]}
+    failures, missing = fetch_pages(client, "teams", teams, lambda i: f"teams/{i}/overview/team",
+                                    _validate_team, out_dir, WORKERS, refresh=True)
+    if failures or missing:
+        raise IngestionError(f"Squad refresh incomplete: {len(failures)} failures, {len(missing)} missing teams")
+    logger.info("Recorded dated squad captures for %d clubs", len(teams))
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if "--snapshot" in sys.argv:
+    if "--squads" in sys.argv:
+        snapshot_squads()
+    elif "--snapshot" in sys.argv:
         snapshot_upcoming(float(args[0]) if args else 3)
     else:
         first = int(args[0]) if args else FIRST_SEASON

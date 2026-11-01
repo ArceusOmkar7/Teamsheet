@@ -38,6 +38,8 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.utils.config import DB_PATH, PROCESSED_DIR
 from src.models.predict_fixture import FixturePredictor
+from src.models.player_eligibility import evidence_token, ROSTER_MAX_AGE
+from src.models.player_selection import FOTMOB_DIR
 from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
 from src.data_collection.live_sources import LIVE_DIR, load_snapshot
 
@@ -202,12 +204,24 @@ def get_latest_scheduled_predictions(horizon: Optional[str] = None) -> Dict[str,
     # Sourced FPL kickoff times; the card's own date is when it was generated, not the kickoff.
     schedule = get_snapshot_schedule(SNAPSHOTS_DIR)
     kickoffs = {(h, a): k.isoformat() for h, a, k in zip(schedule.home_team_id, schedule.away_team_id, schedule.kickoff_utc)}
+    current_evidence = evidence_token(FOTMOB_DIR)
+    now = pd.Timestamp.now(tz="UTC")
     def filter_verified(payload):
         payload = dict(payload)
         payload["predictions"] = [p for p in payload.get("predictions", [])
                                   if (p["fixture"]["home_team_code"], p["fixture"]["away_team_code"]) in verified]
         for p in payload["predictions"]:
             p["fixture"]["kickoff_utc"] = kickoffs.get((p["fixture"]["home_team_code"], p["fixture"]["away_team_code"]))
+            contexts = p.get("player_eligibility", {})
+            fresh = len(contexts) == 2
+            for side in ["home", "away"]:
+                context = contexts.get(side, {})
+                stamp = pd.to_datetime(context.get("roster_as_of"), utc=True, errors="coerce")
+                fresh = fresh and context.get("evidence_token") == current_evidence and pd.notna(stamp) and pd.Timedelta(0) <= now - stamp <= ROSTER_MAX_AGE
+            if not fresh:
+                p["players"] = {"home_players": [], "away_players": []}
+                p["player_eligibility"] = {}
+                p["player_projection_warning"] = "Cached player eligibility is out of date. Refresh fixture predictions to verify the current squads and absences."
         payload["total_fixtures"] = len(payload["predictions"])
         return payload
     if UPCOMING_JSON.exists():

@@ -30,10 +30,12 @@ export interface PlayerProjection {
   name: string;
   role: string;
   expected_minutes: number;
-  projected_fantasy_score: number;
+  starting_probability_pct?: number | null;
+  appearance_probability_pct?: number | null;
+  projected_fantasy_score: number | null;
   projected_impact_score?: number | null;
   history_as_of?: string | null;
-  goal_involvement_pct: number;
+  goal_involvement_pct: number | null;
 }
 
 export interface DataCoverage {
@@ -120,6 +122,15 @@ export interface PredictionResult {
   relegation_warning?: string | null;
   player_projection_warning?: string | null;
   player_projection_note?: string | null;
+  player_eligibility?: Record<string, {
+    status: string;
+    forecast_date: string;
+    historical: boolean;
+    roster_as_of?: string | null;
+    availability_as_of?: string | null;
+    excluded: { person_id: number; name: string; reason: string }[];
+    notes: string[];
+  }>;
 }
 
 export interface BenchmarkMetric {

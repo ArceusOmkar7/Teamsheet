@@ -1,0 +1,150 @@
+{
+  "fit_through": "2024-05-19",
+  "features": [
+    "start_last",
+    "start_5",
+    "start_10",
+    "appear_last",
+    "appear_5",
+    "bench_5",
+    "minutes_5",
+    "days_since_squad",
+    "days_since_start",
+    "team_games_known",
+    "is_gk",
+    "is_def",
+    "is_mid",
+    "is_forward",
+    "rest_days",
+    "impact_mean",
+    "gi_mean",
+    "start_minutes",
+    "sub_minutes"
+  ],
+  "note": "FotMob selection estimates use earlier league lineups, including unused substitutes and absences. Minutes, contribution and goal involvement include the chance of not playing. The contribution index is not FPL points. New arrivals before their first recorded squad and unrecorded injuries remain uncertain; this is a predicted XI, not a confirmed lineup.",
+  "selection": "lightgbm",
+  "evaluation": {
+    "validation": {
+      "selected": {
+        "rows": 23660,
+        "team_matches": 757,
+        "log_loss": 0.5314675896641875,
+        "start_brier": 0.09956231293332994,
+        "appearance_brier": 0.10521562237991354,
+        "xi_recall": 0.7987270325447341,
+        "previous_xi_recall": 0.7892398222649214,
+        "xi_recall_delta_vs_previous_95ci": [
+          0.005861244019138759,
+          0.012799043062200961
+        ]
+      },
+      "rolling_rates": {
+        "rows": 23660,
+        "team_matches": 757,
+        "log_loss": 0.7156906611728473,
+        "start_brier": 0.12200844295164517,
+        "appearance_brier": 0.12757765134057994,
+        "xi_recall": 0.7595772787318362,
+        "previous_xi_recall": 0.7892398222649214,
+        "xi_recall_delta_vs_previous_95ci": [
+          -0.03779904306220096,
+          -0.021531100478468894
+        ]
+      },
+      "candidate_starter_coverage": 0.9905502392344497,
+      "team_matches_including_empty_pools": 760,
+      "xi_recall_including_empty_pools": 0.7955741626794259,
+      "unconditional_minutes_mae": 16.454890210914648,
+      "rolling_minutes_mae": 15.734146238377008,
+      "linked_performance": {
+        "rows": 11171,
+        "eligible_pool_rows": 23660,
+        "cohort": "Current accepted FotMob-Understat links with recent sourced history; not full historical squads.",
+        "impact_mae_weighted": 0.9692135896796703,
+        "impact_mae_unweighted": 1.3559714162028376,
+        "gi_brier_weighted": 0.0845762283265305,
+        "gi_brier_unweighted": 0.08821767530989419
+      },
+      "minutes_rmse": 24.615732594139804,
+      "rolling_minutes_rmse": 26.989377070261252
+    },
+    "retrospective": {
+      "selected": {
+        "rows": 23347,
+        "team_matches": 757,
+        "log_loss": 0.5356310642333902,
+        "start_brier": 0.10051528841062402,
+        "appearance_brier": 0.10554498715092883,
+        "xi_recall": 0.8011288579320284,
+        "previous_xi_recall": 0.7947640206556985,
+        "xi_recall_delta_vs_previous_95ci": [
+          0.0026315789473684223,
+          0.0104066985645933
+        ]
+      },
+      "rolling_rates": {
+        "rows": 23347,
+        "team_matches": 757,
+        "log_loss": 0.7402201392791499,
+        "start_brier": 0.12880010769134545,
+        "appearance_brier": 0.1306259032831771,
+        "xi_recall": 0.7452864176774348,
+        "previous_xi_recall": 0.7947640206556985,
+        "xi_recall_delta_vs_previous_95ci": [
+          -0.058253588516746405,
+          -0.04019138755980861
+        ]
+      },
+      "candidate_starter_coverage": 0.9895933014354067,
+      "team_matches_including_empty_pools": 760,
+      "xi_recall_including_empty_pools": 0.7979665071770335,
+      "unconditional_minutes_mae": 16.50898591916888,
+      "rolling_minutes_mae": 16.236887680073103,
+      "linked_performance": {
+        "rows": 14208,
+        "eligible_pool_rows": 23347,
+        "cohort": "Current accepted FotMob-Understat links with recent sourced history; not full historical squads.",
+        "impact_mae_weighted": 0.8802169854505978,
+        "impact_mae_unweighted": 1.2836433895496908,
+        "gi_brier_weighted": 0.07321065078647317,
+        "gi_brier_unweighted": 0.07732743313384266
+      },
+      "minutes_rmse": 24.675475741005606,
+      "rolling_minutes_rmse": 27.695138036432844
+    }
+  },
+  "limitations": [
+    "Historical candidate pools start at first observed squad inclusion; debutants can be missed.",
+    "No historical injury reconstruction or future career-spell membership.",
+    "2025/26 is retrospective; no model selection on that season."
+  ],
+  "conditional": {
+    "start_minutes": {
+      "selected": "rolling_mean",
+      "validation_rows": 8281,
+      "validation_score": 7.630908745478014,
+      "validation_mae": 7.630908745478014,
+      "retrospective_mae": 7.4021812915483185
+    },
+    "sub_minutes": {
+      "selected": "lightgbm",
+      "validation_rows": 3097,
+      "validation_score": 10.503479309696276,
+      "validation_mae": 10.503479309696276,
+      "retrospective_mae": 10.925263065445414
+    }
+  },
+  "source_hashes": {
+    "fotmob_matches.csv": "26c8f784f30f8eabf02bcfdefa604c1ddda95c3ab117194fa5e7d7983e525f35",
+    "fotmob_lineups.csv": "8f20cb0f850f473d14b89ddbf31beb18c90febb0755577af664078146f2cac39",
+    "fotmob_player_match_stats.csv": "b79d2f4297232ab782939fa1fb368508de0f69b40ce2e1a838001e3276b6ead5",
+    "fotmob_player_crosswalk.csv": "9d8c363f5e94138f579733b302712833c10e1f0673f0c52e430e000d3854c5a5"
+  },
+  "performance_artifact_sha256": "1a4f7e3c9596647b33a009c7558d5ce9b6832f7a142339a7bb73f340210aa529",
+  "split_rows": {
+    "train": 92323,
+    "validation": 23660,
+    "retrospective": 23347
+  },
+  "artifact_sha256": "43c340c743c83c2756fee1fe344066e09599f0da53dd23bb6b146a67c8cde08b"
+}

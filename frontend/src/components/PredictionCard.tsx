@@ -9,6 +9,9 @@ interface PredictionCardProps {
   prediction: PredictionResult;
 }
 
+const playerValue = (value: number | null | undefined, digits = 1, suffix = '') =>
+  value == null ? 'Unavailable' : `${value.toFixed(digits)}${suffix}`;
+
 // ── Pitch ─────────────────────────────────────────────────────────────────────
 
 const PitchMarkings = React.memo(() => (
@@ -160,13 +163,13 @@ const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, s
             <th className="label py-2 font-medium">Player</th>
             <th className="label py-2 font-medium">Role</th>
             <th scope="col" className="label py-2 text-right font-medium">
-              <MetricHeading label="Mins" explanation="Average minutes across the player's last five appearances, using fewer if that's all we have. Rounded to a whole minute between 0 and 90. This assumes the player plays; it does not predict selection." />
+              <MetricHeading label="Mins" explanation="Expected minutes including the chance of not playing. FotMob lineup history estimates the chances of starting and coming off the bench, combined with minutes expected in each case." />
             </th>
             <th scope="col" className="label py-2 text-right font-medium">
-              <MetricHeading label="Impact" explanation="Expected contribution score if the player plays. The model learns this score from recorded matches: minutes/90 + 4×goals + 3×assists + 0.2×shots + 0.5×key passes. It predicts the score from past appearances, without applying the formula to predicted events. This custom score is separate from FPL points and provider ratings." />
+              <MetricHeading label="Impact" explanation="Expected contribution including the chance of not playing. A prediction from linked Understat history is multiplied by the FotMob appearance probability. The custom index is minutes/90 + 4×goals + 3×assists + 0.2×shots + 0.5×key passes; it is not FPL points. Unavailable means recent linked history is missing." />
             </th>
             <th scope="col" className="label py-2 text-right font-medium">
-              <MetricHeading label="Goal inv." explanation="Chance of scoring or assisting at least once, if the player plays. The model learns from past appearances using minutes, starts, goals, assists, xG, xA, shots and key passes. The percentage describes the chance of any goal involvement, rather than how many goals the player will score." />
+              <MetricHeading label="Goal inv." explanation="Chance of scoring or assisting at least once, including the chance of not playing. The appearance-conditional estimate from linked Understat history is multiplied by FotMob appearance probability. Unavailable means recent linked history is missing." />
             </th>
           </tr>
         </thead>
@@ -194,11 +197,12 @@ const SquadTable = React.memo<SquadTableProps>(({ teamName, teamCode, players, s
                     {p.name}
                   </button>
                   {p.history_as_of ? <div className="mt-1 text-xs text-ink-3">History through {p.history_as_of}</div> : null}
+                  {p.starting_probability_pct != null ? <div className="mt-1 text-xs text-ink-3">Starts {playerValue(p.starting_probability_pct, 0, '%')} · Appears {playerValue(p.appearance_probability_pct, 0, '%')}</div> : null}
                 </td>
                 <td className="py-2.5 text-ink-3">{roleLabel(p.role)}</td>
                 <td className="num py-2.5 text-right text-ink-2">{p.expected_minutes}</td>
-                <td className="num py-2.5 text-right font-medium text-ink">{(p.projected_impact_score ?? p.projected_fantasy_score).toFixed(1)}</td>
-                <td className="num py-2.5 text-right text-ink-2">{p.goal_involvement_pct.toFixed(0)}%</td>
+                <td className="num py-2.5 text-right font-medium text-ink">{playerValue(p.projected_impact_score ?? p.projected_fantasy_score)}</td>
+                <td className="num py-2.5 text-right text-ink-2">{playerValue(p.goal_involvement_pct, 0, '%')}</td>
               </tr>
             );
           })}
@@ -297,7 +301,7 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
           <p className="mt-1 text-sm text-ink-3">
             {fixture.horizon === 'confirmed_lineup'
               ? 'One-hour horizon. Same forecast as 24 hours out: the match model uses only ratings, and confirmed line-ups are not supplied.'
-              : '24-hour model horizon. Player selection is not predicted.'}
+              : '24-hour model horizon. Player selection uses earlier FotMob lineups; this is not a confirmed XI.'}
           </p>
 
           <div className="mt-10 grid grid-cols-3 gap-4 sm:gap-8">
@@ -423,9 +427,35 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
       <Section className="pb-4">
         <SectionTitle title="Player impact">
           {hasPlayerProjections
-            ? "Up to eleven players per side, ranked by expected minutes if they play. Positions follow past roles. The pitch does not show a predicted formation or confirmed line-up."
+            ? "Up to eleven players per side, ranked by starting probability with position constraints. Positions follow past roles. The pitch does not show a predicted formation or confirmed line-up."
             : 'Player projections unavailable'}
         </SectionTitle>
+
+        <p className="mb-3 text-sm text-ink-2">
+          Players forecast for {fixture.date.slice(0, 10)}.
+          {Object.values(prediction.player_eligibility ?? {}).some((context) => context.historical)
+            ? ' Historical squad information applies here, rather than today’s roster.' : null}
+        </p>
+
+        {Object.keys(prediction.player_eligibility ?? {}).length > 0 ? (
+          <details className="mb-6 border-y border-line py-3">
+            <summary className="cursor-pointer text-sm font-medium text-ink">Squad and availability checks</summary>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2">
+              {Object.entries(prediction.player_eligibility ?? {}).map(([side, context]) => (
+                <div key={side}>
+                  <h3 className="mb-2 text-sm font-medium text-ink">{side === 'home' ? fixture.home_team_name : fixture.away_team_name}</h3>
+                  {context.roster_as_of ? <p className="mb-2 text-xs text-ink-2">Squad checked <time dateTime={context.roster_as_of}>{new Date(context.roster_as_of).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time></p> : null}
+                  {context.excluded?.length ? (
+                    <ul className="space-y-1 text-sm text-ink-2">
+                      {context.excluded.map((person) => <li key={`${person.person_id}-${person.reason}`}>{person.name}: {person.reason}</li>)}
+                    </ul>
+                  ) : <p className="text-sm text-ink-2">No recorded exclusions in the available evidence.</p>}
+                  {context.notes?.map((note) => <p key={note} className="mt-2 text-xs text-ink-2">{note}</p>)}
+                </div>
+              ))}
+            </div>
+          </details>
+        ) : null}
 
         {prediction.player_projection_note && hasPlayerProjections ? (
           <p className="mb-6 max-w-prose text-sm text-ink-2">{prediction.player_projection_note}</p>
@@ -465,9 +495,11 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({ prediction }) =>
                   </div>
                 </div>
                 {[
-                  ['Minutes if appearing', `${selected.expected_minutes}`],
-                  ['Contribution index', `${(selected.projected_impact_score ?? selected.projected_fantasy_score).toFixed(1)}`],
-                  ['Goal involvement if appearing', `${selected.goal_involvement_pct.toFixed(0)}%`],
+                  ['Starting chance', playerValue(selected.starting_probability_pct, 0, '%')],
+                  ['Appearance chance', playerValue(selected.appearance_probability_pct, 0, '%')],
+                  ['Expected minutes', `${selected.expected_minutes}`],
+                  ['Contribution index', playerValue(selected.projected_impact_score ?? selected.projected_fantasy_score)],
+                  ['Goal involvement', playerValue(selected.goal_involvement_pct, 0, '%')],
                 ].map(([k, v]) => (
                   <div key={k}>
                     <div className="text-xs text-ink-3">{k}</div>

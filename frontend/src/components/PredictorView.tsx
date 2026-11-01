@@ -23,7 +23,7 @@ const QUICK_PICKS = [
 ];
 
 const HORIZONS: { id: Horizon; label: string; hint: string }[] = [
-  { id: 'pre_lineup', label: '24h before', hint: 'Player impact uses prior appearances. Selection and injuries are not predicted.' },
+  { id: 'pre_lineup', label: '24h before', hint: 'FotMob history predicts starting and appearance chances. Current squads and recorded injuries or suspensions are checked before selecting the XI.' },
   { id: 'confirmed_lineup', label: '1h before', hint: 'Same forecast as 24h before: the match model uses only ratings, and confirmed line-ups are not supplied by the current sources.' },
 ];
 

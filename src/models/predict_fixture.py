@@ -22,7 +22,7 @@ Both return a structured dict:
   probabilities  — home_win_pct, draw_pct, away_win_pct, fair odds,
                    expected_goal_diff, over/under 2.5 pct
   market_comparison — market odds + betting edge vs model
-  players        — sourced, appearance-conditional player projections per team
+  players        — selection-weighted player projections and a predicted XI per team
 
 CLI:
   uv run python -m src.models.predict_fixture --home Arsenal --away Chelsea
@@ -39,12 +39,12 @@ import pandas as pd
 import torch
 from src.features.expected_xi import select_expected_xi
 
-from src.utils.config import PROCESSED_DIR, MODELS_DIR, RAW_STATS_DIR
+from src.utils.config import PROCESSED_DIR, MODELS_DIR
 from src.preprocessing.entity_resolver import resolve_team_id, FULL_TEAM_NAMES
 from src.models.neural_net import MatchMLP, PlayerMLP
 from src.models.calibration import TemperatureScaler
 from src.models.score_model import COVARIATES, OddsEloBook, ScoreModel
-from src.models.player_projection import PlayerProjector, NOTE as PLAYER_PROJECTION_NOTE
+from src.models.player_selection import SelectionProjector, NOTE as PLAYER_PROJECTION_NOTE
 from src.models.splits import (
     PRE_LINEUP_MATCH_FEATURES,
     CONFIRMED_LINEUP_MATCH_FEATURES,
@@ -86,27 +86,15 @@ class FixturePredictor:
         
         # Load reference datasets
         self.mf_df = pd.read_csv(PROCESSED_DIR / "match_features.csv")
+        self.known_match_ids = set(self.mf_df.match_id)
         self.pf_df = pd.read_csv(PROCESSED_DIR / "player_features.csv")
-        self.players_df = pd.read_csv(PROCESSED_DIR / "players.csv")
-        self.squads_df = pd.read_csv(PROCESSED_DIR / "squad_membership.csv")
         self.player_projection_warning = None
         self.player_projector = None
         try:
-            self.player_projector = PlayerProjector(models_dir=self.models_dir)
+            self.player_projector = SelectionProjector(models_dir=self.models_dir)
         except (FileNotFoundError, ValueError, KeyError) as exc:
             self.player_projection_warning = "Player projections are unavailable; the sourced player model must be built and validated."
             print(f"[Player projections] {exc}")
-
-        # Build comprehensive player name map (Understat + FPL)
-        self.player_name_map = {}
-        und_path = RAW_STATS_DIR / "understat_player_match_logs_raw.csv"  # refreshed by understat_player_fetcher
-        if und_path.exists():
-            df_und = pd.read_csv(und_path, usecols=["player_id", "player"]).drop_duplicates()
-            for _, r in df_und.iterrows():
-                self.player_name_map[f"UND_{r['player_id']}"] = str(r["player"])
-                
-        for _, r in self.players_df.iterrows():
-            self.player_name_map[str(r["player_id"])] = str(r["player_name"])
 
     def _load_metadata(self) -> Dict[str, Any]:
         meta_path = self.models_dir / "model_metadata.json"
@@ -396,10 +384,16 @@ class FixturePredictor:
         h_code = match_row["home_team_id"]
         a_code = match_row["away_team_id"]
         
+        eligibility = {"home": {}, "away": {}}
         player_projections = {
-            "home_players": self._predict_team_players(h_code, match_row.get("match_id", ""), match_row.get("date")),
-            "away_players": self._predict_team_players(a_code, match_row.get("match_id", ""), match_row.get("date"))
+            "home_players": self._predict_team_players(h_code, match_row.get("match_id", ""), match_row.get("date"), a_code, eligibility["home"]),
+            "away_players": self._predict_team_players(a_code, match_row.get("match_id", ""), match_row.get("date"), h_code, eligibility["away"])
         }
+        withheld = [FULL_TEAM_NAMES.get(code, code) for side, code in [("home", h_code), ("away", a_code)]
+                    if eligibility[side].get("status") == "withheld"]
+        player_warning = self.player_projection_warning
+        if withheld:
+            player_warning = "Player projections withheld for " + ", ".join(withheld) + ": an eligible squad could not be verified. See squad and availability checks."
         
         return {
             "fixture": {
@@ -439,37 +433,34 @@ class FixturePredictor:
                 "edges": betting_edges
             },
             "players": player_projections,
-            "player_projection_warning": self.player_projection_warning,
-            "player_projection_note": PLAYER_PROJECTION_NOTE + " Players without recent matched history are omitted.",
+            "player_projection_warning": player_warning,
+            "player_projection_note": PLAYER_PROJECTION_NOTE + " Contribution and goal involvement are withheld without recent linked Understat history.",
+            "player_eligibility": eligibility,
             "relegation_warning": match_row.get("relegation_warning", None)
         }
 
-    def _predict_team_players(self, team_code: str, match_id: str, as_of=None) -> List[Dict[str, Any]]:
-        """Rank sourced, appearance-conditional projections using strictly past history."""
+    def _predict_team_players(self, team_code: str, match_id: str, as_of=None, opponent_code=None, eligibility_context=None) -> List[Dict[str, Any]]:
+        """Select the XI by starting probability; projections include nonappearance."""
         if getattr(self, "player_projection_warning", None) or self.player_projector is None:
             return []
         cutoff = pd.Timestamp(as_of or pd.Timestamp.today()).strftime("%Y-%m-%d")
-        if cutoff >= pd.Timestamp.today().strftime("%Y-%m-%d"):
-            squad_pids = set(self.squads_df.loc[
-                self.squads_df["to_date"].isna() & self.squads_df["team_id"].eq(team_code), "player_id"])
-        else:
-            # Historical candidates come from previous club appearances, never
-            # from the players who actually appeared in the requested match.
-            past = self.player_projector.observations
-            past = past[past.date.lt(cutoff)].sort_values(["player_id", "date"])
-            latest = past.groupby("player_id", sort=False).tail(1)
-            squad_pids = set(latest.loc[latest.team_id.eq(team_code), "player_id"])
-        frame = self.player_projector.predict(squad_pids, cutoff)
+        frame = self.player_projector.predict(team_code, cutoff, opponent_code=opponent_code,
+                                              hypothetical=str(match_id).startswith("PRED_"),
+                                              historical=match_id in self.known_match_ids)
+        if eligibility_context is not None:
+            eligibility_context.update(frame.attrs.get("eligibility", {}))
         if frame.empty:
             return []
-        top, _ = select_expected_xi(frame, sort_by=["pred_mins", "pred_perf"])
+        top, _ = select_expected_xi(frame, sort_by=["p_start", "p_appear"])
         return [{"player_id": r.player_id,
-                 "name": self.player_name_map.get(r.player_id, r.player_id),
+                 "name": r.name,
                  "role": r.role_group, "expected_minutes": int(round(r.pred_mins)),
-                 "projected_fantasy_score": round(float(r.pred_perf), 1),
-                 "projected_impact_score": round(float(r.pred_perf), 1),
-                 "goal_involvement_pct": round(float(r.pred_gi_pct), 1),
-                 "history_as_of": r.history_as_of}
+                 "starting_probability_pct": round(float(r.p_start) * 100, 1),
+                 "appearance_probability_pct": round(float(r.p_appear) * 100, 1),
+                 "projected_fantasy_score": round(float(r.pred_perf), 1) if pd.notna(r.pred_perf) else None,
+                 "projected_impact_score": round(float(r.pred_perf), 1) if pd.notna(r.pred_perf) else None,
+                 "goal_involvement_pct": round(float(r.pred_gi_pct), 1) if pd.notna(r.pred_gi_pct) else None,
+                 "history_as_of": str(r.history_as_of) if pd.notna(r.history_as_of) else None}
                 for r in top.itertuples()]
 
     def format_card(self, pred: Dict[str, Any]) -> str:
@@ -512,18 +503,22 @@ class FixturePredictor:
             f"   Over 2.5 Goals:       {p['over_2_5_pct']:.1f}%  |  Under 2.5 Goals: {p['under_2_5_pct']:.1f}%",
             f"   Betting Edge:         {edge_str}",
             "-" * 78,
-            f" TOP SQUAD IMPACT PLAYERS (PlayerMLP Projections)",
+            f" PREDICTED XI (FotMob selection, appearance-weighted impact)",
             f"   {f['home_team_name']} ({f['home_team_code']}):",
         ]
         
         if pred.get("player_projection_warning"):
             lines.append(f"   {pred['player_projection_warning']}")
         for idx, pl in enumerate(pred["players"]["home_players"][:3], 1):
-            lines.append(f"     {idx}. {pl['name']:<22} | Role: {pl['role']:<7} | Mins: {pl['expected_minutes']:2d} | Score: {pl['projected_fantasy_score']:4.1f} | GI%: {pl['goal_involvement_pct']:4.1f}%")
+            score = f"{pl['projected_fantasy_score']:.1f}" if pl['projected_fantasy_score'] is not None else "N/A"
+            gi = f"{pl['goal_involvement_pct']:.1f}%" if pl['goal_involvement_pct'] is not None else "N/A"
+            lines.append(f"     {idx}. {pl['name']:<22} | Role: {pl['role']:<7} | Mins: {pl['expected_minutes']:2d} | Score: {score} | GI: {gi}")
             
         lines.append(f"   {f['away_team_name']} ({f['away_team_code']}):")
         for idx, pl in enumerate(pred["players"]["away_players"][:3], 1):
-            lines.append(f"     {idx}. {pl['name']:<22} | Role: {pl['role']:<7} | Mins: {pl['expected_minutes']:2d} | Score: {pl['projected_fantasy_score']:4.1f} | GI%: {pl['goal_involvement_pct']:4.1f}%")
+            score = f"{pl['projected_fantasy_score']:.1f}" if pl['projected_fantasy_score'] is not None else "N/A"
+            gi = f"{pl['goal_involvement_pct']:.1f}%" if pl['goal_involvement_pct'] is not None else "N/A"
+            lines.append(f"     {idx}. {pl['name']:<22} | Role: {pl['role']:<7} | Mins: {pl['expected_minutes']:2d} | Score: {score} | GI: {gi}")
             
         lines.append("=" * 78)
         return "\n".join(lines)

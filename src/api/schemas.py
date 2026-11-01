@@ -40,10 +40,12 @@ class PlayerProjection(BaseModel):
     name: str
     role: str
     expected_minutes: int
-    projected_fantasy_score: float
+    starting_probability_pct: Optional[float] = None
+    appearance_probability_pct: Optional[float] = None
+    projected_fantasy_score: Optional[float] = None
     projected_impact_score: Optional[float] = None
     history_as_of: Optional[str] = None
-    goal_involvement_pct: float
+    goal_involvement_pct: Optional[float] = None
 
 class FixtureMetadata(BaseModel):
     match_id: str
@@ -94,6 +96,7 @@ class PredictionResponse(BaseModel):
     players: Dict[str, List[PlayerProjection]]
     player_projection_warning: Optional[str] = None
     player_projection_note: Optional[str] = None
+    player_eligibility: Dict[str, Any] = Field(default_factory=dict)
     relegation_warning: Optional[str] = None
 
 class BenchmarkMetric(BaseModel):

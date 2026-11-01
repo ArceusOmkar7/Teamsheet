@@ -127,3 +127,31 @@ def test_cached_prediction_served_when_fixture_is_in_snapshot_slate(prediction_s
     assert payload["total_fixtures"] == 1
     # The served card carries the snapshot's sourced kickoff, not its generation date.
     assert payload["predictions"][0]["fixture"]["kickoff_utc"] == (now + fixture_pipeline.pd.Timedelta(hours=100)).isoformat()
+
+
+@pytest.mark.parametrize("reason", ["changed", "expired", "legacy"])
+def test_cached_players_withhold_stale_eligibility(prediction_store, tmp_path, monkeypatch, reason):
+    payload = json.loads(fixture_pipeline.UPCOMING_JSON.read_text(encoding="utf-8"))
+    if reason == "changed":
+        monkeypatch.setattr(fixture_pipeline, "evidence_token", lambda _: "new-capture")
+    for card in payload["predictions"]:
+        if reason == "legacy":
+            card.pop("player_eligibility", None)
+        elif reason == "expired":
+            for context in card["player_eligibility"].values():
+                context["roster_as_of"] = (fixture_pipeline.pd.Timestamp.now(tz="UTC") - fixture_pipeline.pd.Timedelta(days=8)).isoformat()
+    path = tmp_path / "cache.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setattr(fixture_pipeline, "UPCOMING_JSON", path)
+    root = tmp_path / "snapshots"
+    _snapshot_dirs(root)
+    monkeypatch.setattr(fixture_pipeline, "SNAPSHOTS_DIR", root)
+    now = fixture_pipeline.pd.Timestamp.now(tz="UTC")
+    monkeypatch.setattr(fixture_pipeline, "load_snapshot", lambda _: ({}, _fpl_fixtures(now), None, {}))
+    served = get_latest_scheduled_predictions()
+    assert served["total_fixtures"] == 1
+    card = served["predictions"][0]
+    assert card["players"] == {"home_players": [], "away_players": []}
+    assert card["player_eligibility"] == {}
+    assert "out of date" in card["player_projection_warning"]
+    assert card["probabilities"]["home_win_pct"] > 0
