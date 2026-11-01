@@ -9,7 +9,7 @@ import { Profiles } from './Profiles';
 
 export function FotmobTab({ tab, open }: { tab: 'match' | 'shots' | 'profiles'; open: Open }) {
   const { data, error } = useQuery<FmOptions>('/api/explorer/fotmob/options');
-  if (error) return <ErrorNote message={`${error} FotMob tables are built by python run.py --ingest-only.`} />;
+  if (error) return <ErrorNote message={`${error} The visual match archive is unavailable right now. The club, player and match archive remains available in the main Explorer views.`} />;
   if (!data) {
     return (
       <div className="space-y-4" aria-busy="true" aria-label="Loading FotMob data">

@@ -1,6 +1,7 @@
 /** League shot explorer: every Premier League shot FotMob mapped since 2020/21, filtered by club, situation,
  * body part and outcome, on one attacking half. */
 import { useMemo, useState } from 'react';
+import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useQuery, useParam, qs } from '../data';
 import { ChartFrame, Segmented, Empty, ValueTable, LegendKey } from '../charts';
 import { Field } from '../controls';
@@ -52,6 +53,7 @@ export function ShotsPanel({ options, open }: { options: FmOptions; open: Open }
   const [person, setPerson] = useParam('person', '');
   const [selected, setSelected] = useState<number | null>(null);
   const [mode, setMode] = useState<'auto' | 'density' | 'shots'>('auto');
+  const [adjusting, setAdjusting] = useState(Boolean(situation || shotType || outcome || (team && side === 'against')));
   const url = `/api/explorer/fotmob/shots?${qs({ season, team, against: team && side === 'against', person, situation, shot_type: shotType, outcome })}`;
   const q = useQuery<ShotColumns>(season ? url : null);
   const shots = useMemo(() => (q.data ? toShots(q.data.columns, Number(season)) : []), [q.data, season]);
@@ -62,43 +64,68 @@ export function ShotsPanel({ options, open }: { options: FmOptions; open: Open }
   const set = (f: (v: string) => void) => (v: string) => { f(v); setSelected(null); };
   const playerName = person && shots[0]?.playerName;
   const density = mode === 'density' || (mode === 'auto' && shots.length > DENSE);
+  const advancedDirty = Boolean(situation || shotType || outcome || (team && side === 'against'));
+  const resetAdvanced = () => {
+    set(setSituation)('');
+    set(setShotType)('');
+    set(setOutcome)('');
+    set(setSide)('for');
+  };
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Field label="Season">
-          <select className="field" value={season} onChange={(e) => set(setSeason)(e.target.value)}>
-            {seasons.map((s) => <option key={s.season} value={s.season}>{s.label}</option>)}
-          </select>
-        </Field>
-        <Field label="Club">
-          <select className="field" value={team} onChange={(e) => set(setTeam)(e.target.value)}>
-            <option value="">All clubs</option>
-            {options.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Situation">
-          <select className="field" value={situation} onChange={(e) => set(setSituation)(e.target.value)}>
-            <option value="">Any situation</option>
-            {options.situations.map((s) => <option key={s} value={s}>{SITUATION_LABELS[s] ?? s}</option>)}
-          </select>
-        </Field>
-        <Field label="Body part">
-          <select className="field" value={shotType} onChange={(e) => set(setShotType)(e.target.value)}>
-            <option value="">Any</option>
-            {options.shot_types.map((s) => <option key={s} value={s}>{SHOT_TYPE_LABELS[s] ?? s}</option>)}
-          </select>
-        </Field>
-        <Field label="Outcome">
-          <select className="field" value={outcome} onChange={(e) => set(setOutcome)(e.target.value)}>
-            <option value="">Any outcome</option>
-            {OUTCOMES.map((o) => <option key={o} value={o}>{o === 'Missed' ? 'Off target' : o}</option>)}
-          </select>
-        </Field>
-        {team ? (
-          <Field label="Shots">
-            <Segmented label="Shots by or against the club" value={side} onChange={set(setSide)} options={[{ id: 'for', label: 'By' }, { id: 'against', label: 'Against' }]} />
+      <div className="border-b border-line pb-5">
+        <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+          <Field label="Season" className="sm:w-44">
+            <select className="field" value={season} onChange={(e) => set(setSeason)(e.target.value)}>
+              {seasons.map((s) => <option key={s.season} value={s.season}>{s.label}</option>)}
+            </select>
           </Field>
+          <Field label="Club" className="sm:w-56">
+            <select className="field" value={team} onChange={(e) => set(setTeam)(e.target.value)}>
+              <option value="">All clubs</option>
+              {options.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </Field>
+          <div className="col-span-2 flex items-center gap-1 sm:col-span-1 sm:ml-auto">
+            <button type="button" onClick={() => setAdjusting((v) => !v)} aria-expanded={adjusting}
+              className="inline-flex h-[38px] items-center gap-2 rounded-lg px-3 text-sm text-ink-2 transition-colors hover:bg-wash hover:text-ink">
+              <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} /> {adjusting ? 'Hide adjustments' : 'Adjust shot sample'}
+            </button>
+            {advancedDirty ? (
+              <button type="button" onClick={resetAdvanced}
+                className="inline-flex h-[38px] items-center gap-2 rounded-lg px-3 text-sm text-ink-2 transition-colors hover:bg-wash hover:text-ink">
+                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} /> Reset
+              </button>
+            ) : null}
+          </div>
+        </div>
+        {adjusting ? (
+          <div className="unfold mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Field label="Situation">
+              <select className="field" value={situation} onChange={(e) => set(setSituation)(e.target.value)}>
+                <option value="">Any situation</option>
+                {options.situations.map((s) => <option key={s} value={s}>{SITUATION_LABELS[s] ?? s}</option>)}
+              </select>
+            </Field>
+            <Field label="Body part">
+              <select className="field" value={shotType} onChange={(e) => set(setShotType)(e.target.value)}>
+                <option value="">Any</option>
+                {options.shot_types.map((s) => <option key={s} value={s}>{SHOT_TYPE_LABELS[s] ?? s}</option>)}
+              </select>
+            </Field>
+            <Field label="Outcome">
+              <select className="field" value={outcome} onChange={(e) => set(setOutcome)(e.target.value)}>
+                <option value="">Any outcome</option>
+                {OUTCOMES.map((o) => <option key={o} value={o}>{o === 'Missed' ? 'Off target' : o}</option>)}
+              </select>
+            </Field>
+            {team ? (
+              <Field label="Perspective">
+                <Segmented label="Shots by or against the club" value={side} onChange={set(setSide)} options={[{ id: 'for', label: 'By' }, { id: 'against', label: 'Against' }]} />
+              </Field>
+            ) : null}
+          </div>
         ) : null}
       </div>
       {person ? (

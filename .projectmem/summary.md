@@ -1,6 +1,6 @@
 # projectmem - football_pred
 
-_Last updated: 2026-10-29_
+_Last updated: 2026-11-01_
 
 ## Project purpose
 End-to-end machine learning and deep learning system predicting English Premier League team match outcomes (1X2 probabilities, goal difference) and player performance (minutes, fantasy score, goal involvement) by fusing team context, player availability, and Expected XI lineup aggregations.
@@ -129,9 +129,9 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Single entry point run.py (user request 2026-10-29): runs update_pipeline, historical_backfill, StatsBomb demo (only if missing), transfermarkt_fetcher, fotmob_fetcher --players, fotmob_tables, fotmob --snapshot 3 and fixture_pipeline as subprocesses with the .venv Python, logging to data/logs/run_<time>.log; a failed step is reported and the rest continue (update_pipeline exit 2 = source gap/warning); then serves uvicorn :8000 (TEAMSHEET_SKIP_STARTUP_INGESTION=1) and Vite :5173 with readiness polled on /api/health and the page, tree-killed on Ctrl+C or when either exits. Flags --skip-ingest, --ingest-only, --no-browser.
 - FotMob explorer API (src/api/fotmob.py, /api/explorer/fotmob/*): own goals excluded from shot maps and xG (FotMob logs them as 0-xG shots by the scorer's own team at x~4.8); blocked = AttemptSaved with isBlocked; coach spells built over each team's full line-up coach history keyed by coach name (early coaches lack ids), so a stand-in match (e.g. Lijnders 14 Mar 2026 for Man City) ends the spell; season shot endpoint returns rounded columnar arrays (9,503 shots 2025/26 = 938 KB vs 4 MB as row objects). First request loads all FotMob CSVs (~6 s), then match pages ~20 ms.
 - Refactor: refactor: remove unused frontend helpers for the retired feature-query and tactical-profile endpoints [frontend/src/api.ts]
+- Explorer IA now leads with three reader questions (Season & clubs, Players, Matches); specialist Match centre, Shot explorer, profiles, forecast evidence and sources remain accessible under progressive disclosure, with advanced shot filters hidden by default. [frontend/src/components/explorer/]
 
 ## Notes
-- New feature: feat: b2-18 combinations (combined-target Elo, equal-weight rating mean, npxG Elo, equal-weight pools) [experiments/b2/results/b2-18-composite-elo-tuning.json]
 - b2-18 (pre-registered 70c45b4, designed after b2-17 results; dev 2022/23-2024/25 n=1,140): combined-target Elo (equal-weight mean of odds, SoT share, FotMob xG and xGOT expected scores; k 40 chosen on 2021/22) -0.0070 [-0.0140, -0.0001] and equal-weight rating mean (odds, SoT, FotMob xG Elo) -0.0086 [-0.0152, -0.0022] vs production covariates trained from 2021/22, but only -0.0002 / -0.0018 vs production (CIs include 0); equal-weight pools of production + fm_xg_elo_poisson -0.0043 [-0.0094, +0.0005] / -0.0042 vs production; npxG Elo no gain. Retrospective 2025/26: production best non-market (1.0201), combined Elo +0.0044, rating mean +0.0022, pools +0.0005/+0.0007. Production unchanged; prospective 2026/27 check would be the next step only if the user wants it (recommended not: retrospective does not support).
 - New feature: feat: b2-19 equal-weight committees of seven score models and a 50-bag bootstrap of the production model [experiments/b2_candidates.py]
 - b2-19 (pre-registered 58df9ba; dev 2022/23-2024/25 n=1,140): equal-weight committee of 7 score models (production + b2-17/b2-18 FotMob/combined models) -0.0008 [-0.0066, +0.0051] linear, -0.0007 geometric vs production; worse than the 2-model pool of production + fm_xg (+0.0035 [+0.0007, +0.0063]). Production bagged over 50 bootstraps -0.0001 [-0.0002, +0.0001]. Retrospective 2025/26: committee +0.0035, bagging -0.0002 vs production. Leak probes 0.0. Production unchanged; averaging line closed.
@@ -141,6 +141,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - History rewrite 29 Oct 2026 (user request: fix the misleading message of the uv.lock commit, which also contained the 12 docs/archive moves). Local-only (origin/phase-b2 is at 0c7520d, before these commits; no push). Rebuilt with git commit-tree from identical trees, authors, committers and message bytes; only the first message changed. Old -> new: 96cbf82 -> 49aa639, 02035bc -> d519061, 206d218 -> f8fa056, 8e0486f -> 1fb201f. Final tree identical to backup branch backup/pre-reword-20261029 (kept; delete with git branch -D once satisfied). Earlier events citing 02035bc refer to d519061.
 - Merge: docs: record the commit-message rewrite in projectmem (old to new hashes)
 - Merge: docs: projectmem summary after fast-forwarding main to phase-b2
+- gotcha: local NVM has no active Node version; frontend verification works by invoking Codex runtime node.exe directly against node_modules TypeScript/Vite/oxlint entrypoints. [frontend/]
 
 ## Key files
 - `.gitignore`

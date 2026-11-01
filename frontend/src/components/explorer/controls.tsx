@@ -46,7 +46,7 @@ export function FilterBar({ options, f, allSeasons = true, showVenue = true, chi
         <div className="col-span-2 flex items-center gap-1 sm:col-span-1 sm:ml-auto">
           <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more}
             className="inline-flex h-[38px] items-center gap-2 rounded-lg px-3 text-sm text-ink-2 transition-colors hover:bg-wash hover:text-ink">
-            <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} /> {more ? 'Fewer filters' : 'More filters'}
+            <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} /> {more ? 'Hide adjustments' : 'Adjust analysis'}
           </button>
           {dirty ? (
             <button type="button" onClick={onReset} className="inline-flex h-[38px] items-center gap-2 rounded-lg px-3 text-sm text-ink-2 transition-colors hover:bg-wash hover:text-ink">

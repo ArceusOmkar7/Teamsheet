@@ -1,4 +1,4 @@
-/** Feature lab: what the pre-match numbers looked like, and how results split across them. */
+/** What shaped forecasts: pre-match evidence and how results split across it. */
 import { useMemo } from 'react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, LabelList, ScatterChart, Scatter, ZAxis, CartesianGrid, Cell,
@@ -56,8 +56,17 @@ export function FeatureLab({ options }: { options: Options | null }) {
         {select(x, setX, 'Feature')}
       </FilterBar>
       <p className="mt-4 max-w-2xl text-sm text-ink-3">
-        Numbers the model could know before kick-off, for every match from 2020/21. {mx ? <><span className="font-medium text-ink-2">{mx.label}:</span> {mx.definition}</> : null}
+        These are numbers available before kick-off for every match from 2020/21. Start with a question; the complete feature list remains above. {mx ? <><span className="font-medium text-ink-2">{mx.label}:</span> {mx.definition}</> : null}
       </p>
+
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="Suggested questions">
+        <button type="button" className="border-b border-line pb-1 text-sm text-ink-2 transition-colors hover:border-ink hover:text-ink"
+          onClick={() => { setX('odds_elo_diff'); setView('outcomes'); }}>How did team strength shape results?</button>
+        <button type="button" className="border-b border-line pb-1 text-sm text-ink-2 transition-colors hover:border-ink hover:text-ink"
+          onClick={() => { setX('implied_home_prob'); setView('outcomes'); }}>What did the market expect?</button>
+        <button type="button" className="border-b border-line pb-1 text-sm text-ink-2 transition-colors hover:border-ink hover:text-ink"
+          onClick={() => { setX('odds_elo_diff'); setY('implied_home_prob'); setView('scatter'); }}>Did strength and the market agree?</button>
+      </div>
 
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <Segmented label="View" value={view} onChange={setView} options={[{ id: 'outcomes', label: 'Results by feature' }, { id: 'scatter', label: 'Against another feature' }, { id: 'distribution', label: 'Distribution' }]} />

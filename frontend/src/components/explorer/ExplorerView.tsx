@@ -13,16 +13,18 @@ import { Suspense, lazy, useState } from 'react';
 const FotmobTab = lazy(() => import('./fotmob/FotmobTab').then((m) => ({ default: m.FotmobTab })));
 
 import type { ExplorerTab } from './tabs';
-const TABS: { id: ExplorerTab; label: string; hint: string }[] = [
-  { id: 'clubs', label: 'Clubs', hint: 'League tables, the title race, and who beat their odds.' },
-  { id: 'players', label: 'Players', hint: 'Leaders, finishing against xG, and every appearance.' },
-  { id: 'matches', label: 'Matches', hint: 'Every result with its statistics, odds and biggest upsets.' },
-  { id: 'match', label: 'Match centre', hint: 'One match at a time: every shot, the xG race, the line-ups and the statistics, from FotMob.' },
-  { id: 'shots', label: 'Shot map', hint: 'Every Premier League shot FotMob mapped since 2020/21, filtered by club, situation and outcome.' },
-  { id: 'profiles', label: 'Profiles', hint: 'Players, coaches and clubs: seasons, shots, ratings, careers and coaching spells.' },
-  { id: 'lab', label: 'Feature lab', hint: 'The pre-match numbers, and how results split across them.' },
-  { id: 'sources', label: 'Sources', hint: 'Where the data comes from, how fresh it is, how far back it goes.' },
+const TABS: { id: ExplorerTab; label: string; question: string; hint: string }[] = [
+  { id: 'clubs', label: 'Season & clubs', question: 'Who is setting the pace?', hint: 'Start with the table, then examine the title race, underlying numbers and who beat market expectations.' },
+  { id: 'players', label: 'Players', question: 'Who is making the difference?', hint: 'Start with the leaders, then inspect finishing against xG and every appearance.' },
+  { id: 'matches', label: 'Matches', question: 'What happened in the game?', hint: 'Start with the latest results, then open any match for its statistics, odds and market expectation.' },
+  { id: 'match', label: 'Match centre', question: 'Replay one match in detail', hint: 'Every shot, the xG race, line-ups and team statistics for one match, from FotMob.' },
+  { id: 'shots', label: 'Shot explorer', question: 'Where are chances created?', hint: 'Premier League shot density since 2020/21, with every shot available when you need to inspect it.' },
+  { id: 'profiles', label: 'People & clubs', question: 'Follow a career or club', hint: 'Player seasons, shots and ratings; coaching spells; and club histories.' },
+  { id: 'lab', label: 'What shaped forecasts?', question: 'How did pre-match evidence relate to results?', hint: 'Explore the numbers available before kick-off and how results changed across them.' },
+  { id: 'sources', label: 'Data & sources', question: 'Can I trust the coverage?', hint: 'See where each number comes from, how fresh it is and how far back it goes.' },
 ];
+const PRIMARY = TABS.slice(0, 3);
+const RESEARCH = TABS.slice(3);
 const KEEP = new Set(['view', 'tab', 'season', 'team']);
 
 export default function ExplorerView({ tab, onTab, coverage, coverageError, refreshing, onRefresh }: {
@@ -47,20 +49,38 @@ export default function ExplorerView({ tab, onTab, coverage, coverageError, refr
   return (
     <div>
       <PageHeader title="Data explorer">
-        {options ? <><span className="num">{options.matches.toLocaleString()}</span> Premier League matches since 2005, </> : 'Premier League matches since 2005, '}with the source behind every number. Pick a question to start.
+        {options ? <><span className="num">{options.matches.toLocaleString()}</span> Premier League matches since 2005, </> : 'Premier League matches since 2005, '}with the source behind every number. Start with what you want to understand.
       </PageHeader>
-      <nav aria-label="Explorer sections" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <div className="flex min-w-max gap-1 border-b border-line">
-          {TABS.map((t) => (
+      <nav aria-label="Explore by question" className="border-y border-line">
+        <div className="grid sm:grid-cols-3">
+          {PRIMARY.map((t, i) => (
             <button key={t.id} type="button" onClick={() => switchTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}
-              className={`relative px-3 pb-3 pt-1 text-[15px] transition-colors duration-150 ${tab === t.id ? 'font-medium text-ink' : 'text-ink-3 hover:text-ink'}`}>
-              {t.label}
-              <span className={`absolute inset-x-3 -bottom-px h-[2px] rounded-full bg-ink transition-all duration-300 ease-out ${tab === t.id ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0'}`} />
+              className={`group relative px-1 py-4 text-left sm:px-5 ${i ? 'border-t border-line sm:border-l sm:border-t-0' : ''}`}>
+              <span className={`block text-sm font-medium transition-colors ${tab === t.id ? 'text-ink' : 'text-ink-2 group-hover:text-ink'}`}>{t.label}</span>
+              <span className="mt-1 block text-sm text-ink-3">{t.question}</span>
+              <span className={`absolute inset-x-0 -bottom-px h-[2px] bg-ink transition-transform duration-300 ease-out ${tab === t.id ? 'scale-x-100' : 'scale-x-0'}`} />
             </button>
           ))}
         </div>
       </nav>
-      <p className="mb-6 mt-3 text-sm text-ink-3">{active.hint}</p>
+      <details className="group border-b border-line" open={RESEARCH.some((t) => t.id === tab) || undefined}>
+        <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm text-ink-2 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+          <span>{RESEARCH.some((t) => t.id === tab) ? active.label : 'More ways to investigate'}</span>
+          <span aria-hidden="true" className="text-ink-4 transition-transform group-open:rotate-45">+</span>
+        </summary>
+        <nav aria-label="Research tools" className="unfold flex flex-wrap gap-x-5 gap-y-2 pb-4">
+          {RESEARCH.map((t) => (
+            <button key={t.id} type="button" onClick={() => switchTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}
+              className={`min-h-11 border-b py-2 text-sm transition-colors ${tab === t.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </details>
+      <div className="mb-7 mt-5 max-w-3xl">
+        <p className="text-[17px] font-medium text-ink">{active.question}</p>
+        <p className="mt-1 text-sm text-ink-3">{active.hint}</p>
+      </div>
       {error ? <div className="mb-6"><ErrorNote message={error} /></div> : null}
       {options ? (
         <div key={`${tab}-${visit}`} className="view-in">
