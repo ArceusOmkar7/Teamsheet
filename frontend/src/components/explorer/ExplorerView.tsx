@@ -9,6 +9,7 @@ import { MatchesPanel } from './MatchesPanel';
 import { FeatureLab } from './FeatureLab';
 import { SourcesPanel } from './SourcesPanel';
 import { Suspense, lazy, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 // FotMob views load on first use so the other tabs do not pay for them.
 const FotmobTab = lazy(() => import('./fotmob/FotmobTab').then((m) => ({ default: m.FotmobTab })));
 
@@ -63,15 +64,18 @@ export default function ExplorerView({ tab, onTab, coverage, coverageError, refr
           ))}
         </div>
       </nav>
-      <details className="group border-b border-line" open={RESEARCH.some((t) => t.id === tab) || undefined}>
-        <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm text-ink-2 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-          <span>{RESEARCH.some((t) => t.id === tab) ? active.label : 'More ways to investigate'}</span>
-          <span aria-hidden="true" className="text-ink-4 transition-transform group-open:rotate-45">+</span>
+      <details className="group border-b border-line py-3" open={RESEARCH.some((t) => t.id === tab) || undefined}>
+        <summary className="inline-flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-4 rounded-lg border border-line-strong bg-paper px-3 text-sm font-medium text-ink transition-colors hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto">
+          <span>{RESEARCH.some((t) => t.id === tab) ? `More tools · ${active.label}` : 'Explore more tools'}</span>
+          <span className="inline-flex items-center gap-2 text-xs font-normal text-ink-3">
+            5 tools
+            <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform duration-200 group-open:rotate-180" strokeWidth={1.75} />
+          </span>
         </summary>
-        <nav aria-label="Research tools" className="unfold flex flex-wrap gap-x-5 gap-y-2 pb-4">
+        <nav aria-label="Research tools" className="unfold flex flex-wrap gap-2 pt-3">
           {RESEARCH.map((t) => (
             <button key={t.id} type="button" onClick={() => switchTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}
-              className={`min-h-11 border-b py-2 text-sm transition-colors ${tab === t.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>
+              className={`min-h-11 rounded-lg border px-3 py-2 text-sm transition-colors ${tab === t.id ? 'border-ink bg-wash font-medium text-ink' : 'border-line-strong bg-paper text-ink-2 hover:border-ink hover:text-ink'}`}>
               {t.label}
             </button>
           ))}
