@@ -138,7 +138,6 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Selected shots with FotMob goalCrossedY data show a dashed straight top-down projection from origin to recorded goal-line crossing; goalCrossedZ stays in the separate goal-mouth view because it is vertical height, not a pitch coordinate. [frontend/src/components/explorer/fotmob/Pitch.tsx]
 
 ## Notes
-- b2-18 (pre-registered 70c45b4, designed after b2-17 results; dev 2022/23-2024/25 n=1,140): combined-target Elo (equal-weight mean of odds, SoT share, FotMob xG and xGOT expected scores; k 40 chosen on 2021/22) -0.0070 [-0.0140, -0.0001] and equal-weight rating mean (odds, SoT, FotMob xG Elo) -0.0086 [-0.0152, -0.0022] vs production covariates trained from 2021/22, but only -0.0002 / -0.0018 vs production (CIs include 0); equal-weight pools of production + fm_xg_elo_poisson -0.0043 [-0.0094, +0.0005] / -0.0042 vs production; npxG Elo no gain. Retrospective 2025/26: production best non-market (1.0201), combined Elo +0.0044, rating mean +0.0022, pools +0.0005/+0.0007. Production unchanged; prospective 2026/27 check would be the next step only if the user wants it (recommended not: retrospective does not support).
 - New feature: feat: b2-19 equal-weight committees of seven score models and a 50-bag bootstrap of the production model [experiments/b2_candidates.py]
 - b2-19 (pre-registered 58df9ba; dev 2022/23-2024/25 n=1,140): equal-weight committee of 7 score models (production + b2-17/b2-18 FotMob/combined models) -0.0008 [-0.0066, +0.0051] linear, -0.0007 geometric vs production; worse than the 2-model pool of production + fm_xg (+0.0035 [+0.0007, +0.0063]). Production bagged over 50 bootstraps -0.0001 [-0.0002, +0.0001]. Retrospective 2025/26: committee +0.0035, bagging -0.0002 vs production. Leak probes 0.0. Production unchanged; averaging line closed.
 - New feature: feat: b2-20 FotMob context features (all-competition congestion, manager tenure, expected-XI rating) [experiments/b2_candidates.py]
@@ -148,6 +147,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Merge: docs: record the commit-message rewrite in projectmem (old to new hashes)
 - Merge: docs: projectmem summary after fast-forwarding main to phase-b2
 - gotcha: local NVM has no active Node version; frontend verification works by invoking Codex runtime node.exe directly against node_modules TypeScript/Vite/oxlint entrypoints. [frontend/]
+- New feature: feat: show selected shot trajectories [.projectmem/issues/0041-fotmob-api-tests-cannot-create-pytest-temp-direc.md]
 
 ## Key files
 - `.gitignore`
