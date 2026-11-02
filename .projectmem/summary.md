@@ -158,7 +158,6 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Frontend terminology will label the Bet365-backed comparison as the neutral “market benchmark”; internal data/model identifiers remain unchanged for provenance and API compatibility. [frontend/src/components/]
 
 ## Notes
-- gotcha: local NVM has no active Node version; frontend verification works by invoking Codex runtime node.exe directly against node_modules TypeScript/Vite/oxlint entrypoints. [frontend/]
 - New feature: feat: show selected shot trajectories [.projectmem/issues/0041-fotmob-api-tests-cannot-create-pytest-temp-direc.md]
 - FotMob player-selection implementation/evaluation is documented in docs/player_selection.md; src/models/player_selection.py trains models/player_selection.joblib + player_selection_report.json. FotMob attacking fields are absent for almost all GK rows and total_shots is missing on many zero-shot outfield appearances: complete-case contribution training biases toward shot-takers. Keep sourced Understat performance targets; new selection supplies appearance weighting. Accepted-link 2024/25–2025/26 audit found zero same-club appearance conflicts across providers. [src/models/player_selection.py]
 - Upcoming matches section verified against real 10-fixture schedule: local date grouping correctly moves Newcastle-Everton (2 Nov20:00Z) to3 Nov01:30 India; retry recovered after API startup; desktop/390px no page overflow; Forecast opens Liverpool-Arsenal in Predictor with pre_lineup horizon. TS/Vite build and design detector pass; pre-existing archive effect lint warnings remain. [frontend/src/components/FixturesView.tsx]
@@ -168,6 +167,7 @@ End-to-end machine learning and deep learning system predicting English Premier 
 - Completed frozen formation-selector comparison in models/player_layout_report.json, reproducible via python -m scripts.evaluate_lineup_layout. 2024/25 broadXI.798727 vs constrained.797526 CI[-.002990,+.000598];2025/26 broad.801129 vs constrained.801609 CI[-.001675,+.002632]. Compatible full shapes for all757 nonempty team-matches each season;3empty promoted pools counted separately. Adopt for coherent positional XIs, no accuracy gain claim. Learned weights/per-player probability estimates and frozen match protocol unchanged. [models/player_layout_report.json]
 - Final cache refresh complete:10fixtures in each pre_lineup and confirmed_lineup horizon, every side has a full sourced formation, including Arsenal-Hull4-2-3-1 vs5-4-1. Final source-position fallback suite18 passed; earlier13API tests pass. API restarted with final code; frontend running. Both layout and media additions remain uncommitted after checkpoint4b0a878. [src/models/lineup_layout.py]
 - New feature: feat: add club identities and position-aware expected lineups [.projectmem/issues/0044-adding-portraits-widens-the-prediction-squad-tab.md]
+- Merge: chore: neutralize frontend market benchmark copy
 
 ## Key files
 - `.gitignore`
