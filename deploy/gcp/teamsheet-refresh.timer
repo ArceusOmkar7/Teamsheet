@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh TeamSheet each morning after the VM starts
+
+[Timer]
+OnCalendar=*-*-* 09:05:00 Asia/Kolkata
+Unit=teamsheet-refresh.service
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

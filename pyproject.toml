@@ -9,6 +9,7 @@ dependencies = [
     "lightgbm>=4.0.0",
     "xgboost>=2.0.0",
     "scipy>=1.14.0",
+    "torch>=2.13.0",
     "pytest>=8.0.0",
     "rapidfuzz>=3.0.0",
     "requests>=2.30.0",

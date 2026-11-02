@@ -1,0 +1,19 @@
+[Unit]
+Description=Refresh TeamSheet data and fixture forecasts
+Wants=network-online.target
+After=network-online.target teamsheet-api.service
+
+[Service]
+Type=oneshot
+User=teamsheet
+Group=teamsheet
+WorkingDirectory=/opt/teamsheet
+Environment=HOME=/opt/teamsheet
+EnvironmentFile=/etc/teamsheet/teamsheet.env
+ExecStart=/opt/teamsheet/.venv/bin/python run.py --ingest-only
+ExecStartPost=+/usr/bin/systemctl restart teamsheet-api.service
+TimeoutStartSec=3600
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
