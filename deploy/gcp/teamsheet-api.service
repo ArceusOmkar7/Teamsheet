@@ -8,7 +8,7 @@ Type=simple
 User=teamsheet
 Group=teamsheet
 WorkingDirectory=/opt/teamsheet
-Environment=HOME=/opt/teamsheet
+Environment=HOME=/var/lib/teamsheet
 EnvironmentFile=/etc/teamsheet/teamsheet.env
 ExecStart=/opt/teamsheet/.venv/bin/python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000 --workers 1
 Restart=on-failure

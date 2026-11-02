@@ -25,14 +25,35 @@ set of host packages:
 ```bash
 sudo apt update
 sudo apt install -y git nginx python3-venv python3-pip
-sudo adduser --system --group --home /opt/teamsheet teamsheet
+sudo adduser --system --group --home /var/lib/teamsheet teamsheet
 sudo install -d -o teamsheet -g teamsheet -m 0755 /opt/teamsheet
 ```
 
-Clone this branch into `/opt/teamsheet`, or copy a reviewed release archive to
-that directory. The repository ignores `data/`, so copy the required data
-directory separately for the first deployment. Do not copy the local `.venv`,
-`frontend/node_modules`, caches, logs, or Git worktrees.
+For a private GitHub repository, give the VM its own read-only deploy key. Keep
+the key in the service account's separate home directory so it can never appear
+as an untracked file inside the application repository:
+
+```bash
+sudo install -d -o teamsheet -g teamsheet -m 0700 /var/lib/teamsheet/.ssh
+sudo -u teamsheet -H ssh-keygen -t ed25519 -C "teamsheet-gcp-deploy" \
+  -f /var/lib/teamsheet/.ssh/id_ed25519 -N ""
+sudo cat /var/lib/teamsheet/.ssh/id_ed25519.pub
+```
+
+Add the printed public key under the GitHub repository's **Settings > Deploy
+keys** without enabling write access. After GitHub access is verified, clone the
+reviewed deployment branch:
+
+```bash
+sudo -u teamsheet -H ssh -T git@github.com
+sudo -u teamsheet -H git clone --branch feat/gcp-deployment --single-branch \
+  git@github.com:ArceusOmkar7/Teamsheet.git /opt/teamsheet
+```
+
+Verify GitHub's host-key fingerprint against its official documentation before
+accepting the first SSH connection. The repository ignores `data/`, so copy the
+required data directory separately for the first deployment. Do not copy the
+local `.venv`, `frontend/node_modules`, caches, logs, or Git worktrees.
 
 The current local checkout is about 5.3 GB, of which about 4.0 GB is the CUDA
 development virtual environment and about 1.1 GB is data. A fresh CPU-only
