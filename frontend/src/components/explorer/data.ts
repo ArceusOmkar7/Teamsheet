@@ -86,7 +86,7 @@ export const STATS: Record<string, { label: string; short?: string; definition: 
   xg: { label: 'Expected goals (xG)', short: 'xG', definition: 'Understat expected goals: the summed scoring chance of every shot taken. It describes chances created, not a forecast.' },
   xga: { label: 'xG conceded', short: 'xGA', definition: 'Understat expected goals of the shots the club allowed.' },
   clean_sheets: { label: 'Clean sheets', definition: 'Matches without conceding.' },
-  market_points: { label: 'Market-expected points', definition: 'Points Bet365’s pre-closing odds expected, with the margin removed: 3 × win chance + draw chance, summed over matches.' },
+  market_points: { label: 'Market-expected points', definition: 'Points pre-closing market odds expected, with the margin removed: 3 × win chance + draw chance, summed over matches.' },
   shots: { label: 'Shots', definition: 'All shots, from Football-Data match statistics (Understat for players).' },
   shots_on_target: { label: 'Shots on target', definition: 'Shots that would have scored without a save, from Football-Data.' },
   corners: { label: 'Corners', definition: 'Corners won, from Football-Data.' },

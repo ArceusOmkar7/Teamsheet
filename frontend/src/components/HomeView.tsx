@@ -148,7 +148,7 @@ function Evidence({ overview, onBenchmarks }: { overview: SystemOverview; onBenc
   const uniform = Math.log(3);
   const rows = [
     { label: 'Teamsheet (odds-Elo score model)', v: model.log_loss, ours: true },
-    { label: 'Bet365 pre-closing odds', v: market.log_loss },
+    { label: 'Market benchmark pre-closing odds', v: market.log_loss },
     ...(previous?.log_loss ? [{ label: 'Previous Teamsheet ensemble', v: previous.log_loss }] : []),
     { label: 'One third for every outcome', v: uniform },
   ];
@@ -161,7 +161,7 @@ function Evidence({ overview, onBenchmarks }: { overview: SystemOverview; onBenc
         <h2 className="text-[2rem] font-semibold leading-[1.1] tracking-display text-ink sm:text-[2.5rem]">Measured against the bookmaker, on matches it never saw.</h2>
         <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
           Every 2025/26 match was held back from training, then forecast. Log loss scores each forecast by the probability it gave the result that happened; lower is better.
-          Teamsheet scores <span className="num font-medium text-ink">{model.log_loss.toFixed(4)}</span>, {gap > 0 ? <><span className="num font-medium text-ink">{gap.toFixed(4)}</span> behind</> : <><span className="num font-medium text-ink">{Math.abs(gap).toFixed(4)}</span> ahead of</>} Bet365’s pre-closing odds.
+          Teamsheet scores <span className="num font-medium text-ink">{model.log_loss.toFixed(4)}</span>, {gap > 0 ? <><span className="num font-medium text-ink">{gap.toFixed(4)}</span> behind</> : <><span className="num font-medium text-ink">{Math.abs(gap).toFixed(4)}</span> ahead of</>} the market benchmark's pre-closing odds.
         </p>
         <button type="button" onClick={onBenchmarks} className="group mt-6 inline-flex items-center gap-2 text-sm font-medium text-ink">
           Every model and metric <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={1.75} />

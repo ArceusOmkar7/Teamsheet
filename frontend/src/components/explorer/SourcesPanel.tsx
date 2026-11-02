@@ -12,7 +12,7 @@ import type { DataCoverage, FreezeFrameItem } from '../../types';
 import { ErrorNote, LoadingNote } from '../ui';
 
 const SOURCES: [string, string][] = [
-  ['Football-Data', 'Results, half-time scores, shots, corners, fouls, cards, referees and bookmaker odds (Bet365, market average, Pinnacle), 2005/06 onward.'],
+  ['Football-Data', 'Results, half-time scores, shots, corners, fouls, cards, referees and market odds (market benchmark, market average, Pinnacle), 2005/06 onward.'],
   ['Understat', 'Expected goals for matches from 2014/15, and player match logs (minutes, goals, xG, assists, xA, shots, key passes, cards).'],
   ['Fantasy Premier League', 'The current snapshot only: squads, positions, status, news and fantasy price, plus the upcoming fixture list and kick-off times.'],
   ['Transfermarkt', 'Dated player market values, summed into club squad values before each season’s first match.'],

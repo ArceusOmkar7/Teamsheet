@@ -88,7 +88,7 @@ export function ClubsPanel({ options }: { options: Options | null }) {
                 <th className="label py-2 text-left">Club</th>
                 {['P', 'W', 'D', 'L', 'GF', 'GA', 'GD', 'Pts'].map((h) => <th key={h} className={`label px-2 py-2 ${['W', 'D', 'L', 'GF', 'GA'].includes(h) ? 'hidden sm:table-cell' : ''}`}>{h}</th>)}
                 {hasXg ? <th className="label hidden px-2 py-2 md:table-cell" title="xG for minus xG against">xG diff</th> : null}
-                <th className="label whitespace-nowrap px-2 py-2" title="Points minus the points Bet365 pre-closing odds expected">v market</th>
+                <th className="label whitespace-nowrap px-2 py-2" title="Points minus the points pre-closing market odds expected">v market</th>
                 {singleSeason ? <th className="label hidden px-2 py-2 lg:table-cell" title="Transfermarkt squad value before the club's first match">Squad value</th> : null}
                 {singleSeason ? <th className="label hidden py-2 pl-3 text-left md:table-cell">Last 5</th> : null}
               </tr>
@@ -129,7 +129,7 @@ export function ClubsPanel({ options }: { options: Options | null }) {
         </div>
         {!rows.length && !table.loading ? <Empty>No matches fit these filters. Widen the dates or pick another season.</Empty> : null}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-3">
-          <span>Select a club to open its profile. “v market”: points above or below what Bet365 pre-closing odds expected.</span>
+          <span>Select a club to open its profile. “v market”: points above or below what pre-closing market odds expected.</span>
           <a className="inline-flex items-center gap-1.5 font-medium text-ink-2 hover:text-ink" href={`/api/explorer/query?${qs({ ...base, sort_by: 'points', export: true })}`}>
             <Download className="h-3.5 w-3.5" strokeWidth={1.75} /> Download table (CSV)
           </a>
@@ -243,8 +243,8 @@ function MarketLuck({ rows, highlighted, name }: { rows: ClubRow[]; highlighted:
   const best = data[0], worst = data[data.length - 1];
   return (
     <ChartFrame title="Points versus what the market expected"
-      takeaway={<>Before each match, Bet365’s pre-closing odds imply a points expectation. {name(best.code)} have <span className="num">{signed(best.luck, 1)}</span> points more than those odds expected{worst.luck < 0 ? <>; {name(worst.code)} <span className="num">{signed(worst.luck, 1)}</span></> : null}. Large gaps are finishing, goalkeeping, refereeing and luck the market did not price.</>}
-      source="Odds from Football-Data (Bet365 pre-closing), margin removed proportionally. Expected points = 3 × win chance + draw chance, per match."
+      takeaway={<>Before each match, pre-closing market odds imply a points expectation. {name(best.code)} have <span className="num">{signed(best.luck, 1)}</span> points more than those odds expected{worst.luck < 0 ? <>; {name(worst.code)} <span className="num">{signed(worst.luck, 1)}</span></> : null}. Large gaps are finishing, goalkeeping, refereeing and luck the market did not price.</>}
+      source="Odds from Football-Data's market benchmark, margin removed proportionally. Expected points = 3 × win chance + draw chance, per match."
       table={<ValueTable columns={['Club', 'Points', 'Market-expected', 'Difference']} rows={data.map((d) => [name(d.code), d.points, num(d.market, 1), signed(d.luck, 1)])} />}>
       <div style={{ height: Math.max(260, data.length * 26 + 40) }}>
         <ResponsiveContainer>

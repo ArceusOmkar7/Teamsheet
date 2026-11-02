@@ -49,7 +49,7 @@ export function MatchesPanel({ options }: { options: Options | null }) {
         <span className="num text-sm text-ink-3">{(list.data?.total_matched ?? 0).toLocaleString()} matches</span>
       </div>
       <p className="mt-3 max-w-2xl text-sm text-ink-3">
-        {order === 'upset' ? 'Sorted by how unlikely the result looked: the probability Bet365’s pre-closing odds gave the outcome that happened, margin removed.' : 'The bar under each score is what Bet365’s pre-closing odds expected (home, draw, away), margin removed. Open a match for its full sheet.'}
+        {order === 'upset' ? 'Sorted by how unlikely the result looked: the probability pre-closing market odds gave the outcome that happened, margin removed.' : 'The bar under each score is what pre-closing market odds expected (home, draw, away), margin removed. Open a match for its full sheet.'}
       </p>
       {list.error ? <div className="mt-6"><ErrorNote message={list.error} /></div> : null}
 
@@ -120,7 +120,7 @@ const STAT_ROWS: [string, string, string][] = [
   ['Corners', 'home_corners', 'away_corners'], ['Fouls', 'home_fouls', 'away_fouls'],
   ['Yellow cards', 'home_yellow_cards', 'away_yellow_cards'], ['Red cards', 'home_red_cards', 'away_red_cards'],
 ];
-const BOOKS: [string, string][] = [['Bet365 pre-closing', 'b365_'], ['Bet365 closing', 'b365_close_'], ['Market average pre-closing', 'avg_'], ['Market average closing', 'avg_close_'], ['Pinnacle closing', 'pinnacle_close_']];
+const BOOKS: [string, string][] = [['Market benchmark pre-closing', 'b365_'], ['Market benchmark closing', 'b365_close_'], ['Market average pre-closing', 'avg_'], ['Market average closing', 'avg_close_'], ['Pinnacle closing', 'pinnacle_close_']];
 
 function MatchSheet({ m, name }: { m: Row; name: (c: unknown) => string }) {
   const { first, second } = pairColours(String(m.home_team_id), String(m.away_team_id));
@@ -192,7 +192,7 @@ function MatchSheet({ m, name }: { m: Row; name: (c: unknown) => string }) {
             </tbody>
           </table>
         ) : <p className="mt-3 text-sm text-ink-3">No odds recorded for this match.</p>}
-        <p className="mt-3 text-xs text-ink-3">Decimal odds from Football-Data, with the fair probability (margin removed proportionally) beneath. The bold price is the result that happened. Market average and Bet365 closing prices start in 2019/20; Pinnacle closing in 2012/13.</p>
+        <p className="mt-3 text-xs text-ink-3">Decimal odds from Football-Data, with the fair probability (margin removed proportionally) beneath. The bold price is the result that happened. Market average and market benchmark closing prices start in 2019/20; Pinnacle closing in 2012/13.</p>
         <p className="mt-4 flex items-center gap-3 text-xs text-ink-3">
           <span>Result: {({ H: `${name(m.home_team_id)} win`, D: 'Draw', A: `${name(m.away_team_id)} win` } as Record<string, string>)[String(m.result_label)]}</span>
           {m.result_market_prob != null ? <span>· pre-closing odds gave it {pct(m.result_market_prob)}</span> : null}
