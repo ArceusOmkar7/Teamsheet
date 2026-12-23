@@ -4,6 +4,7 @@
 import React from 'react';
 import type { Shot } from './types';
 import { SITUATION_LABELS, SHOT_TYPE_LABELS, minuteLabel } from './types';
+import { CHALK, Turf } from '../../Turf';
 
 const LINE = '#DCDCD8';
 const M = 2; // margin around the drawing, in metres
@@ -30,7 +31,7 @@ function Markings({ pt, full }: { pt: Pt; full: boolean }) {
     return `M ${ax} ${ay} A 9.15 9.15 0 0 ${end === 105 ? 0 : 1} ${bx} ${by}`;
   };
   return (
-    <g fill="none" stroke={LINE} strokeWidth={0.25}>
+    <g fill="none" stroke={CHALK} strokeWidth={0.25}>
       <polygon points={line([[full ? 0 : 52.5, 0], [105, 0], [105, 68], [full ? 0 : 52.5, 68]])} />
       {full ? <><polyline points={line([[52.5, 0], [52.5, 68]])} /><circle cx={cx} cy={cy} r={9.15} /></> : <path d={`M ${pt(52.5, 34 - 9.15).join(' ')} A 9.15 9.15 0 0 1 ${pt(52.5, 34 + 9.15).join(' ')}`} />}
       {ends.map((end) => (
@@ -38,11 +39,30 @@ function Markings({ pt, full }: { pt: Pt; full: boolean }) {
           <polyline points={box(16.5, 20.16, end)} />
           <polyline points={box(5.5, 9.16, end)} />
           <path d={arc(end)} />
-          <circle cx={pt(end === 105 ? 94 : 11, 34)[0]} cy={pt(end === 105 ? 94 : 11, 34)[1]} r={0.3} fill={LINE} />
+          <circle cx={pt(end === 105 ? 94 : 11, 34)[0]} cy={pt(end === 105 ? 94 : 11, 34)[1]} r={0.3} fill={CHALK} />
+          <Net pt={pt} end={end} />
           <polyline points={box(-1.2, GOAL_HALF, end)} strokeWidth={0.4} />
+          {[0, 68].map((y) => {
+            const [ax, ay] = pt(end, y === 0 ? 1 : 67);
+            const [bx, by] = pt(end === 105 ? 104 : 1, y);
+            return <path key={y} d={`M ${ax} ${ay} A 1 1 0 0 ${(end === 105) === (y === 0) ? 1 : 0} ${bx} ${by}`} />;
+          })}
         </g>
       ))}
     </g>
+  );
+}
+
+/** Goal net behind the line, as a fine mesh. */
+function Net({ pt, end }: { pt: Pt; end: number }) {
+  const out = end === 105 ? 1.2 : -1.2;
+  const seg = (a: [number, number], b: [number, number]) => `M ${pt(...a).join(' ')} L ${pt(...b).join(' ')}`;
+  const across = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => 34 - GOAL_HALF + (i * 2 * GOAL_HALF) / 10);
+  return (
+    <path strokeWidth={0.08} opacity={0.75} d={[
+      ...across.map((y) => seg([end, y], [end + out, y])),
+      ...[1 / 3, 2 / 3].map((k) => seg([end + out * k, 34 - GOAL_HALF], [end + out * k, 34 + GOAL_HALF])),
+    ].join(' ')} />
   );
 }
 
@@ -54,7 +74,8 @@ export function Pitch({ full = false, children, label, className = '' }: { full?
   const w = (full ? 105 : 68) + 2 * M;
   const h = (full ? 68 : 52.5) + 2 * M;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className={`panel block h-auto w-full ${className}`}>
+    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className={`panel block h-auto w-full overflow-hidden ${className}`}>
+      <Turf width={w} height={h} along={full ? 'x' : 'y'} offset={M} />
       <Markings pt={full ? fullPt : halfPt} full={full} />
       {children}
     </svg>
@@ -70,8 +91,8 @@ function ShotTrajectory({ shot, pt, colour, flip }: { shot: Shot; pt: Pt; colour
   const [x2, y2] = pt(flip ? 0 : 105, flip ? 68 - shot.goalCrossedY : shot.goalCrossedY);
   return (
     <g aria-hidden="true">
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={colour} strokeWidth={0.35}
-        strokeDasharray="1 0.7" strokeLinecap="round" opacity={0.8} />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#FFFFFF" strokeWidth={0.35}
+        strokeDasharray="1 0.7" strokeLinecap="round" opacity={0.9} />
       <circle cx={x2} cy={y2} r={0.55} fill="#FFFFFF" stroke={colour} strokeWidth={0.28} />
       <circle cx={x2} cy={y2} r={0.16} fill={colour} />
     </g>
@@ -99,8 +120,8 @@ export function ShotLayer({ shots, pt, colour, mirror, selected, onSelect }: {
         return (
           <circle key={i} cx={cx} cy={cy} r={shotRadius(s.expectedGoals)} tabIndex={0}
             role="button" aria-label={`${s.playerName ?? 'Unknown player'}, ${minuteLabel(s.min, s.minAdded)}, ${s.outcome}, xG ${(s.expectedGoals ?? 0).toFixed(2)}`}
-            fill={goal ? c : '#FFFFFF'} fillOpacity={goal ? 0.95 : 0.7} stroke={active ? '#0C0D0E' : c}
-            strokeWidth={active ? 0.6 : 0.35} strokeDasharray={s.outcome === 'Blocked' ? '0.6 0.4' : undefined}
+            fill={goal ? c : '#FFFFFF'} fillOpacity={goal ? 1 : s.outcome === 'Blocked' ? 0.4 : 0.72} stroke={active ? '#0C0D0E' : goal ? '#FFFFFF' : c}
+            strokeWidth={active ? 0.6 : goal ? 0.3 : 0.4} strokeDasharray={s.outcome === 'Blocked' ? '0.6 0.4' : undefined}
             opacity={selected == null || active ? 1 : 0.28}
             className="cursor-pointer outline-none transition-opacity duration-200"
             onClick={() => onSelect(active ? null : i)} onFocus={() => onSelect(i)}

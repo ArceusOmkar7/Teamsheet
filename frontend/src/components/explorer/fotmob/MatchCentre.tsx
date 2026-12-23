@@ -259,8 +259,8 @@ function Lineups({ m, home, away, open }: { m: MatchDetail; home: string; away: 
                 opacity={selected == null || active ? 1 : 0.3} className="cursor-pointer outline-none transition-opacity duration-200">
                 <circle cx={cx} cy={cy} r={2.6} fill={c} stroke={active ? '#0C0D0E' : '#FFFFFF'} strokeWidth={0.5} />
                 <text x={cx} y={cy + 0.9} textAnchor="middle" fontSize={2.4} fontWeight={600} fill={inkOn(c)} className="num">{p.shirt ?? ''}</text>
-                <text x={cx} y={cy + 5.3} textAnchor="middle" fontSize={2.1} fill="#3F4245">{surname(p.name)}</text>
-                {p.rating ? <text x={cx} y={cy + 7.8} textAnchor="middle" fontSize={1.9} fill="#666A6E" className="num">{p.rating.toFixed(1)}</text> : null}
+                <text x={cx} y={cy + 5.3} textAnchor="middle" fontSize={2.1} fontWeight={500} fill="#FFFFFF">{surname(p.name)}</text>
+                {p.rating ? <text x={cx} y={cy + 7.8} textAnchor="middle" fontSize={1.9} fill="#DCEFE3" className="num">{p.rating.toFixed(1)}</text> : null}
               </g>
             );
           })}
