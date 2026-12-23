@@ -5,6 +5,7 @@ import { CircleHelp, TriangleAlert, X } from 'lucide-react';
 import { KitStrip, Section, SectionTitle } from './ui';
 import { fmtSigned } from '../utils/format';
 import { Managers, PersonPhoto } from './Identity';
+import { CHALK, Turf } from './Turf';
 
 interface PredictionCardProps {
   prediction: PredictionResult;
@@ -17,7 +18,8 @@ const playerValue = (value: number | null | undefined, digits = 1, suffix = '') 
 
 const PitchMarkings = React.memo(() => (
   <svg viewBox="0 0 105 68" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden="true">
-    <g fill="none" stroke="#DCDCD8" strokeWidth="1" className="[&>*]:[vector-effect:non-scaling-stroke]">
+    <Turf width={105} height={68} />
+    <g fill="none" stroke={CHALK} strokeWidth="1" className="[&>*]:[vector-effect:non-scaling-stroke]">
       <rect x="0.5" y="0.5" width="104" height="67" />
       <line x1="52.5" y1="0.5" x2="52.5" y2="67.5" />
       <circle cx="52.5" cy="34" r="9.15" />
@@ -48,7 +50,7 @@ interface PitchProps {
 
 const Pitch = React.memo<PitchProps>(({ homePlayers, awayPlayers, homeColor, awayColor, selected, onSelect }) => {
   const renderSide = (players: PlayerProjection[], isHome: boolean, color: string) => {
-    if (!hasLayout(players)) return <p className="absolute top-1/2 w-2/5 -translate-y-1/2 text-center text-xs text-ink-3" style={{ left: isHome ? '5%' : '55%' }}>Formation layout unavailable</p>;
+    if (!hasLayout(players)) return <p className="absolute top-1/2 w-2/5 -translate-y-1/2 text-center text-xs text-white" style={{ left: isHome ? '5%' : '55%' }}>Formation layout unavailable</p>;
     return players.map((player, idx) => {
       const x = player.pitch_x! * 50;
       const y = player.pitch_y! * 100;
@@ -74,8 +76,8 @@ const Pitch = React.memo<PitchProps>(({ homePlayers, awayPlayers, homeColor, awa
           >
             <PersonPhoto id={player.player_id} className="h-full w-full" />
           </span>
-          <span className="mt-1 text-[9px] font-medium text-ink-2 sm:text-[10px]">{player.lineup_position}</span>
-          <span className="hidden whitespace-nowrap text-[11px] font-medium text-ink-2 sm:block">
+          <span className="mt-1 text-[9px] font-medium text-white/85 sm:text-[10px]">{player.lineup_position}</span>
+          <span className="hidden whitespace-nowrap text-[11px] font-medium text-white sm:block">
             {player.name.split(' ').slice(player.name.includes('van ') ? -2 : -1).join(' ')}
           </span>
         </button>

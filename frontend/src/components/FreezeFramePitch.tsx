@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { FreezeFrameItem } from '../types';
+import { CHALK, Turf } from './Turf';
 
 interface FreezeFramePitchProps {
   events: FreezeFrameItem[];
@@ -27,7 +28,7 @@ const GENERIC = /^(teammate|defender|goalkeeper|player)$/i;
 const surname = (n: string) => (GENERIC.test(n.trim()) ? '' : n.split(' ').pop() ?? '');
 
 const C = {
-  line: '#C9C9C4',
+  line: CHALK,
   shooter: '#0C0D0E',
   team: '#666A6E',
   def: '#B42318',
@@ -99,13 +100,14 @@ export const FreezeFramePitch: React.FC<FreezeFramePitchProps> = ({ events }) =>
           </div>
           <div className="panel overflow-hidden">
             <svg viewBox="0 0 800 540" className="block h-auto w-full select-none" overflow="hidden" role="img" aria-label={`Freeze frame of ${ev.title}`}>
+              <Turf width={800} height={540} band={5.5 * SCALE} offset={toSvgX(105) % (11 * SCALE)} />
               <g fill="none" stroke={C.line} strokeWidth="1.25">
                 <rect x={toSvgX(0)} y={toSvgY(0)} width={105 * SCALE} height={68 * SCALE} />
                 <line x1={toSvgX(52.5)} y1={toSvgY(0)} x2={toSvgX(52.5)} y2={toSvgY(68)} />
                 <rect x={toSvgX(88.5)} y={toSvgY(13.84)} width={toSvgX(105) - toSvgX(88.5)} height={toSvgY(54.16) - toSvgY(13.84)} />
                 <rect x={toSvgX(99.5)} y={toSvgY(24.84)} width={toSvgX(105) - toSvgX(99.5)} height={toSvgY(43.16) - toSvgY(24.84)} />
                 <path d={`M ${toSvgX(88.5)} ${toSvgY(27.5)} A ${9.15 * SCALE} ${9.15 * SCALE} 0 0 1 ${toSvgX(88.5)} ${toSvgY(40.5)}`} />
-                <rect x={toSvgX(105)} y={toSvgY(30.34)} width="10" height={toSvgY(37.66) - toSvgY(30.34)} stroke="#0C0D0E" strokeWidth="2" />
+                <rect x={toSvgX(105)} y={toSvgY(30.34)} width="10" height={toSvgY(37.66) - toSvgY(30.34)} stroke="#FFFFFF" strokeWidth="3" />
               </g>
               <circle cx={toSvgX(94)} cy={toSvgY(34)} r="2.5" fill={C.line} />
 
@@ -113,7 +115,7 @@ export const FreezeFramePitch: React.FC<FreezeFramePitchProps> = ({ events }) =>
               <polygon
                 points={`${sx},${sy} ${toSvgX(105)},${toSvgY(30.34)} ${toSvgX(105)},${toSvgY(37.66)}`}
                 fill={C.cone}
-                fillOpacity="0.22"
+                fillOpacity="0.4"
                 stroke={C.cone}
                 strokeWidth="1.25"
               />
@@ -123,10 +125,10 @@ export const FreezeFramePitch: React.FC<FreezeFramePitchProps> = ({ events }) =>
                 cx={sx}
                 cy={sy}
                 r={radiusM * SCALE}
-                fill={C.def}
-                fillOpacity="0.05"
-                stroke={C.def}
-                strokeOpacity="0.5"
+                fill="#FFFFFF"
+                fillOpacity="0.1"
+                stroke="#FFFFFF"
+                strokeOpacity="0.8"
                 strokeWidth="1.25"
                 strokeDasharray="4 4"
                 style={{ transition: 'r 200ms cubic-bezier(0.16,1,0.3,1)' }}
@@ -136,7 +138,7 @@ export const FreezeFramePitch: React.FC<FreezeFramePitchProps> = ({ events }) =>
                 <g key={`tm-${i}`}>
                   <circle cx={toSvgX(tm.x)} cy={toSvgY(tm.y)} r="9" fill={C.team} stroke="#fff" strokeWidth="1.5" />
                   {surname(tm.name) ? (
-                    <text className="max-sm:hidden" x={toSvgX(tm.x)} y={toSvgY(tm.y) + 24} fill="#3F4245" fontSize="15" textAnchor="middle" fontFamily="Satoshi, sans-serif">
+                    <text className="max-sm:hidden" x={toSvgX(tm.x)} y={toSvgY(tm.y) + 24} fill="#FFFFFF" fontSize="15" textAnchor="middle" fontFamily="Satoshi, sans-serif">
                       {surname(tm.name)}
                     </text>
                   ) : null}
@@ -167,14 +169,14 @@ export const FreezeFramePitch: React.FC<FreezeFramePitchProps> = ({ events }) =>
 
               <g>
                 <rect x={toSvgX(ev.goalkeeper.x) - 7} y={toSvgY(ev.goalkeeper.y) - 7} width="14" height="14" rx="3" fill="#fff" stroke={C.gk} strokeWidth="2" />
-                <text className="max-sm:hidden" x={toSvgX(ev.goalkeeper.x) - 12} y={toSvgY(ev.goalkeeper.y) + 4} fill={C.gk} fontSize="15" textAnchor="end" fontFamily="Satoshi, sans-serif">
+                <text className="max-sm:hidden" x={toSvgX(ev.goalkeeper.x) - 12} y={toSvgY(ev.goalkeeper.y) + 4} fill={C.gk} fontSize="15" textAnchor="end" paintOrder="stroke" stroke="#fff" strokeWidth="4" fontFamily="Satoshi, sans-serif">
                   {surname(ev.goalkeeper.name) || 'GK'}
                 </text>
               </g>
 
               <g>
                 <circle cx={sx} cy={sy} r="12" fill={C.shooter} stroke={C.cone} strokeWidth="3" />
-                <text className="max-sm:hidden" x={sx} y={sy - 20} fill="#0C0D0E" fontSize="17" fontWeight="600" textAnchor="middle" fontFamily="Satoshi, sans-serif">
+                <text className="max-sm:hidden" x={sx} y={sy - 20} fill="#FFFFFF" fontSize="17" fontWeight="600" textAnchor="middle" fontFamily="Satoshi, sans-serif">
                   {surname(ev.shooter.name)}
                 </text>
               </g>
