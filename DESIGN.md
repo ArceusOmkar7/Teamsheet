@@ -241,11 +241,11 @@ Gently rounded controls (8px) and larger framed panels (12px); small icon button
 - Three rounded-full segments 10px tall with 3px gaps, widths summing to 100%, filled with the home kit colour, line-strong for the draw, and the away kit colour. Widths animate over 700ms ease-out.
 
 ### Pitch and selection
-- Player discs (28–32px, kit colour, 2px paper ring; ink ring when selected) on a `.panel` pitch with #DCDCD8 markings. Selecting a player drops every other disc to 30% and every other table row to 45% opacity; the selection's details expand in place below in a paper panel at 12px.
+- Player discs (28–32px, kit colour, 2px paper ring; ink ring when selected) on a grass pitch (`Turf.tsx`) with white markings and white labels. Selecting a player drops every other disc to 30% and every other table row to 45% opacity; the selection's details expand in place below in a paper panel at 12px.
 
 ### Shot maps (FotMob views)
-- One drawing, `fotmob/Pitch.tsx`: metres on a 105 x 68 pitch with #DCDCD8 markings on a `.panel`. Shot maps show the attacking half vertically (goal at the top); match drawings show the full pitch with the home side attacking right, in both the shot map and the line-ups.
-- A shot is a disc sized by xG (radius 0.45 + 1.5 x sqrt(xG) metres): a goal is filled with the side's kit colour, any other shot is a white disc with a kit-colour ring, a blocked shot has a dashed ring. Goals are drawn last. Selecting a shot recedes the others to 28% and opens its proof rows (and the goal-mouth view when FotMob records where it crossed the line) beside the map.
+- One drawing, `fotmob/Pitch.tsx`: metres on a 105 x 68 pitch with white markings on grass (`Turf.tsx`: mowing bands, faint texture, goal nets). Shot maps show the attacking half vertically (goal at the top); match drawings show the full pitch with the home side attacking right, in both the shot map and the line-ups.
+- A shot is a disc sized by xG (radius 0.45 + 1.5 x sqrt(xG) metres): a goal is filled with the side's kit colour inside a white ring, any other shot is a white disc with a kit-colour ring, a blocked shot has a dashed ring. Goals are drawn last. Selecting a shot recedes the others to 28% and opens its proof rows (and the goal-mouth view when FotMob records where it crossed the line) beside the map.
 - Above 400 shots a map opens as a density grid instead (3 m cells, ink at 6-90% opacity by count, goals as small white discs with an ink ring), with a "Density / Every shot" segmented control.
 - Line-ups: kit-colour discs with the shirt number (text colour from `inkOn()`), surname and FotMob rating beneath.
 
