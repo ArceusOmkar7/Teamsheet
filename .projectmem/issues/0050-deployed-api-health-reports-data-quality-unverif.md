@@ -1,0 +1,8 @@
+# #0050 Deployed /api/health reports data quality unverified because transferred last-ingestion metadata stores a Windows absolute snapshot manifest path that does not exist on Linux.
+
+- 2026-11-02T18:45:30Z `issue`: Deployed /api/health reports data quality unverified because transferred last-ingestion metadata stores a Windows absolute snapshot manifest path that does not exist on Linux. [src/api/main.py]
+- 2026-11-02T18:49:32Z `attempt`: Added portable snapshot relocation and a regression test, but the full test_live_data run produced setup errors before useful output; running the new test in isolation to distinguish environment failures from the change. [tests/test_live_data.py] (partial)
+- 2026-11-02T18:49:53Z `attempt`: The isolated regression test could not start because pytest cannot create its numbered temporary directory under the sandboxed AppData temp path; no test assertion ran. [tests/test_live_data.py] (failed)
+- 2026-11-02T18:50:20Z `attempt`: With a workspace basetemp, the regression ran but failed because the new test referenced Path without importing it; the implementation was not exercised to completion. [tests/test_live_data.py] (failed)
+- 2026-11-02T18:51:02Z `attempt`: Portable snapshot relocation regression passes using a workspace pytest basetemp: a missing Windows absolute pointer resolves to the transferred snapshot directory and retains verified-live coverage. [src/data_collection/data_quality.py] (worked)
+- 2026-11-02T18:51:11Z `fix`: Data-quality reporting now relocates missing absolute Windows/Linux snapshot pointers by immutable snapshot name beneath the local data root, then performs the existing hash-verified reconciliation. Regression passes. [src/data_collection/data_quality.py]

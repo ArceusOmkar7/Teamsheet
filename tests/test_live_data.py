@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 import hashlib
 import json
+from pathlib import Path
 import pandas as pd
 import pytest
 
@@ -231,6 +232,34 @@ def test_coverage_uses_verified_live_results_instead_of_stale_raw_cache(tmp_path
     assert report["status"] == "unverified"
     assert report["processed_data_complete"] is False
     assert "Source hash changed" in report["errors"][0]
+
+
+def test_coverage_relocates_transferred_windows_snapshot_pointer(tmp_path, monkeypatch):
+    from src.data_collection import data_quality
+    processed, raw = tmp_path / "processed", tmp_path / "raw"
+    processed.mkdir()
+    raw.mkdir()
+    canonical = "2026_ARS_VS_CHE"
+    pd.DataFrame([dict(match_id=canonical, season="2026-2027", date="2026-10-12",
+                       home_team_id="ARS", away_team_id="CHE", home_xg=1., away_xg=1.)]).to_csv(processed / "matches.csv", index=False)
+    pd.DataFrame([dict(match_id="M_123", team_id=team, player_id=f"{team}_{idx}")
+                  for team in ["ARS", "CHE"] for idx in range(11)]).to_csv(processed / "player_match_stats.csv", index=False)
+    pd.DataFrame({"match_id": [canonical]}).to_csv(processed / "match_features.csv", index=False)
+    pd.DataFrame([dict(game_id=123, season_id=2026, home_team="Arsenal", away_team="Chelsea", is_result=True)]).to_csv(raw / "understat_matches_raw.csv", index=False)
+    snapshot = tmp_path / "live_evaluation" / "snapshots" / "20261101T054337Z_fce0341f"
+    snapshot.mkdir(parents=True)
+    (processed / "source_reconciliation.json").write_text(json.dumps({
+        "snapshot": r"D:\\transferred-project\\data\\live_evaluation\\snapshots\\20261101T054337Z_fce0341f"}))
+    seen = []
+    monkeypatch.setattr(data_quality, "source_reconciliation", lambda path: seen.append(Path(path)) or {
+        "season": "2026-2027", "captured_at_utc": "2026-11-01T05:43:37+00:00",
+        "result_match_ids": [canonical], "latest_result_date": "2026-10-12", "pending": [], "coverage": {}})
+
+    report = data_quality.coverage_report(processed, raw)
+
+    assert seen == [snapshot]
+    assert report["coverage_source"] == "verified_live_snapshot"
+    assert report["status"] == "complete"
 
 
 def test_optional_player_measurements_stay_missing_and_legacy_index_is_explicit():

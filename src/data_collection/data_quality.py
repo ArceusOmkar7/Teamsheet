@@ -9,7 +9,7 @@ Run: python -m src.data_collection.data_quality
 
 import json
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pandas as pd
 
@@ -75,7 +75,7 @@ def coverage_report(processed_dir=PROCESSED_DIR, raw_stats_dir=RAW_STATS_DIR, se
         if audit_path.exists():
             # Trust the immutable source bytes, not cached summary counts.
             pointer = json.loads(audit_path.read_text(encoding="utf-8"))
-            audit = source_reconciliation(pointer["snapshot"])
+            audit = source_reconciliation(_relocate_snapshot_pointer(pointer["snapshot"], processed_dir))
             if audit["season"] == season:
                 ids = set(audit["result_match_ids"])
                 extra = sorted(ids - expected)
@@ -104,6 +104,20 @@ def coverage_report(processed_dir=PROCESSED_DIR, raw_stats_dir=RAW_STATS_DIR, se
         report["errors"].append(str(exc))
         report["status"] = "unverified"
     return report
+
+
+def _relocate_snapshot_pointer(pointer, processed_dir):
+    """Find a transferred immutable snapshot without trusting its old host path."""
+    value = str(pointer)
+    snapshot = Path(value)
+    windows_snapshot = PureWindowsPath(value)
+    if snapshot.exists():
+        return snapshot
+    if not (snapshot.is_absolute() or windows_snapshot.is_absolute()):
+        return snapshot
+    name = windows_snapshot.name if windows_snapshot.is_absolute() else snapshot.name
+    relocated = Path(processed_dir).parent / "live_evaluation" / "snapshots" / name
+    return relocated if relocated.exists() else snapshot
 
 
 def source_reconciliation(snapshot):
