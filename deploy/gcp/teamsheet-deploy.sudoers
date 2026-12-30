@@ -1,0 +1,1 @@
+teamsheet ALL=(root) NOPASSWD: /usr/bin/systemctl restart teamsheet-api.service

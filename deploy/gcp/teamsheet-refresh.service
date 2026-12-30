@@ -7,10 +7,10 @@ After=network-online.target teamsheet-api.service
 Type=oneshot
 User=teamsheet
 Group=teamsheet
-WorkingDirectory=/opt/teamsheet
+WorkingDirectory=/opt/teamsheet/current
 Environment=HOME=/var/lib/teamsheet
 EnvironmentFile=/etc/teamsheet/teamsheet.env
-ExecStart=/opt/teamsheet/.venv/bin/python run.py --ingest-only
+ExecStart=/opt/teamsheet/current/.venv/bin/python run.py --ingest-only
 ExecStartPost=+/usr/bin/systemctl restart teamsheet-api.service
 TimeoutStartSec=3600
 Nice=10

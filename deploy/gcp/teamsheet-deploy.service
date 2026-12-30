@@ -1,0 +1,14 @@
+[Unit]
+Description=Deploy the TeamSheet production branch
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=teamsheet
+Group=teamsheet
+Environment=HOME=/var/lib/teamsheet
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/teamsheet/current/deploy/gcp/deploy.sh
+TimeoutStartSec=2400
+Nice=10

@@ -37,6 +37,7 @@ testpaths = ["tests"]
 
 [dependency-groups]
 dev = [
+    "catboost>=1.2.10",
     "httpx>=0.28.1",
 ]
 # b2-06 learner swap (experiments/b2_learners.py) and b2-14 TabNet (experiments/b2_tabnet.py);

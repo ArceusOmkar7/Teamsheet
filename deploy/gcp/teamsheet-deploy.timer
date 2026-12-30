@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for a new TeamSheet release
+
+# Polling on purpose: the VM is off overnight and can be preempted, so a pushed deploy could be lost.
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=2min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

@@ -1,9 +1,13 @@
 """Read-only explorer contracts checked against local source rows."""
 import io
 import pandas as pd
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from src.api.explorer import router, load_data, signature
+from src.utils.config import PROCESSED_DIR
+
+pytestmark = pytest.mark.skipif(not (PROCESSED_DIR / "match_features.csv").exists(), reason="data/ not built")
 
 app = FastAPI(); app.include_router(router)
 client = TestClient(app)

@@ -1,0 +1,66 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Never cancel main: a cancelled run could stop halfway through a release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12" # the VM's Ubuntu 24.04 Python
+      - run: uv lock --check
+      - run: deploy/gcp/install-python.sh .venv --group dev
+      # data/ is not in git, so tests that read it skip here (tests/conftest.py); -rs lists them.
+      - run: .venv/bin/python -m pytest -q -rs
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://teamsheet.omkarmahindrakar.tech
+    permissions:
+      contents: write # fast-forwards the production branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # The VM pulls this branch (deploy/gcp/deploy.sh). A plain push only ever fast-forwards.
+      - name: Release to the production branch
+        run: git push origin "$GITHUB_SHA:refs/heads/production"
+      - name: Wait for the VM to serve this commit
+        run: deploy/gcp/wait-for-deploy.sh https://teamsheet.omkarmahindrakar.tech "$GITHUB_SHA"
